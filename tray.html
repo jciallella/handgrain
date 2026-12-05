@@ -672,7 +672,7 @@ function quote(s=st){
   const gear=on.filter(i=>i.buy&&product(i)).map(i=>[product(i).n,product(i).p]);
   const extras=Object.entries(s.extras).filter(e=>e[1]>0).map(([k,q])=>[EXTRAS[k].n,q,EXTRAS[k].p*q]);
   const gearT=gear.reduce((a,b)=>a+b[1],0)+extras.reduce((a,b)=>a+b[2],0);
-  const sub=boardTotal+gearT,ship=sub>=150?0:9;
+  const sub=boardTotal+gearT,ship=0;
   return {board,boardTotal,gear,extras,gearT,sub,ship,total:sub+ship};
 }
 function polyArea(pl){let a=0;for(let i=0;i<pl.length;i++){const p=pl[i],q=pl[(i+1)%pl.length];a+=p[0]*q[1]-q[0]*p[1];}return Math.abs(a/2);}
@@ -871,7 +871,7 @@ function renderCart(){
     h+='<div class="gear">'+(function(k){return k?'<span class="th"><img alt="" loading="lazy" src="'+GEARIMG(k)+'" onerror="this.parentNode.classList.add(\'none\')"></span>':'<span class="th none"></span>';})(e.img)+'<span class="nm">'+e.n+'<small>'+money(e.p)+'</small></span><span class="qty"><button data-x="'+k+'" data-d="-1">−</button><span>'+n+'</span><button data-x="'+k+'" data-d="1">+</button></span></div>';}
   h+='<div class="line" style="margin-top:10px"><span>Board</span><span>'+money(q.boardTotal)+'</span></div>';
   h+='<div class="line"><span>Gear &amp; extras</span><span>'+money(q.gearT)+'</span></div>';
-  h+='<div class="line"><span>Shipping'+(q.ship?' <small class="muted">(free over $150)</small>':'')+'</span><span>'+(q.ship?money(q.ship):'Free')+'</span></div>';
+  h+='<div class="line"><span>Shipping</span><span>Free</span></div>';
   h+='<div class="total"><span>Total</span><span>'+money(q.total)+'</span></div>';
   h+='<div class="co-f"><input id="coName" placeholder="Your name" autocomplete="name"><label><input type="checkbox" id="co21"> I\'m 21 or older</label></div>';
   h+='<button class="btn big" id="checkout">Checkout</button><div id="coMsg"></div>';
@@ -1295,7 +1295,7 @@ function renderCart(flash){
   sel.forEach(([k,n])=>{const e=EXTRAS[k];h+='<div class="gear">'+th_(k)+'<span class="nm">'+esc(e.n)+'<small>'+money(e.p)+' each</small></span><span class="qty"><button data-x="'+k+'" data-d="-1" aria-label="Remove one">−</button><span>'+n+'</span><button data-x="'+k+'" data-d="1" aria-label="Add one">+</button></span></div>';
     if(k==='cardEng')h+='<input id="cardTx" class="cardtx" maxlength="20" placeholder="Card text: initials, a name…" value="'+esc(st.cardText||'')+'" aria-label="Text to engrave on the steel card">';});
   h+='</div><div class="tot"><div><span>Subtotal</span><span>'+money(q.sub)+'</span></div><div><span>Shipping</span><span>'+(q.ship?money(q.ship):'Free')+'</span></div>'+
-    (q.ship?'<p class="nudge">Add '+money(150-q.sub)+' more for free shipping</p>':'')+'<div class="grand"><span>Total</span><span id="totv">'+money(lastTot??q.total)+'</span></div></div>';
+    '<div class="grand"><span>Total</span><span id="totv">'+money(lastTot??q.total)+'</span></div></div>';
   const needs21=buying.length>0||sel.some(([k])=>!['oil','card','cardEng'].includes(k));
   h+='<div id="coBox"></div>'+HGCheckout.shareHTML();
   h+='<div class="muted" style="margin-top:10px;font-size:12px">Ships in 7–10 days. Rolling accessories are sold for tobacco use only; you must be 21+ to order gear.</div></div>';
@@ -1348,7 +1348,7 @@ function renderMini(){const q=quote(),on=onItems(),tier=st.tier?TIERS.find(t=>t.
   h+=row(esc(SIZES[st.size].d+' '+WOODS[st.wood].n+', '+THICK[st.thick].n),q.board[0][1]);
   q.board.slice(1).forEach(b=>h+=row(esc(b[0].replace(/:.*$/,'')),b[1]));
   if(nB)h+=row('Gear for '+nB+' pocket'+(nB>1?'s':''),gT);if(sel.length)h+=row(sel.length+' extra'+(sel.length>1?'s':''),eT);
-  h+='<div class="tot"><div class="grand"><span>Total</span><span id="totv">'+money(lastTot??q.total)+'</span></div><small class="muted">'+(q.ship?'Includes $9 shipping · free over $150':'Free shipping included')+'</small></div>';
+  h+='<div class="tot"><div class="grand"><span>Total</span><span id="totv">'+money(lastTot??q.total)+'</span></div><small class="muted">Free shipping, always</small></div>';
   h+='<button class="btn big" id="toReview">Review &amp; checkout</button></div>';
   $('cart').innerHTML=h;$('mtotal').textContent=money(q.total);$('toReview').onclick=()=>hgGo(5);
   const tv=$('totv'),from=lastTot??q.total,to=q.total,t0=performance.now();lastTot=to;
@@ -1383,7 +1383,7 @@ const FEAT_EX=['cardEng','chika','oil','cones32'];
   cards.forEach(c=>{const k=c.querySelector('[data-info]').dataset.info;c.dataset.k=k;const f=FEAT_EX.indexOf(k);c.style.order=f<0?10:f;c.classList.toggle('more',f<0&&!(st.extras[k]>0));});
   g.classList.toggle('all',!!window._allEx);let m=$('exMore');if(!m){m=document.createElement('button');m.id='exMore';m.className='btn ghost sm exmore';g.after(m);m.onclick=()=>{window._allEx=!window._allEx;renderAddons();};}
   const hid=cards.filter(c=>c.classList.contains('more')).length;m.hidden=!hid;m.textContent=window._allEx?'Show fewer':'More extras ('+hid+')';};}
-{const _mini=renderMini;renderMini=function(){_mini();const q=quote();if(q.ship&&q.sub<150){const n=document.createElement('p');n.className='nudge';n.textContent='Add '+money(150-q.sub)+' more for free shipping';$('cart').querySelector('.tot').appendChild(n);}};}
+{const _mini=renderMini;renderMini=function(){_mini();const q=quote();if(false){const n=document.createElement('p');n.className='nudge';n.textContent='Add '+money(150-q.sub)+' more for free shipping';$('cart').querySelector('.tot').appendChild(n);}};}
 if($('maker')&&!$('maker').hidden)document.body.classList.add('maker');
 renderModes();renderCatalog();renderAddons();renderCart();
 // ==/HANDGRAIN GLUE==

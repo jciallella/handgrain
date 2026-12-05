@@ -2,12 +2,13 @@
 // Used by the storefront (app.js) and by the checkout server (functions/api/checkout.js),
 // so a customer can never change the price they pay by editing the page.
 
-export const SHIP = { flat: 9, freeOver: 150 };
-export const ship = sub => (sub >= SHIP.freeOver ? 0 : SHIP.flat);
+// Shipping is free on everything (US). The cost is rolled into the prices.
+export const SHIP = { flat: 0, freeOver: 0 };
+export const ship = () => 0;
 
 /* ---------- simple boards (charcuterie, game boards) ---------- */
 export const BOARD = {
-  base:     { tray: 45, charcuterie: 55, game: 65 },
+  base:     { tray: 45, charcuterie: 59, game: 69 },
   upcharge: { tray: 30, charcuterie: 35, game: 45 },      // "Designed" vs "Simple"
   sizeAdd:  { s: 0, m: 20, l: 45 },
   thickAdd: { "0.5": -5, "0.75": 0, "0.875": 8 },
@@ -70,20 +71,20 @@ export function quoteTray(d) {
 /* ---------- game boards (games.html) ---------- */
 export const GAME = {
   sizes: {
-    crib:       { duo: ['Duo 14×3¼"', 79], trio: ['Trio 14×4¼"', 99] },
+    crib:       { duo: ['Duo 14×3¼"', 85], trio: ['Trio 14×4¼"', 99] },
     chess:      { travel: ['Travel 13½"', 99], standard: ['Classic 15½"', 139], grand: ['Grand 17¾"', 179] },
     backgammon: { travel: ['Travel 12½×9"', 129], standard: ['Classic 17×12¼"', 189] },
-    mancala:    { travel: ['Travel 14×4½"', 79], classic: ['Classic 17½×5½"', 99] },
+    mancala:    { travel: ['Travel 14×4½"', 85], classic: ['Classic 17½×5½"', 99] },
     go:         { g9: ['9×9 · 10¼"', 89], g13: ['13×13 · 13½"', 119], g19: ['19×19 · 17¾"', 159] },
     tafl:       { compact: ['Compact 11"', 89], standard: ['Classic 14"', 109] },
-    morris:     { compact: ['Compact 10"', 69], standard: ['Classic 12½"', 89] },
+    morris:     { compact: ['Compact 10"', 75], standard: ['Classic 12½"', 89] },
     // modern game night. [label, price, wood-priced portion (omit = all of it)]
-    meeple:     { six: ["6 per color", 12], eight: ["8 per color", 15], twelve: ["12 per color", 21] },
+    meeple:     { six: ["6 per color", 14], eight: ["8 per color", 17], twelve: ["12 per color", 24] },
     island:     { tiles: ["Tiles + tokens", 179, 0], framed: ["Framed board, tiles + tokens", 319, 140] },
-    hexmap:     { p12: ["12 tiles", 59, 0], p24: ["24 tiles", 109, 0], p36: ["36 tiles", 149, 0] },
-    words:      { full: ["Full set: board, 100 tiles, 4 racks", 249, 139], board: ["Board only", 139], racks: ["Tile racks, set of 4", 39] },
-    dice:       { round: ['Round 8"', 59], hex: ['Hex 8½"', 65], rect: ['Rectangle 10×7"', 69] },
-    caddy:      { duo: ['Duo 12×7"', 79], quad: ['Quad 17×9"', 109] }
+    hexmap:     { p12: ["12 tiles", 65, 0], p24: ["24 tiles", 115, 0], p36: ["36 tiles", 155, 0] },
+    words:      { full: ["Full set: board, 100 tiles, 4 racks", 249, 139], board: ["Board only", 139], racks: ["Tile racks, set of 4", 45] },
+    dice:       { round: ['Round 8"', 65], hex: ['Hex 8½"', 69], rect: ['Rectangle 10×7"', 75] },
+    caddy:      { duo: ['Duo 12×7"', 85], quad: ['Quad 17×9"', 109] }
   },
   perColor: ["meeple"], fixedT: ["meeple", "hexmap"],
   names: { crib: "Cribbage board", chess: "Chess & checkers board", backgammon: "Backgammon board", mancala: "Mancala board", go: "Go board", tafl: "Tafl board", morris: "Nine Men's Morris board",
