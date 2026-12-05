@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topo Map — Handgrain</title>
+<meta name="description" content="Pick any spot on Earth and we carve its mountains into a hardwood board. Preview it in 3D, share it, order it.">
+<meta property="og:title" content="Handgrain — Your place, carved in wood">
+<meta property="og:description" content="Pick any spot on Earth. We carve the mountains.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="topo.css">
+</head>
+<body data-step="0">
+
+<div class="wizard topo">
+  <div class="wiz-top">
+    <a class="x" href="index.html" aria-label="Back to Handgrain">✕</a>
+    <a class="logo" href="index.html"><span class="mark">◐</span> Handgrain</a>
+    <div class="progress"><i></i></div>
+    <span class="price-live">$0</span>
+  </div>
+  <div class="wiz-body">
+    <div class="viewer">
+      <div id="mapwrap">
+        <div id="map"></div>
+        <div id="frame"><span></span></div>
+      </div>
+      <div class="pv3d">
+        <canvas id="viewCanvas" aria-label="3D preview of your carved board"></canvas>
+      </div>
+      <p class="hint">Drag to spin · Scroll to zoom</p>
+      <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+    </div>
+
+    <div class="panel">
+      <div class="step on" data-step="0">
+        <h3>Where to?</h3>
+        <form id="search" class="search">
+          <input type="search" id="q" placeholder="A mountain, a town, a lake…" aria-label="Search a place">
+          <button class="btn small">Go</button>
+        </form>
+        <p class="note">Drag and zoom the map until your spot fills the frame. The little board in the corner is your carving.</p>
+        <div class="opts" data-field="basemap">
+          <button type="button" data-v="street">Street map</button>
+          <button type="button" data-v="topo">Contour map</button>
+        </div>
+        <dl class="facts">
+          <div><dt>Covers</dt><dd id="f-area">—</dd></div>
+          <div><dt>Low to high</dt><dd id="f-elev">—</dd></div>
+        </dl>
+      </div>
+
+      <div class="step" data-step="1">
+        <h3>Size</h3>
+        <div class="opts" data-field="size">
+          <button type="button" data-v="s">Small<span data-size="s"></span></button>
+          <button type="button" data-v="m">Medium<span data-size="m"></span></button>
+          <button type="button" data-v="l">Large<span data-size="l"></span></button>
+        </div>
+        <h4>Shape</h4>
+        <div class="opts" data-field="orient">
+          <button type="button" data-v="l">Wide</button>
+          <button type="button" data-v="p">Tall</button>
+        </div>
+      </div>
+
+      <div class="step" data-step="2">
+        <h3>Wood</h3>
+        <div class="woods" data-field="wood"></div>
+        <p class="note">Every piece is different — yours will have its own grain.</p>
+      </div>
+
+      <div class="step" data-step="3">
+        <h3>Finish</h3>
+        <h4>Carve</h4>
+        <div class="opts big" data-field="style">
+          <button type="button" data-v="sm"><b>Smooth</b><span>Flowing ridgelines, sanded by hand.</span></button>
+          <button type="button" data-v="st"><b>Stepped</b><span>Stacked contour layers, like a trail map.</span></button>
+        </div>
+        <h4>Color</h4>
+        <div class="opts" data-field="paint">
+          <button type="button" data-v="">Natural wood</button>
+          <button type="button" data-v="atlas">Classic atlas</button>
+          <button type="button" data-v="forest">Forest</button>
+          <button type="button" data-v="desert">Desert</button>
+          <button type="button" data-v="ink">Blue ink</button>
+        </div>
+        <div id="paintbox" hidden>
+          <p class="note">Hand-painted by elevation, +$<span data-paintadd></span>. Tap a swatch to change it.</p>
+          <label class="range">Colors: <b id="bandsv">5</b><input type="range" id="bands" min="2" max="8" value="5"></label>
+          <div id="legend"></div>
+        </div>
+      </div>
+
+      <div class="step" data-step="4">
+        <h3>Looking good.</h3>
+        <dl class="summary"></dl>
+        <div class="total"><span>Total</span><b class="price-live">$0</b></div>
+        <button class="btn wide" data-checkout>Checkout</button>
+        <div class="share">
+          <button class="btn ghost" data-share>Share</button>
+          <button class="btn ghost" data-snap>Save image</button>
+          <button class="btn ghost" data-copy>Copy link</button>
+        </div>
+        <div id="maker" class="maker" hidden>
+          <h4>Shop files</h4>
+          <label class="range">Detail
+            <select id="detail">
+              <option value="250">Standard</option>
+              <option value="400" selected>Fine</option>
+            </select>
+          </label>
+          <div class="share">
+            <button class="btn ghost" data-dl="stl">.stl</button>
+            <button class="btn ghost" data-dl="svg">Layers .svg</button>
+            <button class="btn ghost" data-dl="png">Heightmap</button>
+            <button class="btn ghost" data-dl="paint">Paint guide</button>
+          </div>
+          <p class="note" id="makernote"></p>
+        </div>
+      </div>
+
+      <div class="wiz-nav">
+        <button class="btn ghost" data-back>Back</button>
+        <button class="btn" data-next>Next</button>
+      </div>
+      <p class="credits">Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Contours © <a href="https://opentopomap.org">OpenTopoMap</a> · Elevation: <a href="https://registry.opendata.aws/terrain-tiles">Terrain Tiles</a> (Mapzen, AWS)</p>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKOUT -->
+<div id="checkout" class="modal" hidden>
+  <form class="sheet">
+    <button type="button" class="x" data-close-co>✕</button>
+    <h3>Almost yours</h3>
+    <p class="co-line"></p>
+    <input required placeholder="Name" name="name">
+    <input required type="email" placeholder="Email" name="email">
+    <input required placeholder="Shipping address" name="addr">
+    <button class="btn wide">Pay securely</button>
+    <p class="note">Payments run through Stripe (connect your key in <code>config.js</code>).</p>
+  </form>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js"></script>
+<script type="module" src="topo.js"></script>
+</body>
+</html>

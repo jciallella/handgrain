@@ -204,6 +204,7 @@ function summary() {
 
 wiz.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.go) { location.href = b.dataset.go; return; }   // topo boards have their own designer
   const box = b.closest("[data-field]");
   if (box && b.dataset.v) {
     const f = box.dataset.field;
