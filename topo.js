@@ -29,7 +29,7 @@ const encode = () => encodeOrder(T);
 const shareUrl = () => `${location.origin}${location.pathname}#t=${encode()}`;
 function boardIn() { const [a, b] = TC.sizeIn[T.size]; return T.orient === "p" ? [b, a] : [a, b]; }
 // Topo prices belong in pricing.mjs (shared with checkout). Until priceTopo() exists there, this placeholder keeps the page working.
-const price = () => P.priceTopo ? P.priceTopo(T) : 95 + (P.BOARD?.sizeAdd?.[T.size] ?? 0) + (P.BOARD?.woodAdd?.[T.wood] ?? 0) + (T.paint ? 40 : 0);
+const price = (o = T) => P.priceTopo ? P.priceTopo(o) : 95;
 
 /* ---------- map ---------- */
 const map = L.map("map", { zoomSnap: 0, zoomDelta: .5, worldCopyJump: true }).setView(TC.start.center, TC.start.zoom);
@@ -83,12 +83,29 @@ $("#search").addEventListener("submit", async ev => {
 const canvas = $("#viewCanvas");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 0.1, 400);
 scene.add(new THREE.HemisphereLight(0xfff6ea, 0x8a7560, 1.1));
 const sun = new THREE.DirectionalLight(0xffeedd, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.18 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+// "Real look": the board sitting on a tabletop (scene units are inches)
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshStandardMaterial({ roughness: 0.92 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.002; ground.receiveShadow = true; ground.visible = false; scene.add(ground);
+const SURF = { studio: { n: "Studio", c: "#efe6d8" }, linen: { n: "Linen", c: ["#ece3d3", "#d9cdb8"] }, slate: { n: "Slate", c: ["#3b3d40", "#26282b"] }, oak: { n: "Oak table", img: "img/wood/oak.jpg" } };
+function surfCanvas(k) { const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d"); g.fillStyle = SURF[k].c[0]; g.fillRect(0, 0, 512, 512);
+  const d = g.getImageData(0, 0, 512, 512); for (let i = 0; i < d.data.length; i += 4) { const px = (i / 4) % 512, py = (i / 4 / 512) | 0, n = (Math.random() - .5) * (k === "slate" ? 22 : 14) + (k === "linen" ? (px % 3 ? 0 : -5) + (py % 3 ? 0 : -5) : 0); d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; }
+  g.putImageData(d, 0, 0); return c; }
+let surface = "linen";
+function setSurface(k) {
+  surface = k; $$("#surf button").forEach(b => b.classList.toggle("on", b.dataset.s === k));
+  if (k === "studio") { ground.visible = false; floor.visible = true; return; }
+  const tx = SURF[k].img ? new THREE.TextureLoader().load(SURF[k].img) : new THREE.CanvasTexture(surfCanvas(k));
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(SURF[k].img ? 14 : 30, SURF[k].img ? 14 : 30); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+  ground.material.map = tx; ground.material.needsUpdate = true; ground.visible = true; floor.visible = false;
+}
+$("#surf").innerHTML = '<span>Table</span>' + Object.entries(SURF).map(([k, v]) => `<button type="button" data-s="${k}" title="${v.n}" style="${v.img ? `background-image:url(${v.img})` : `background:${Array.isArray(v.c) ? v.c[0] : v.c}`}"></button>`).join("");
+$$("#surf button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); setSurface(b.dataset.s); }));
 const ctl = new OrbitControls(cam, canvas); ctl.enableDamping = true; ctl.enablePan = false; ctl.maxPolarAngle = Math.PI * 0.47;
 
 /* Solid wood: growth rings run through the whole block, so carved slopes cut across the grain like a real board. */
@@ -225,8 +242,15 @@ $("#bands").addEventListener("input", e => { T.bands = +e.target.value; T.colors
 
 /* ---------- wizard ---------- */
 const steps = $$(".step"); let step = 0;
-$(".woods").innerHTML = C.woods.map(w => { const add = P.BOARD?.woodAdd?.[w.id] || 0;
-  return `<button type="button" data-v="${w.id}"><i style="background:repeating-linear-gradient(95deg,${w.base} 0 6px,${w.dark} 6px 8px,${w.base} 8px 14px)"></i>${w.name}<br><small>${add ? "+$" + add : "included"}</small></button>`; }).join("");
+function renderWoods() {
+  const base = price({ ...T, wood: "maple" });
+  $(".woods").innerHTML = C.woods.map(w => { const add = price({ ...T, wood: w.id }) - base;
+    return `<button type="button" data-v="${w.id}"><i style="${w.img ? `background-image:url(img/wood/${w.img}.jpg)` : `background:linear-gradient(135deg,${w.base},${w.dark})`}"></i>${w.name}<small>${add ? "+$" + add : "included"}</small></button>`; }).join("");
+}
+renderWoods();
+const WHY = { maple: "Pale and tight-grained. Shadows in the valleys read beautifully.", oak: "Warm and open-grained, a classic cabin look.", cherry: "Starts pink and deepens to red-brown over the years.", walnut: "Deep chocolate brown. The one most people pick.", spalted: "Natural dark lines run through the maple, like rivers on a map.", purple: "Turns deep purple in the light. A conversation piece.", shedua: "Golden-brown with a ribbon grain.", burl: "Rare, swirling grain. No two alike." };
+const SIZE_WHY = { s: "A desk or shelf piece. Great for a favorite trail or a lake.", m: "The most popular. Room for a whole mountain range or a national park.", l: "A wall or coffee-table statement with the most detail." };
+const STEP_TXT = [["Your place, carved in wood.", "Frame any spot on Earth. We carve its mountains into solid hardwood."], ["Pick a size", "Same place, bigger board, more detail."], ["Pick your wood", "Every piece has its own grain."], ["Finish it", "Smooth or stepped, natural or hand-painted."], ["Ready for the bench.", "Check it over. Cut, sanded and finished by hand."]];
 $$("[data-size]").forEach(el => { const [a, b] = TC.sizeIn[el.dataset.size]; el.textContent = `${a}×${b}"`; });
 
 function sync() {
@@ -236,9 +260,15 @@ function sync() {
   $$(".opts[data-field], .woods").forEach(box => { const f = box.dataset.field, cur = f === "basemap" ? basemap : T[f];
     $$("button", box).forEach(b => b.classList.toggle("sel", cur === b.dataset.v)); });
   $$(".price-live").forEach(el => el.textContent = "$" + price());
+  $$(".tsteps button").forEach(b => { const k = +b.dataset.go; b.classList.toggle("on", k === step); b.classList.toggle("done", k < step); });
+  $("#tTitle").textContent = STEP_TXT[step][0]; $("#tSub").textContent = STEP_TXT[step][1];
+  $("#sizeWhy").textContent = SIZE_WHY[T.size] || ""; $("#woodWhy").textContent = WHY[T.wood] || "";
+  const fr = price({ ...T, edge: "f" }) - price({ ...T, edge: "e" }), pa = price({ ...T, paint: "atlas" }) - price({ ...T, paint: "" });
+  $$("[data-tp=framed]").forEach(el => el.textContent = "+$" + fr); $$("[data-tp=painted]").forEach(el => el.textContent = `Hand-painting adds $${pa}.`);
+  if (step === 2) renderWoods(); if (step >= 1) { if (!ground.visible && surface !== "studio" && !ground.material.map) setSurface(surface); }
   $("[data-back]").style.visibility = step ? "visible" : "hidden";
   $("[data-next]").style.display = step === steps.length - 1 ? "none" : "";
-  if (step === steps.length - 1) summary();
+  if (step === steps.length - 1) { summary(); mountCheckout(); }
   if (T.b) history.replaceState(null, "", location.pathname + location.search + "#t=" + encode());
 }
 function placeLabel() {
@@ -254,9 +284,10 @@ function summary() {
   $(".summary").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
 }
 function go(n) {
-  const was = step; step = Math.min(Math.max(n, 0), steps.length - 1); sync();
+  const was = step; step = Math.min(Math.max(n, 0), steps.length - 1); if (CO.stage === "done" && step !== steps.length - 1) { CO.stage = null; CO.open = false; } sync(); window.scrollTo({ top: 0, behavior: "smooth" });
   requestAnimationFrame(() => { sizeView(); if (step === 0 && was !== 0) { quiet(() => map.invalidateSize({ animate: false })); layoutFrame(); showBounds(T.b); } });
 }
+$$(".tsteps button").forEach(b => b.addEventListener("click", () => go(+b.dataset.go)));
 $(".wizard").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const box = b.closest("[data-field]");
@@ -271,10 +302,6 @@ $(".wizard").addEventListener("click", e => {
   }
   if (b.matches("[data-next]")) go(step + 1);
   if (b.matches("[data-back]")) go(step - 1);
-  if (b.matches("[data-share]")) share();
-  if (b.matches("[data-copy]")) copy();
-  if (b.matches("[data-snap]")) snap();
-  if (b.matches("[data-checkout]")) checkout();
 });
 
 /* ---------- share ---------- */
@@ -300,11 +327,22 @@ async function share() {
 async function copy() { try { await navigator.clipboard.writeText(shareUrl()); toast("Link copied — paste it anywhere"); } catch { toast("Copy the link from the address bar"); } }
 async function snap() { save(await snapBlob(), "my-handgrain-topo.png"); toast("Image saved — ready for Insta"); }
 
-/* ---------- checkout (Website lane wires the real one: the order is { kind: "topo", code: encode(), thick, place }) ---------- */
-const co = $("#checkout");
-function checkout() { $(".co-line").textContent = `Topo Map · ${placeLabel()} · $${price()}`; co.hidden = false; }
-co.addEventListener("click", e => { if (e.target === co || e.target.matches("[data-close-co]")) co.hidden = true; });
-co.querySelector("form").addEventListener("submit", e => { e.preventDefault(); co.hidden = true; toast("Order received! (demo — checkout not connected yet)"); });
+/* ---------- checkout: inline under the button (HGCheckout), the order is just the code ---------- */
+const CO = {};
+function mountCheckout() {
+  const box = $("#topoCo"); if (!box || !window.HGCheckout) return;
+  HGCheckout.mount(box, { state: CO, total: () => price(), needs21: () => false, purchase: async info => {
+    const code = encode(), place = placeLabel();
+    if (C.api) { const r = await fetch(C.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "topo", order: { code, place }, email: info.email, name: info.name, embedded: !!info.embedded }) });
+      const j = await r.json(); if (j.clientSecret || j.url) return j; throw new Error(j.error || "Checkout failed"); }
+    const id = "HG-" + Date.now().toString(36).toUpperCase().slice(-6), w = C.woods.find(x => x.id === T.wood), [a, b] = boardIn();
+    const order = { id, kind: "topo", code, name: info.name, email: info.email, address: [info.addr, info.city, info.zip].filter(Boolean).join(", "), date: new Date().toLocaleDateString("en-CA"), status: "new", thick: 19.05, rough: 25.4, total: price(),
+      summary: { place, size: `${a}×${b}"`, wood: w ? w.name : T.wood, style: T.style === "st" ? "Stepped" : "Smooth", edge: T.edge === "f" ? "Framed rim" : "Natural edge", paint: T.paint ? `Hand-painted (${T.paint}, ${T.bands} colors)` : "Natural wood" } };
+    const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"); list.unshift(order); localStorage.setItem("hg_orders", JSON.stringify(list.slice(0, 30)));
+    return { demo: true, id };
+  } });
+  const sh = $("#topoShare"); if (sh && !sh.firstChild) { sh.innerHTML = HGCheckout.shareHTML(); HGCheckout.bindShare(sh, { share, save: snap, copy }); }
+}
 
 /* ---------- start ---------- */
 const shared = location.hash.startsWith("#t=") ? decodeOrder(location.hash.slice(3)) : null;

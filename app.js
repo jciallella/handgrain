@@ -182,6 +182,7 @@ $(".woods").innerHTML = C.woods.map(w => `<button data-v="${w.id}"><i style="bac
 function open(type, keep = false) {
   if (type === "tray") { location.href = "tray.html"; return; }
   if (type === "game") { location.href = "games.html"; return; }
+  if (type === "topo") { location.href = "topo.html"; return; }
   if (!keep && !type) S = { ...defaults, seed: Math.floor(Math.random() * 1e6) };
   wiz.hidden = false; document.body.style.overflow = "hidden";
   if (!view) view = makeScene($("#viewCanvas"));
@@ -218,7 +219,7 @@ wiz.addEventListener("click", e => {
   if (box && b.dataset.v) {
     const f = box.dataset.field;
     if (box.hasAttribute("data-multi")) S[f] = S[f].includes(b.dataset.v) ? S[f].filter(x => x !== b.dataset.v) : [...S[f], b.dataset.v];
-    else { if (f === "type" && b.dataset.v === "tray") { location.href = "tray.html"; return; } if (f === "type" && b.dataset.v === "game") { location.href = "games.html"; return; } S[f] = b.dataset.v; if (f === "type") S.extra = []; }
+    else { if (f === "type" && b.dataset.v === "tray") { location.href = "tray.html"; return; } if (f === "type" && b.dataset.v === "game") { location.href = "games.html"; return; } if (f === "type" && b.dataset.v === "topo") { location.href = "topo.html"; return; } S[f] = b.dataset.v; if (f === "type") S.extra = []; }
     if (f === "game") S.tier = "specific";
     sync(); view.refresh(); return;
   }

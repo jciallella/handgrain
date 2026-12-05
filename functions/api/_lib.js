@@ -55,6 +55,7 @@ export async function verifyStripe(raw, header, secret, toleranceSec = 300, now 
 export const summaryOf = o => ({
   id: o.id, kind: o.kind, status: o.status, name: o.name, date: o.date, thick: o.thick, total: o.total,
   ...(o.kind === "tray" ? { summary: { size: o.summary?.size, wood: o.summary?.wood, W: o.summary?.W, H: o.summary?.H, style: o.summary?.style, engrave: o.summary?.engrave, font: o.summary?.font } }
+    : o.kind === "topo" ? { code: o.code, summary: o.summary }
     : o.kind === "game" ? { summary: o.summary, parts: (o.parts || []).map(p => ({ key: p.key, label: p.label, wood: p.wood, W: p.W, H: p.H, T: p.T })) } : { d: o.d })
 });
 export async function saveOrder(env, o) {

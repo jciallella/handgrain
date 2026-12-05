@@ -120,3 +120,17 @@ export function quoteGame(d) {
   const sub = +(boardTotal + piecesT + extrasT).toFixed(2), sh = ship(sub);
   return { board, boardTotal, pieces, piecesT, extras, extrasT, sub, ship: sh, total: +(sub + sh).toFixed(2) };
 }
+
+/* ---------- topo maps (topo.html) ---------- */
+// Machine time (Topo lane): S ~2 h, M ~5.4 h, L framed + painted ~8 h. Prices: Jack's call (these are a starting point).
+export const TOPO = {
+  base: { s: 149, m: 249, l: 349 },            // hard maple, smooth carve, natural edge, unpainted
+  sizes: { s: 'Small 10×7"', m: 'Medium 14×10"', l: 'Large 18×12"' },
+  woodShare: 0.35,                              // wood upcharge applies to this share of the price
+  framed: 25, painted: 69, stepped: 0
+};
+export function priceTopo(o) {
+  const b = TOPO.base[o?.size], w = TRAY.woods[o?.wood];
+  if (!b || !w) return null;
+  return Math.round(b + b * TOPO.woodShare * (w[1] - 1) + (o.edge === "f" ? TOPO.framed : 0) + (o.paint ? TOPO.painted : 0) + (o.style === "st" ? TOPO.stepped : 0));
+}
