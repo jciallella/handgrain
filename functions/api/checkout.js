@@ -57,7 +57,8 @@ export async function onRequestPost({ request, env }) {
       quote: q, design: o.design, svg: String(o.svg || "").slice(0, 400_000).replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\son\w+=/gi, " data-x="),
       pockets: (o.pockets || []).slice(0, 60).map(p => ({ n: String(p.n).slice(0, 40), d: String(p.d).slice(0, 12), bit: String(p.bit).slice(0, 6) })),
       jobs: jobs.map(j => ({ k: String(j.k), n: String(j.n).slice(0, 40), tool: String(j.tool).slice(0, 60), rpm: String(j.rpm).slice(0, 40), min: +j.min || 0, code: j.code })),
-      pack: [...q.gear.map(g => g[0]), ...q.extras.map(e => e[1] + "× " + e[0])]
+      cardText: String(o.cardText || "").replace(/[^\p{L}\p{N} .,'&!?-]/gu, "").slice(0, 20),
+      pack: [...q.gear.map(g => g[0]), ...q.extras.map(e => e[1] + "× " + e[0]), ...(o.priceInput?.extras?.cardEng && o.cardText ? ["Card engraving: \"" + String(o.cardText).replace(/[^\p{L}\p{N} .,'&!?-]/gu, "").slice(0, 20) + "\""] : [])]
     };
   } else return json({ error: "Unknown order type" }, 400);
 

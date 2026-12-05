@@ -121,10 +121,60 @@ textarea{width:100%;height:110px;font:11px ui-monospace,monospace;margin-top:8px
 .co-f label input{width:auto;margin:0;flex:none;accent-color:var(--fg)}
 .gal{max-width:1300px;margin:0 auto;padding:14px 20px 0}
 .gal-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
-.gal figure{margin:0;flex:0 0 min(78%,420px);scroll-snap-align:start;position:relative}
-.gal img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:14px;display:block;background:#efe6d8}
+.gal figure{margin:0;flex:0 0 min(62%,260px);scroll-snap-align:start;position:relative}
+.gal img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:14px;display:block;background:#efe6d8}
 .gal figcaption{position:absolute;left:10px;bottom:10px;background:rgba(246,241,233,.92);padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600}
 .gal-note{color:var(--mut);font-size:12px;margin:6px 0 0}
+
+.step-h{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}.step-h h2{margin:0}.step-h p{margin:2px 0 0}
+.sn{flex:none;width:30px;height:30px;border-radius:50%;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px;margin-top:2px}
+.or{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 10px;position:relative}.or:before,.or:after{content:"";position:absolute;top:50%;width:28%;height:1px;background:var(--line)}.or:before{left:8%}.or:after{right:8%}
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+.tier{position:relative;border:1.5px solid var(--line);border-radius:18px;background:var(--bg2);overflow:hidden;cursor:pointer;text-align:left;font:inherit;color:inherit;padding:0;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s,border-color .2s}
+.tier:hover{transform:translateY(-3px);box-shadow:0 18px 34px -22px rgba(60,40,20,.55)}
+.tier.best{border-color:var(--fg);box-shadow:0 18px 40px -24px rgba(60,40,20,.7)}.tier.on{border-color:var(--oak);box-shadow:0 0 0 3px #c89b6a55}
+.tier .ph{aspect-ratio:4/3;background:#efe6d8 center/cover}
+.tier .rib{position:absolute;top:10px;left:10px;background:var(--fg);color:var(--bg);font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px}
+.tier .tb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.tier h4{margin:0;font-family:var(--serif);font-size:19px}.tier .sub{color:var(--mut);font-size:12.5px}
+.tier .tp{font-family:var(--serif);font-size:26px;font-weight:600}.tier .tp small{font-family:'Inter';font-size:12px;color:var(--mut);font-weight:400}
+.tier ul{list-style:none;padding:0;margin:4px 0 0;font-size:13px;display:grid;gap:4px}.tier li:before{content:"✓";color:#3f7a46;font-weight:700;margin-right:6px}.tier li.no{color:#a39686}.tier li.no:before{content:"–";color:#b9ab98}
+.tier .go{margin-top:auto;padding-top:8px}.tier .go span{display:block;text-align:center;padding:9px;border-radius:999px;border:1.5px solid var(--fg);font-weight:600;font-size:13.5px}.tier.best .go span{background:var(--fg);color:var(--bg)}
+@media(max-width:820px){.tiers{grid-template-columns:1fr}.tier{flex-direction:row}.tier .ph{width:38%;aspect-ratio:auto}}
+.tip{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#efe4d4;color:#7a5530;font-size:11px;font-weight:700;cursor:help;position:relative;text-transform:none;letter-spacing:0;vertical-align:1px}
+.tip:hover:after,.tip:focus:after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:240px;background:var(--fg);color:var(--bg);padding:9px 11px;border-radius:10px;font-size:12.5px;font-weight:400;line-height:1.4;z-index:20;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
+.why{margin:8px 0 0;font-size:13.5px;color:var(--fg);background:#f6efe4;border-radius:10px;padding:8px 12px;animation:fadeUp .3s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.addons{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ad{border:1.5px solid var(--line);border-radius:14px;background:var(--bg2);padding:10px;display:flex;flex-direction:column;gap:6px;transition:border-color .2s,transform .2s}
+.ad:hover{transform:translateY(-2px)}.ad.on{border-color:var(--fg)}
+.ad .im{aspect-ratio:1;border-radius:10px;background:#fff;display:grid;place-items:center;cursor:zoom-in;overflow:hidden}.ad .im img{width:88%;height:88%;object-fit:contain;transition:transform .3s}.ad .im:hover img{transform:scale(1.06)}
+.ad b{font-size:13.5px;line-height:1.25}.ad .ar{display:flex;justify-content:space-between;align-items:center;margin-top:auto}.ad .ar span{font-weight:600}
+.ib{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--mut);display:inline-grid;place-items:center;font-size:12px;font-weight:700;cursor:pointer;flex:none}
+.pinfo[hidden]{display:none}.pinfo{position:fixed;inset:0;z-index:50;background:rgba(43,36,29,.5);display:grid;place-items:center;padding:16px;opacity:0;transition:opacity .18s}.pinfo.open{opacity:1}
+.pi-card{background:var(--bg);border-radius:20px;max-width:720px;width:100%;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;position:relative;transform:translateY(10px) scale(.98);transition:transform .2s}.pinfo.open .pi-card{transform:none}
+.pi-img{background:#fff;display:grid;place-items:center;min-height:300px}.pi-img img{width:86%;height:86%;max-height:360px;object-fit:contain}
+.pi-body{padding:24px;display:flex;flex-direction:column;gap:8px}.pi-name{font-family:var(--serif);font-size:24px;margin:0;text-transform:none;letter-spacing:0;color:var(--fg)}.pi-price{font-size:18px}
+.pi-desc{margin:0;color:var(--fg)}.pi-list{margin:0;padding-left:18px;color:var(--mut);font-size:13.5px}.pi-act{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
+.pi-x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;background:#fff;cursor:pointer;font-size:15px;z-index:2}
+@media(max-width:640px){.pi-card{grid-template-columns:1fr}.pi-img{min-height:220px}}
+.cardtx{width:100%;margin:2px 0 6px;font-size:13px;padding:7px 10px}
+.cart{padding:18px}.cart-h{display:flex;justify-content:space-between;align-items:center}.cart-h h2{margin:0}
+.cs{border-top:1px solid var(--line);padding:12px 0 10px;margin-top:10px}.cs-h{display:flex;justify-content:space-between;font-size:14.5px;margin-bottom:6px}.cs-h span{font-weight:600}
+.cs .line{border:0;padding:3px 0;font-size:13.5px}.cs .line.sub{color:var(--mut);padding-left:10px}
+.cs .gear{border:0;padding:5px 0}.cs .gear .pr{font-weight:600;font-size:13.5px}
+.cs .x{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--mut);flex:none}
+.cs .x:hover{border-color:#b4432c;color:#b4432c}
+.have{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.have small{width:100%;color:var(--mut)}
+.have .chip{font-size:12px;padding:5px 10px}.have .chip b{font-weight:600;margin-left:4px}
+.incl{margin-top:8px;font-size:13px}.incl summary{color:#3f7a46;font-weight:600}.incl ul{margin:6px 0 0;padding-left:18px;color:var(--mut)}
+.empty{font-size:13px;color:var(--mut);margin:2px 0}.empty a{color:var(--fg)}
+.tot{border-top:1.5px solid var(--fg);margin-top:8px;padding-top:10px;display:grid;gap:4px;font-size:14px}.tot div{display:flex;justify-content:space-between}
+.tot .grand{font-family:var(--serif);font-size:30px;font-weight:600;margin-top:4px}.nudge{margin:0;font-size:12.5px;color:#3f7a46;background:#e9f2e6;border-radius:8px;padding:5px 9px}
+.flash{animation:flash .8s}@keyframes flash{0%{background:#f3e3c4}100%{background:transparent}}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}.reveal.in{opacity:1;transform:none}
+.pc .ib{margin-left:auto}.pc .plus{margin-left:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -133,17 +183,25 @@ textarea{width:100%;height:110px;font:11px ui-monospace,monospace;margin-top:8px
 <div class="intro"><h1>A tray cut to fit your gear.</h1><p>Start from a layout, add your pieces, or snap a photo and we'll trace them. Every tray comes with a rolling station, and every one is cut and finished by hand.</p></div>
 <section class="gal" aria-label="Finished trays">
   <div class="gal-row" id="galRow">
-    <figure><img src="img/photos/tray-walnut.jpg" alt="Black walnut tray with lighter, grinder, container and papers in their pockets" loading="lazy"><figcaption>Black walnut · The Classic</figcaption></figure>
-    <figure><img src="img/photos/tray-spalted.jpg" alt="Spalted maple tray on a coffee table" loading="lazy"><figcaption>Spalted maple</figcaption></figure>
-    <figure><img src="img/photos/tray-burl.jpg" alt="Maple burl tray on slate" loading="lazy"><figcaption>Burl · premium</figcaption></figure>
-    <figure><img src="img/photos/tray-purpleheart.jpg" alt="Purpleheart tray from above" loading="lazy"><figcaption>Purpleheart</figcaption></figure>
-    <figure><img src="img/photos/life-edge.jpg" alt="Close-up of a rounded-over edge and carved pocket" loading="lazy"><figcaption>Every edge rounded by hand</figcaption></figure>
+    <figure><img src="img/gallery/g-walnut-overhead.jpg" alt="Black walnut · The Signature" loading="lazy"><figcaption>Black walnut · The Signature</figcaption></figure>
+    <figure><img src="img/gallery/g-burl-desk.jpg" alt="Burl · The Heirloom" loading="lazy"><figcaption>Burl · The Heirloom</figcaption></figure>
+    <figure><img src="img/gallery/g-card-engraved.jpg" alt="Engraved steel card" loading="lazy"><figcaption>Engraved steel card</figcaption></figure>
+    <figure><img src="img/gallery/g-spalted-dusk.jpg" alt="Spalted maple" loading="lazy"><figcaption>Spalted maple</figcaption></figure>
+    <figure><img src="img/gallery/g-purpleheart.jpg" alt="Purpleheart" loading="lazy"><figcaption>Purpleheart</figcaption></figure>
+    <figure><img src="img/gallery/g-shedua-porch.jpg" alt="Shedua" loading="lazy"><figcaption>Shedua</figcaption></figure>
+    <figure><img src="img/gallery/g-oak-marble.jpg" alt="White oak · The Essential" loading="lazy"><figcaption>White oak · The Essential</figcaption></figure>
+    <figure><img src="img/gallery/g-gift.jpg" alt="Gift boxed" loading="lazy"><figcaption>Gift boxed</figcaption></figure>
   </div>
   <p class="gal-note" id="galNote">Preview renders. Photos of real customer trays coming soon.</p>
 </section>
 
 <div class="wrap">
 <main>
+  <section class="card tiers-card" id="tiers">
+    <div class="step-h"><span class="sn">1</span><div><h2>Pick a starting point</h2><p class="muted">Three kits we love. Pick one, then change anything you like.</p></div></div>
+    <div class="tiers" id="tierRow"></div>
+  </section>
+  <p class="or">or start from scratch</p>
   <div class="modes">
     <button class="mode" data-mode="layout"><div class="e">🗺️</div><div><b>Start from a layout</b><span>Our most popular setups</span></div></button>
     <button class="mode" data-mode="pieces"><div class="e">🧩</div><div><b>Build piece by piece</b><span>Add exactly what you carry</span></div></button>
@@ -178,7 +236,7 @@ textarea{width:100%;height:110px;font:11px ui-monospace,monospace;margin-top:8px
     </details>
   </section>
 
-  <section class="card stage">
+  <section class="card stage"><div class="step-h"><span class="sn">2</span><div><h2>Arrange your tray</h2><p class="muted">Drag pockets around. Tap one to spin, swap or remove it.</p></div></div>
     <svg id="board" viewBox="0 0 406 254"></svg>
     <div id="selbar"></div>
     <div class="bar">
@@ -188,7 +246,7 @@ textarea{width:100%;height:110px;font:11px ui-monospace,monospace;margin-top:8px
       <span class="sp"></span>
       <span class="carve" id="carve"></span>
     </div>
-    <h3>Rolling station <span class="badge">standard on every tray</span></h3>
+    <h3>Rolling station <span class="badge">standard on every tray</span> <span class="tip" data-tip="A shallow deck to roll on, a ramp to sweep leftovers down, and a card-width gutter that empties off the front edge into your container.">?</span></h3>
     <div class="row" style="margin-top:0"><span class="muted" style="width:62px">Where</span><div class="chips" id="zones"></div></div>
     <div class="row"><span class="muted" style="width:62px">Size</span><div class="chips" id="rolls"></div></div>
     <div class="row"><span class="muted" style="width:62px">Sweep</span><div class="chips" id="gutters"></div></div>
@@ -197,26 +255,32 @@ textarea{width:100%;height:110px;font:11px ui-monospace,monospace;margin-top:8px
     <div id="warn"></div>
   </section>
 
+  <section class="card">
+    <div class="step-h"><span class="sn">3</span><div><h2>Size, wood &amp; finish</h2><p class="muted">Tap the ? for help choosing.</p></div></div>
+    <h3>Size <span class="tip" data-tip="Outside size of the tray. Bigger trays fit more gear and a bigger rolling deck.">?</span></h3><div class="chips" id="sizes"></div><p class="why" id="sizeWhy"></p>
+    <h3>Thickness <span class="tip" data-tip="Thicker boards allow deeper pockets, so your gear sits lower and the tray feels heavier.">?</span></h3><div class="chips" id="thicks"></div><p class="why" id="thickWhy"></p>
+    <div class="note warn hide" id="thickTip">Heads up on 1/2": pockets max out at 8.7 mm, so a lighter sits about 5 mm proud and stand-up papers only get an 8.7 mm slot. Go 3/4" if you want the paper slot to really hold.</div>
+    <div class="muted" style="margin-top:6px">Every board gets surfaced flat to exact thickness before carving.</div>
+    <h3>Wood <span class="tip" data-tip="All solid hardwood. Price goes up with how rare and figured the wood is. Burl is the rarest.">?</span></h3><div class="swatches" id="woods"></div><p class="why" id="woodWhy"></p>
+    <h3>Style <span class="tip" data-tip="Classic is one solid board. Butcher block glues up strips of two woods for a striped look.">?</span></h3><div class="chips" id="styles"></div>
+    <div id="riverRow" class="hide"><h3>Resin color</h3><div class="chips" id="rivers"></div></div>
+    <h3>Engraving <span class="badge">+$15</span> <span class="tip" data-tip="Carved into the rolling deck with a V-bit, so it lasts as long as the wood.">?</span></h3>
+    <div class="row" style="margin-top:0"><input id="engrave" maxlength="24" placeholder="Your name, a date, a quote…" style="flex:1;min-width:180px">
+      <div class="chips" id="fonts"></div></div>
+  </section>
+
+  <section class="card" id="addons">
+    <div class="step-h"><span class="sn">4</span><div><h2>Finish it off</h2><p class="muted">Little extras that make the tray. Tap any item for a closer look.</p></div></div>
+    <div class="addons" id="addonGrid"></div>
+  </section>
   <section class="card" id="v3d">
-    <div class="row" style="margin:0;justify-content:space-between"><h2 style="margin:0">See it in 3D</h2>
+    <div class="row" style="margin:0;justify-content:space-between"><div class="step-h" style="margin:0"><span class="sn">5</span><h2 style="margin:0">See it in 3D</h2></div>
       <div class="chips" id="v3modes"><button class="chip" data-v="empty">Empty</button><button class="chip on" data-v="loaded">Loaded</button></div></div>
     <div id="v3wrap"><canvas id="v3"></canvas><button class="btn" id="v3go">View in 3D</button><span id="v3msg"></span></div>
     <div class="bar"><button class="btn ghost sm" id="v3spin">⟳ Auto-spin: on</button><button class="btn ghost sm" id="v3top">⬇ Top view</button><button class="btn ghost sm" id="v3reset">↺ Reset view</button><span class="sp"></span><span class="muted">Drag to spin · scroll or pinch to zoom</span></div>
   </section>
 
-  <section class="card">
-    <h2>Make it yours</h2>
-    <h3>Size</h3><div class="chips" id="sizes"></div>
-    <h3>Stock thickness</h3><div class="chips" id="thicks"></div>
-    <div class="note warn hide" id="thickTip">Heads up on 1/2": pockets max out at 8.7 mm, so a lighter sits about 5 mm proud and stand-up papers only get an 8.7 mm slot. Go 3/4" if you want the paper slot to really hold.</div>
-    <div class="muted" style="margin-top:6px">Every board gets surfaced flat to exact thickness before carving.</div>
-    <h3>Wood</h3><div class="swatches" id="woods"></div>
-    <h3>Style</h3><div class="chips" id="styles"></div>
-    <div id="riverRow" class="hide"><h3>Resin color</h3><div class="chips" id="rivers"></div></div>
-    <h3>Engraving <span class="badge">+$12</span></h3>
-    <div class="row" style="margin-top:0"><input id="engrave" maxlength="24" placeholder="Your name, a date, a quote…" style="flex:1;min-width:180px">
-      <div class="chips" id="fonts"></div></div>
-  </section>
+
 
   <section class="card">
     <details><summary>Maker settings &amp; cut files</summary>
@@ -242,6 +306,7 @@ textarea{width:100%;height:110px;font:11px ui-monospace,monospace;margin-top:8px
 </main>
 
 <aside id="cart"></aside>
+<div id="pinfo" class="pinfo" hidden><div class="pi-card" role="dialog" aria-modal="true" aria-label="Product details"><button class="pi-x" aria-label="Close">✕</button><div class="pi-img"></div><div class="pi-body"><h3 class="pi-name"></h3><b class="pi-price"></b><p class="pi-desc"></p><ul class="pi-list"></ul><div class="pi-act"></div></div></div></div>
 </div>
 <div class="mbar"><span>Total <b id="mtotal">$0</b></span><a class="btn sm" href="#cart">View order</a></div>
 
@@ -378,7 +443,7 @@ async function loadAsset(path){if(DATA[path]||MISSING.has(path))return;try{const
   const im=new Image();im.src=DATA[path];await im.decode().catch(()=>{});IMGEL[path]=im;}catch(e){MISSING.add(path);}}
 const assetOK=path=>!!DATA[path];
 let UID=1;
-const SIZES={pocket:{n:'Pocket',d:'9×6"',in:[9,6],p:49},small:{n:'Small',d:'12×8"',in:[12,8],p:69},medium:{n:'Medium',d:'16×10"',in:[16,10],p:89},large:{n:'Large',d:'19×12"',in:[19,12],p:119},xl:{n:'XL',d:'19×16"',in:[19,16],p:149}};
+const SIZES={pocket:{n:'Pocket',d:'9×6"',in:[9,6],p:69,why:'Travel size. A lighter, papers and pokers. Fits a backpack.'},small:{n:'Small',d:'12×8"',in:[12,8],p:95,why:'Your daily tray. Room for a grinder and a small CVault next to a full rolling deck.'},medium:{n:'Medium',d:'16×10"',in:[16,10],p:119,why:'Most popular. Your whole kit plus a big rolling deck, with space to spare.'},large:{n:'Large',d:'18×12"',in:[18,12],p:149,why:'The session tray. Fits a 3" grinder, a 2-liter CVault and everything else.'},xl:{n:'XL',d:'18×15"',in:[18,15],p:179,why:'Coffee-table statement piece. Two of everything, still easy to carry.'}};
 const WOODS={
   maple:{n:'Hard maple',base:'#e4cfa4',dark:'#b08d5c',m:1},
   oak:{n:'White oak',base:'#c9a978',dark:'#8a6a42',m:1,img:'oak'},
@@ -389,7 +454,7 @@ const WOODS={
   shedua:{n:'Shedua',base:'#a06a3a',dark:'#4f2e14',m:1.55,img:'shedua',contrast:1},
   burl:{n:'Burl',base:'#c58f50',dark:'#5b3415',m:2.6,img:'burl',contrast:1,premium:1}
 };
-const THICK={'0.5':{n:'1/2"',mm:12.7,m:0.9},'0.75':{n:'3/4"',mm:19.05,m:1},'0.875':{n:'7/8"',mm:22.225,m:1.08}};
+const THICK={'0.5':{n:'1/2"',mm:12.7,m:0.9,why:'Light and slim. Pockets go 8.7 mm deep, so a lighter sits a little proud.'},'0.75':{n:'3/4"',mm:19.05,m:1,why:'The standard. 13 mm pockets hold a lighter flush and papers upright.'},'0.875':{n:'7/8"',mm:22.225,m:1.08,why:'Heavy and premium. Deepest pockets (15.5 mm) and a solid feel in the hand.'}};
 const maxDepth=(s=st)=>{const T=THICK[s.thick].mm;return T-Math.max(4,T*0.3);};
 const cutDepth=(d,s=st)=>+Math.min(d,maxDepth(s)).toFixed(2);
 const STYLES={classic:{n:'Classic',p:0},butcher:{n:'Butcher block',p:25},river:{n:'Resin river',p:45}};
@@ -403,8 +468,8 @@ const FONTS={script:{n:'Script',f:"'Pacifico',cursive"},block:{n:'Block',f:"'Beb
 const rrP=(x,y,w,h,r,grow)=>({t:'rr',x,y,w,h,r:Math.min(r,w/2,h/2),grow});
 const cP=(cx,cy,d)=>({t:'c',cx,cy,r:d/2});
 const CAT={
-  bic:{n:'Bic classic',s:'Lighter',g:'Lighters',prims:()=>[rrP(0,0,82,26,8)],notch:1,depth:15,prod:{n:'Bic classic lighter',p:2.49},img:'lighter'},
-  bicmini:{n:'Bic mini',s:'Lighter',g:'Lighters',prims:()=>[rrP(0,0,63,22,7)],notch:1,depth:15,prod:{n:'Bic mini lighter',p:1.99},img:'lighter'},
+  bic:{n:'BIC Classic',s:'BIC',g:'Lighters',prims:()=>[rrP(0,0,82,25,8)],notch:1,depth:15,prod:{n:'BIC Classic lighter',p:2.49},img:'lighter'},
+  bicmini:{n:'BIC Mini',s:'BIC',g:'Lighters',prims:()=>[rrP(0,0,62,22,7)],notch:1,depth:15,prod:{n:'BIC Mini lighter',p:1.99},img:'lighter'},
   clipper:{n:'Clipper',s:'Lighter',g:'Lighters',prims:()=>[rrP(0,0,81,25,6)],notch:1,depth:15,prod:{n:'Clipper lighter',p:2.99},img:'lighter'},
   rawsw:{n:'RAW Classic Single Wide',s:'RAW',g:'RAW papers (stand up)',slot:74,depth:20,prod:{n:'RAW Classic Single Wide',p:1.99},img:'paper-brown',col:'#b48a58'},
   raw114:{n:'RAW Classic 1¼',s:'RAW',g:'RAW papers (stand up)',slot:82,depth:20,prod:{n:'RAW Classic 1¼',p:2.29},img:'paper-brown',col:'#b48a58'},
@@ -421,21 +486,25 @@ const CAT={
   zzcones:{n:'Zig-Zag King cones (3)',s:'Cones',g:'Cones & tips',prims:()=>[rrP(0,0,118,24,10)],notch:1,depth:14,prod:{n:'Zig-Zag King cones, 3 pack',p:3.99},img:'cones'},
   rawtips:{n:'RAW tips',s:'Tips',g:'Cones & tips',prims:()=>[rrP(0,0,62,26,3)],notch:1,depth:8,prod:{n:'RAW Original tips booklet',p:1.49},img:'tips'},
   zztips:{n:'Zig-Zag tips',s:'Tips',g:'Cones & tips',prims:()=>[rrP(0,0,62,26,3)],notch:1,depth:8,prod:{n:'Zig-Zag tips booklet',p:1.49},img:'tips'},
+  g15:{n:'1.5" mini grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(20,20,40)],depth:6,prod:{n:'1.5" mini 4-piece grinder',p:11.99},img:'grinder'},
   g2:{n:'2" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(26,26,52)],depth:6,prod:{n:'2" 4-piece grinder',p:14.99},img:'grinder'},
   g25:{n:'2.5" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(32,32,64)],depth:6,prod:{n:'2.5" 4-piece grinder',p:24.99},img:'grinder'},
   g3:{n:'3" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(38.5,38.5,77)],depth:6,prod:{n:'3" 4-piece grinder',p:34.99},img:'grinder'},
+  g4:{n:'4" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(50,50,100)],depth:6,prod:{n:'4" 4-piece grinder',p:44.99},img:'grinder'},
   cvs:{n:'CVault Small',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(41.3,41.3,82.6)],depth:6,prod:{n:'CVault Small',p:17.99},img:'container'},
   cvm:{n:'CVault Medium',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(50.8,50.8,101.6)],depth:6,prod:{n:'CVault Medium',p:24.99},img:'container'},
   cvl:{n:'CVault Large',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(60.35,60.35,120.7)],depth:6,prod:{n:'CVault Large',p:31.99},img:'container'},
+  cv2l:{n:'CVault 2 Liter',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(88.9,88.9,177.8)],depth:6,prod:{n:'CVault 2 Liter (7")',p:54.99},img:'container',big:1},
   pokers:{n:'Bamboo pokers (3)',s:'Pokers',g:'Tools',prims:()=>[rrP(0,0,112,10,4)],notch:1,depth:6,prod:{n:'Bamboo pokers, 3 pack',p:1.49},img:'pokers'},
   scissors:{n:'Small scissors',s:'Scissors',g:'Tools',prims:()=>[rrP(0,0,44,46,15),{t:'poly',pts:[[36,15.5],[112,21.6],[112,24.4],[36,30.5]]}],notch:1,depth:10,prod:{n:'Small trimming scissors',p:7.99},img:'scissors'},
+  chika:{n:'Chikamasa B-500S',s:'Scissors',g:'Tools',prims:()=>[rrP(0,0,104,56,22),{t:'poly',pts:[[96,21],[155,26.6],[155,29.4],[96,35]]}],notch:1,depth:12,prod:{n:'Chikamasa B-500S scissors',p:19.99},img:'scissors-pro'},
   wick:{n:'Hemp wick spool',s:'Wick',g:'Tools',round:1,prims:()=>[cP(21,21,42)],depth:8,prod:{n:'Hemp wick spool',p:4.99},img:'wick'},
   ash:{n:'Ash well',s:'Ash',g:'Carved extras',round:1,prims:()=>[cP(35,35,70)],depth:8,feat:1},
   jrest:{n:'J rest grooves',s:'J rest',g:'Carved extras',prims:()=>[rrP(0,0,70,9,4.5),rrP(0,15,70,9,4.5),rrP(0,30,70,9,4.5)],depth:5,feat:1},
   phone:{n:'Phone stand slot',s:'Phone',g:'Carved extras',prims:()=>[rrP(0,0,95,13,3,false)],depth:12,feat:1}
 };
 for(const k in CAT)if(CAT[k].slot){const L=CAT[k].slot;CAT[k].prims=()=>[rrP(0,0,L+2*st.clr,st.slotW,1.5,false)];}
-const EXTRAS={card:{n:'Stainless steel scraper card',p:4.99,img:'scraper'},scissors:{n:'Small trimming scissors',p:7.99,img:'scissors'},pok3:{n:'Bamboo pokers, 3 pack',p:1.49,img:'pokers'},cones32:{n:'RAW Classic King cones, 32 pack',p:11.99,img:'cones'},raw3:{n:'RAW Classic 1¼, 3 booklets',p:5.99,img:'paper-brown'},zz3:{n:'Zig-Zag 1¼, 3 booklets',p:5.49,img:'paper-white'},tips3:{n:'RAW tips, 3 booklets',p:3.99,img:'tips'},wick20:{n:'Hemp wick, 20 ft',p:4.99,img:'wick'},oil:{n:'Board care oil',p:8.99,img:'oil'}};
+const EXTRAS={cardEng:{n:'Engraved steel scraper card',p:14.99,img:'scraper-engraved'},card:{n:'Stainless steel scraper card',p:4.99,img:'scraper'},chika:{n:'Chikamasa B-500S scissors',p:19.99,img:'scissors-pro'},scissors:{n:'Small trimming scissors',p:7.99,img:'scissors'},pok3:{n:'Bamboo pokers, 3 pack',p:1.49,img:'pokers'},cones32:{n:'RAW Classic King cones, 32 pack',p:11.99,img:'cones'},raw3:{n:'RAW Classic 1¼, 3 booklets',p:5.99,img:'paper-brown'},zz3:{n:'Zig-Zag 1¼, 3 booklets',p:5.49,img:'paper-white'},tips3:{n:'RAW tips, 3 booklets',p:3.99,img:'tips'},wick20:{n:'Hemp wick, 20 ft',p:4.99,img:'wick'},oil:{n:'Board care oil',p:8.99,img:'oil'}};
 const PHOTO_TYPES={lighter:{n:'Lighter',prod:'bic'},grinder:{n:'Grinder',prod:'g25',round:1},container:{n:'Container',prod:'cvs',round:1},scissors:{n:'Scissors',prod:'scissors'},poker:{n:'Poker',prod:'pokers'},papers:{n:'Papers → slot'},other:{n:'Other'},ignore:{n:'Ignore'}};
 const TEMPLATES=[
   {id:'classic',n:'The Classic',d:'Gear up top, big rolling area below',size:'medium',wood:'walnut',style:'classic',zone:'bottom',items:['bic','rawkss','g25','cvs','pokers','scissors']},
@@ -566,7 +635,7 @@ function quote(s=st){
   if(sty.p)board.push([sty.n+(s.style==='river'?' · '+RIVERS[s.river].n:''),sty.p]);
   const extraP=Math.max(0,on.length-4);if(extraP)board.push([extraP+' extra pocket'+(extraP>1?'s':'')+' · $5 ea',extraP*5]);
   const ph_=on.filter(i=>i.kind==='photo').length;if(ph_)board.push(['Custom-fit tracing · '+ph_+' pocket'+(ph_>1?'s':''),ph_*3]);
-  if(s.engrave.trim())board.push(['Engraving',12]);
+  if(s.engrave.trim())board.push(['Engraving: "'+s.engrave.trim()+'"',15]);
   const boardTotal=board.reduce((a,b)=>a+b[1],0);
   const gear=on.filter(i=>i.buy&&product(i)).map(i=>[product(i).n,product(i).p]);
   const extras=Object.entries(s.extras).filter(e=>e[1]>0).map(([k,q])=>[EXTRAS[k].n,q,EXTRAS[k].p*q]);
@@ -649,6 +718,38 @@ function boardSVG(s,o={}){
   b+='</g><rect width="'+W+'" height="'+H+'" rx="12" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="2.4"/><rect x="2.5" y="2.5" width="'+(W-5)+'" height="'+(H-5)+'" rx="10" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1"/>';
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W.toFixed(1)+' '+H.toFixed(1)+'"'+(o.attrs||'')+'>'+d+b+'</svg>';
 }
+const INFO={
+  bic:['BIC Classic lighter','The real thing: a full-size BIC Classic, in a color that suits your wood. Its pocket is cut to 82 × 25 mm so it sits snug.',['82 × 25 × 15 mm','Up to 3,000 lights','Child-resistant']],
+  bicmini:['BIC Mini lighter','The pocket-size BIC. Great on small and travel trays.',['62 × 22 × 11 mm','Child-resistant']],
+  clipper:['Clipper lighter','Refillable, with a removable flint tool that doubles as a packer.',['80 × 25 mm','Refillable']],
+  raw:['RAW papers','Natural, unrefined papers. The booklet stands upright in a slot cut to its exact length, so it never slides around.',['Stands upright in its own slot','Slot cut to booklet length']],
+  zz:['Zig-Zag papers','The classic. The booklet stands upright in a slot cut to its exact length.',['Stands upright in its own slot','Slot cut to booklet length']],
+  cones:['King cones, 3 pack','Pre-rolled king-size cones in a clear tube. The tube lies in its own pocket.',['3 cones per tube','King size']],
+  tips:['Filter tips','A booklet of perforated filter tips.',['~50 tips per booklet']],
+  grinder:['4-piece aluminum grinder','Grind, sift and store. Sits in a shallow round seat sized to its exact diameter.',['4 pieces with screen','Seat cut to its diameter','Sizes from 1.5" to 4"']],
+  container:['CVault','Stainless steel, airtight, with locking latches and a humidity-pack holder. Sits in a shallow round seat.',['Small 3.25" · Medium 4"','Large 4.75" · 2 Liter 7"','2 Liter fits Large and XL trays']],
+  pokers:['Bamboo pokers, 3 pack','Thin bamboo sticks for packing and poking. They live in a long, narrow pocket.',['3 per pack','Natural bamboo']],
+  scissors:['Small stainless scissors','Compact stainless trimming scissors with a fine point.',['Stainless steel','About 3.5" long']],
+  'scissors-pro':['Chikamasa B-500S','Japanese stainless trimming scissors from Osaka. Razor sharp, spring-loaded and easy on the hands.',['155 mm long, 35 mm blade','Made in Japan','Spring loaded']],
+  wick:['Hemp wick','Natural hemp wick on a spool, for a lighter-free light.',['About 20 ft']],
+  scraper:['Stainless steel scraper card','Credit-card size. Drag it down the gutter and swipe leftovers into your container, then park it in its slot.',['85.6 × 54 mm','Brushed stainless']],
+  'scraper-engraved':['Engraved steel scraper card','The same steel card with your name, initials or a small design engraved on it.',['85.6 × 54 mm','Your text engraved','Makes a great gift']],
+  oil:['Board care oil','A food-safe mineral oil and beeswax blend. A few drops a month keeps the grain rich.',['Food safe','Lasts about a year']],
+  ash:['Ash well','A round well carved into the board. No product, just a place for ash.',['70 mm across']],
+  jrest:['J rest grooves','Three shallow grooves to rest a rolled smoke while you work.',['Carved in']],
+  phone:['Phone stand slot','A slot that holds your phone upright at a viewing angle.',['Fits most phones with a case']]
+};
+function infoKey(k){if(!k)return null;if(CAT[k]){const c=CAT[k];if(c.slot)return k.startsWith('zz')?'zz':'raw';if(c.feat)return k;if(['bic','bicmini','clipper'].includes(k))return k;return c.img;}return EXTRAS[k]?EXTRAS[k].img:k;}
+function showInfo(k){const ik=infoKey(k),inf=INFO[ik];if(!inf)return;const c=CAT[k],e=EXTRAS[k],price=c&&c.prod?c.prod.p:e?e.p:null,name=c?c.n:e?e.n:inf[0],img=c?c.img:e?e.img:null;
+  const m=$('pinfo');m.querySelector('.pi-img').innerHTML=img?'<img alt="" src="'+GEARIMG(img)+'">':'<div class="th none"></div>';
+  m.querySelector('.pi-name').textContent=name;m.querySelector('.pi-price').textContent=price!=null?money(price):'Carved in';
+  m.querySelector('.pi-desc').textContent=inf[1];m.querySelector('.pi-list').innerHTML=inf[2].map(b=>'<li>'+esc(b)+'</li>').join('');
+  const act=m.querySelector('.pi-act');act.innerHTML='';
+  if(c){const b=document.createElement('button');b.className='btn';b.textContent='Add a pocket for it';b.onclick=()=>{addPiece(k);closeInfo();};act.appendChild(b);}
+  if(e){const b=document.createElement('button');b.className='btn';b.textContent=(st.extras[k]?'Add another':'Add to order')+' · '+money(e.p);b.onclick=()=>{st.extras[k]=(st.extras[k]||0)+1;renderCart();renderAddons();closeInfo();toast(e.n+' added');};act.appendChild(b);}
+  m.hidden=false;requestAnimationFrame(()=>m.classList.add('open'));}
+function closeInfo(){const m=$('pinfo');m.classList.remove('open');setTimeout(()=>m.hidden=true,180);}
+function addPiece(k){const it=newItem(k);st.items.push(it);placeOne(it);st.sel=it.u;st.tpl=null;st.tier=null;renderBoard();renderModes();renderTiers();renderCart();}
 function gearKey(it){if(it.kind==='photo'){const p=PHOTO_TYPES[it.type];return p&&p.prod?CAT[p.prod].img:null;}return CAT[it.cat].img||null;}
 function gearSVG(it,g,src){
   const c=st.clr+0.4,w=g.w-2*c,h=g.h-2*c;if(w<4||h<2)return '';
@@ -1069,7 +1170,7 @@ async function boardPng(){
   const [W,H]=boardMM(),sc=Math.min(940/W,900/H),dw=W*sc,dh=H*sc;g.shadowColor='rgba(60,40,20,.3)';g.shadowBlur=40;g.shadowOffsetY=18;
   g.drawImage(img,(1080-dw)/2,90+(950-dh)/2,dw,dh);g.shadowColor='transparent';
   g.fillStyle='#2b241d';g.font='600 54px Fraunces, Georgia';g.textAlign='center';g.fillText('I designed this.',540,1200);
-  g.font='500 30px Inter, sans-serif';g.fillStyle='#7a6d5f';g.fillText('Make yours at '+(HG.siteUrl||'handgrain.co').replace(/^https?:\/\//,''),540,1258);
+  g.font='500 30px Inter, sans-serif';g.fillStyle='#7a6d5f';g.fillText('Make yours at '+(HG.siteUrl||'handgrain.com').replace(/^https?:\/\//,''),540,1258);
   return new Promise(r=>c.toBlob(r,'image/png'));}
 async function hgSnap(){try{const a=document.createElement('a');a.href=URL.createObjectURL(await boardPng());a.download='my-handgrain-tray.png';a.click();toast('Image saved, ready to post');}catch(e){toast('Could not save image here');}}
 async function hgShare(){const url=tShareUrl();try{const f=new File([await boardPng()],'my-handgrain-tray.png',{type:'image/png'});
@@ -1079,7 +1180,7 @@ async function hgShare(){const url=tShareUrl();try{const f=new File([await board
 window.hgCheckout=async()=>{
   const msg=$('coMsg');
   if(!onItems().length){msg.innerHTML='<div class="note warn">Add at least one piece first.</div>';return;}
-  const gearOn=quote().gearT>0;if(gearOn&&!$('co21').checked){msg.innerHTML='<div class="note warn">Please confirm you\'re 21 or older to order gear.</div>';return;}
+  const gearOn=quote().gearT>0;if(gearOn&&$('co21')&&!$('co21').checked){msg.innerHTML='<div class="note warn">Please confirm you\'re 21 or older to order gear.</div>';return;}
   $('checkout').textContent='Preparing your cut files…';$('checkout').disabled=true;
   try{
     await genAll();
@@ -1090,7 +1191,7 @@ window.hgCheckout=async()=>{
       priceInput:{size:st.size,wood:st.wood,thick:st.thick,style:st.style,river:st.river,engrave:st.engrave,items:onItems().map(i=>({kind:i.kind,cat:i.cat,type:i.type,buy:!!(i.buy&&product(i))})),extras:st.extras},
       pockets:D.pockets,svg:boardSVG(st,{id:'o',small:true,plain:true}),
       jobs:JOBS.filter(J=>!GJOBS[J.k].skip).map((J,i)=>({k:J.k,n:J.n,tool:TOOLS[J.k].n,rpm:TOOLS[J.k].rpm,min:GJOBS[J.k].min,code:GJOBS[J.k].code})),
-      pack:[...q.gear.map(g=>g[0]),...q.extras.map(e=>e[1]+'× '+e[0])]};
+      cardText:(st.cardText||'').slice(0,20),pack:[...q.gear.map(g=>g[0]),...q.extras.map(e=>e[1]+'× '+e[0]),...(st.extras.cardEng&&st.cardText?['Card engraving: "'+st.cardText.slice(0,20)+'"']:[])]};
     if(HG.api){const r=await fetch(HG.api+'/checkout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind:'tray',order,age21:$('co21').checked})});
       const j=await r.json();if(j.url){location.href=j.url;return;}throw new Error(j.error||'Checkout failed');}
     let list=[];try{list=JSON.parse(localStorage.getItem('hg_orders')||'[]');}catch(e){}
@@ -1101,12 +1202,100 @@ window.hgCheckout=async()=>{
 };
 // open a shared design
 if(location.hash.startsWith('#t=')){try{unpackDesign(JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3))))));st.mode='pieces';setTimeout(()=>{renderAll();renderCart&&renderCart();toast('Shared design loaded');},60);}catch(e){}}
+// ==TIERS / CART / ADD-ONS==
+var TIERS=[
+ {id:'essential',n:'The Essential',sub:'Simple and solid',img:'img/photos/tier-essential.jpg',fb:'img/photos/tray-purpleheart.jpg',
+  cfg:{size:'small',wood:'maple',thick:'0.75',style:'classic',zone:'bottom',items:['bic','rawkss','pokers'],buy:false,extras:{},engrave:''},
+  yes:['12×8" hard maple','Rolling station + card gutter','3 custom-fit pockets','Hand-oiled finish'],no:['Engraving','Gear kit','Engraved steel card']},
+ {id:'signature',n:'The Signature',sub:'The one most people pick',best:1,img:'img/photos/tier-signature.jpg',fb:'img/photos/tray-walnut.jpg',
+  cfg:{size:'medium',wood:'walnut',thick:'0.75',style:'classic',zone:'bottom',items:['bic','rawkss','g25','cvs','pokers','scissors'],buy:true,extras:{cardEng:1},engrave:'Your Name'},
+  yes:['16×10" black walnut','Rolling station + card gutter','6 custom-fit pockets','Your name engraved','Gear kit: BIC, RAW, 2.5" grinder, CVault, pokers, scissors','Engraved steel scraper card']},
+ {id:'heirloom',n:'The Heirloom',sub:'One of a kind',img:'img/photos/tier-heirloom.jpg',fb:'img/photos/tray-burl.jpg',
+  cfg:{size:'large',wood:'burl',thick:'0.875',style:'classic',zone:'bottom',items:['bic','rawkss','zzkss','rawcones','g3','cvm','chika','pokers','ash'],buy:true,extras:{cardEng:1,oil:1},engrave:'Your Name'},
+  yes:['18×12" figured burl, 7/8" thick','9 pockets incl. an ash well','Your name engraved','Premium kit: 3" grinder, CVault Medium, Chikamasa scissors, RAW + Zig-Zag, cones','Engraved card + board care oil']}
+];
+function tierState(t){const c=t.cfg;return {...st,...c,river:'teal',items:c.items.map(k=>({kind:'cat',cat:k,on:true,buy:c.buy&&!!CAT[k].prod})),extras:{...c.extras}};}
+const tierPrice=t=>quote(tierState(t)).total;
+function renderTiers(){
+  $('tierRow').innerHTML=TIERS.map(t=>'<button class="tier'+(t.best?' best':'')+(st.tier===t.id?' on':'')+'" data-t="'+t.id+'">'+(t.best?'<span class="rib">Most popular</span>':'')+
+    '<div class="ph" style="background-image:url('+(assetOK(t.img)?t.img:t.fb)+')"></div><div class="tb"><h4>'+t.n+'</h4><span class="sub">'+t.sub+'</span>'+
+    '<div class="tp">'+money(Math.round(tierPrice(t)))+' <small>all in, shipped</small></div><ul>'+t.yes.map(y=>'<li>'+esc(y)+'</li>').join('')+(t.no||[]).map(y=>'<li class="no">'+esc(y)+'</li>').join('')+'</ul>'+
+    '<div class="go"><span>'+(st.tier===t.id?'Selected ✓':'Start with this')+'</span></div></div></button>').join('');
+  $('tierRow').querySelectorAll('.tier').forEach(b=>b.onclick=()=>applyTier(TIERS.find(t=>t.id===b.dataset.t)));
+}
+function applyTier(t){const c=t.cfg;Object.assign(st,{size:c.size,wood:c.wood,thick:c.thick,style:c.style,zone:c.zone,engrave:c.engrave,tier:t.id,tpl:null,sel:null,mode:'pieces'});
+  st.items=c.items.map(k=>{const it=newItem(k);it.buy=c.buy&&!!CAT[k].prod;return it;});st.extras={...c.extras};arrange(st,false);
+  $('engrave').value=st.engrave;renderAll();renderCart();renderAddons();renderTiers();window.v3dUpdate&&window.v3dUpdate();
+  toast(t.n+' loaded. Make it yours below.');document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'});
+  if(c.engrave){setTimeout(()=>{const e=$('engrave');e.classList.add('flash');},900);}}
+function renderAddons(){
+  $('addonGrid').innerHTML=Object.entries(EXTRAS).map(([k,e])=>{const n=st.extras[k]||0;
+    return '<div class="ad'+(n?' on':'')+'"><div class="im" data-info="'+k+'"><img alt="" loading="lazy" src="'+GEARIMG(e.img)+'"></div><b>'+esc(e.n)+'</b><div class="ar"><span>'+money(e.p)+'</span>'+
+      (n?'<span class="qty"><button data-x="'+k+'" data-d="-1" aria-label="Remove one">−</button><span>'+n+'</span><button data-x="'+k+'" data-d="1" aria-label="Add one">+</button></span>':'<button class="btn sm" data-x="'+k+'" data-d="1">Add</button>')+'</div></div>';}).join('');
+  $('addonGrid').querySelectorAll('[data-info]').forEach(el=>el.onclick=()=>showInfo(el.dataset.info));
+  $('addonGrid').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.x;st.extras[k]=Math.max(0,(st.extras[k]||0)+ +b.dataset.d);renderAddons();renderCart(true);});
+}
+function renderCatalog(){
+  const groups={};for(const [k,c] of Object.entries(CAT))(groups[c.g]=groups[c.g]||[]).push([k,c]);
+  $('catalog').innerHTML=Object.entries(groups).map(([g,list])=>'<div class="grp"><h3>'+g+'</h3><div class="cat">'+list.map(([k,c])=>'<button class="pc" data-c="'+k+'">'+
+    '<span class="th">'+(c.img?'<img alt="" loading="lazy" src="'+GEARIMG(c.img)+'">':'')+'</span><span>'+c.n+'<small>'+(c.prod?money(c.prod.p)+' or bring yours':'Carved feature')+(c.big?' · Large & XL only':'')+'</small></span>'+
+    (INFO[infoKey(k)]?'<span class="ib" data-i="'+k+'" title="Details">i</span>':'')+'<span class="plus">+</span></button>').join('')+'</div></div>').join('');
+  $('catalog').querySelectorAll('.pc').forEach(b=>b.onclick=e=>{if(e.target.closest('.ib'))return showInfo(b.dataset.c);addPiece(b.dataset.c);});
+}
+var lastTot=null;
+function renderCart(flash){
+  const q=quote(),on=onItems(),sz=SIZES[st.size],wd=WOODS[st.wood],th=THICK[st.thick];
+  const buying=on.filter(i=>i.buy&&product(i)),have=on.filter(i=>!i.buy&&product(i)),feats=on.filter(i=>i.kind==='cat'&&CAT[i.cat].feat);
+  const sel=Object.entries(st.extras).filter(([k,n])=>n>0&&EXTRAS[k]),buyT=buying.reduce((a,i)=>a+product(i).p,0),exT=sel.reduce((a,[k,n])=>a+EXTRAS[k].p*n,0);
+  const row=(l,p,sub)=>'<div class="line'+(sub?' sub':'')+'"><span>'+esc(l)+'</span><span>'+money(p)+'</span></div>';
+  const th_=k=>k?'<span class="th" data-info="'+k+'"><img alt="" src="'+GEARIMG(CAT[k]?CAT[k].img:EXTRAS[k].img)+'"></span>':'';
+  const tier=st.tier&&TIERS?TIERS.find(t=>t.id===st.tier):null;
+  let h='<div class="card cart"><div class="cart-h"><h2>Your order</h2>'+(tier?'<span class="badge">'+tier.n+'</span>':'')+'</div>';
+  h+='<div class="cs"><div class="cs-h"><b>Your tray</b><span>'+money(q.boardTotal)+'</span></div>'+row(sz.n+' '+sz.d+' · '+th.n+' · '+wd.n,q.board[0][1]);
+  q.board.slice(1).forEach(l=>h+=row(l[0],l[1],true));
+  h+='<details class="incl"><summary>✓ Included with every tray</summary><ul><li>Rolling station: deck, sweep ramp, card gutter</li><li>Your first 4 pockets, with finger scoops</li><li>Rounded, hand-sanded edges</li><li>Food-safe oil &amp; wax finish</li></ul></details></div>';
+  h+='<div class="cs"><div class="cs-h"><b>Gear we add to your pockets</b><span>'+money(buyT)+'</span></div>';
+  if(!buying.length)h+='<p class="empty">'+(have.length?'You\'re bringing all your own gear.':'No gear pockets yet.')+'</p>';
+  buying.forEach(it=>{const p=product(it),k=it.kind==='cat'?it.cat:null;h+='<div class="gear">'+th_(k)+'<span class="nm">'+esc(p.n)+'<small>Goes in its pocket</small></span><span class="pr">'+money(p.p)+'</span><button class="x" data-have="'+it.u+'" title="I already have one" aria-label="Remove, I have one">✕</button></div>';});
+  if(have.length)h+='<div class="have"><small>Bringing your own (tap to add):</small>'+have.map(it=>'<button class="chip" data-buy="'+it.u+'">'+esc(it.label)+'<b>+'+money(product(it).p)+'</b></button>').join('')+'</div>';
+  if(feats.length)h+='<p class="empty">Carved in: '+feats.map(i=>esc(i.label)).join(', ')+'</p>';
+  h+='</div><div class="cs"><div class="cs-h"><b>Add-ons</b><span>'+money(exT)+'</span></div>';
+  if(!sel.length)h+='<p class="empty">Nothing yet. <a href="#addons">See add-ons</a></p>';
+  sel.forEach(([k,n])=>{const e=EXTRAS[k];h+='<div class="gear">'+th_(k)+'<span class="nm">'+esc(e.n)+'<small>'+money(e.p)+' each</small></span><span class="qty"><button data-x="'+k+'" data-d="-1" aria-label="Remove one">−</button><span>'+n+'</span><button data-x="'+k+'" data-d="1" aria-label="Add one">+</button></span></div>';
+    if(k==='cardEng')h+='<input id="cardTx" class="cardtx" maxlength="20" placeholder="Card text: initials, a name…" value="'+esc(st.cardText||'')+'" aria-label="Text to engrave on the steel card">';});
+  h+='</div><div class="tot"><div><span>Subtotal</span><span>'+money(q.sub)+'</span></div><div><span>Shipping</span><span>'+(q.ship?money(q.ship):'Free')+'</span></div>'+
+    (q.ship?'<p class="nudge">Add '+money(150-q.sub)+' more for free shipping</p>':'')+'<div class="grand"><span>Total</span><span id="totv">'+money(lastTot??q.total)+'</span></div></div>';
+  const needs21=buying.length>0||sel.some(([k])=>!['oil','card','cardEng'].includes(k));
+  h+='<div class="co-f"><input id="coName" placeholder="Your name" autocomplete="name" value="'+esc(window._coName||'')+'">'+(needs21?'<label><input type="checkbox" id="co21"'+(window._co21?' checked':'')+'> I\'m 21 or older</label>':'')+'</div>';
+  h+='<button class="btn big" id="checkout">Checkout · '+money(q.total)+'</button><div id="coMsg"></div>';
+  h+='<div class="share"><button class="btn ghost sm" id="shareT">Share</button><button class="btn ghost sm" id="snapT">Save image</button><button class="btn ghost sm" id="copyT">Copy link</button></div>';
+  h+='<div class="muted" style="margin-top:10px;font-size:12px">Ships in 7–10 days. Rolling accessories are sold for tobacco use only; you must be 21+ to order gear.</div></div>';
+  $('cart').innerHTML=h;$('mtotal').textContent=money(q.total);
+  const tv=$('totv'),from=lastTot??q.total,to=q.total,t0=performance.now();lastTot=to;
+  if(from!==to){(function tick(t){const k=Math.min(1,(t-t0)/450),v=from+(to-from)*(1-Math.pow(1-k,3));tv.textContent=money(Math.round(v*100)/100);if(k<1)requestAnimationFrame(tick);else tv.textContent=money(to);})(t0);tv.parentNode.classList.add('flash');}
+  const C_=$('cart');
+  C_.querySelectorAll('[data-have]').forEach(b=>b.onclick=()=>{const it=st.items.find(i=>i.u===+b.dataset.have);it.buy=false;renderCart();renderSel&&renderSel();});
+  C_.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const it=st.items.find(i=>i.u===+b.dataset.buy);it.buy=true;renderCart();renderSel&&renderSel();});
+  C_.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.x;st.extras[k]=Math.max(0,(st.extras[k]||0)+ +b.dataset.d);renderCart();renderAddons();});
+  C_.querySelectorAll('[data-info]').forEach(el=>el.onclick=()=>showInfo(el.dataset.info));
+  $('coName').oninput=e=>window._coName=e.target.value;if($('cardTx'))$('cardTx').oninput=e=>st.cardText=e.target.value;if($('co21'))$('co21').onchange=e=>window._co21=e.target.checked;
+  $('checkout').onclick=()=>window.hgCheckout&&window.hgCheckout();
+  $('shareT').onclick=()=>hgShare();$('snapT').onclick=()=>hgSnap();$('copyT').onclick=()=>hgCopy();
+}
+{const _ra=renderAll;renderAll=function(){_ra();renderCart();renderTiers();};
+ const _rc=renderControls;renderControls=function(){_rc();$('sizeWhy').textContent=SIZES[st.size].why;$('thickWhy').textContent=THICK[st.thick].why+' Every board is surfaced flat to exact thickness first.';
+   const w=WOODS[st.wood];$('woodWhy').textContent=w.premium?'Burl comes from rare growths on the tree, full of swirls and eyes. No two pieces look anything alike, which is why it costs more.':'Every piece of '+w.n.toLowerCase()+' is different. Yours will have its own grain and color.';};}
+document.querySelector('.pi-x').onclick=closeInfo;$('pinfo').onclick=e=>{if(e.target.id==='pinfo')closeInfo();};addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pinfo').hidden)closeInfo();});
+new IntersectionObserver((es)=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');}),{threshold:.08}).observe&&document.querySelectorAll('main > .card, .gal').forEach(el=>{el.classList.add('reveal');new IntersectionObserver((es,ob)=>{if(es[0].isIntersecting){el.classList.add('in');ob.disconnect();}},{threshold:.05}).observe(el);});
+{const m=location.hash.match(/^#kit=(\w+)/);if(m){const t=TIERS.find(x=>x.id===m[1]);if(t)setTimeout(()=>applyTier(t),80);}}
+// ==/TIERS==
 $('gearT').onclick=()=>{st.showGear=!st.showGear;$('gearT').textContent='Gear in pockets: '+(st.showGear?'on':'off');$('gearT').setAttribute('aria-pressed',st.showGear);renderBoard();window.v3dUpdate&&window.v3dUpdate();};
 if(HG.rendersNote===false)$('galNote').hidden=true;
 (async()=>{const gear=[...new Set([...Object.values(CAT).map(c=>c.img),...Object.values(EXTRAS).map(e=>e.img)].filter(Boolean))].map(GEARIMG);
   const woods=Object.values(WOODS).filter(w=>w.img).map(w=>WOODIMG(w.img));
-  await Promise.all([...woods,...gear].map(loadAsset));
-  renderControls();renderBoard();renderTemplates();window.v3dUpdate&&window.v3dUpdate();})();
+  await Promise.all([...woods,...gear,...TIERS.map(t=>t.img)].map(loadAsset));
+  renderControls();renderBoard();renderTemplates();renderCatalog();renderTiers();renderAddons();renderCart();window.v3dUpdate&&window.v3dUpdate();})();
+
 // ==/HANDGRAIN GLUE==
 </script>
 <script type="module">
@@ -1167,7 +1356,7 @@ function start(){
   R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
   scene=new THREE.Scene();const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
   cam=new THREE.PerspectiveCamera(32,1,1,6000);
-  ctl=new OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.autoRotate=spin;ctl.autoRotateSpeed=1.4;ctl.maxPolarAngle=Math.PI*0.48;ctl.minDistance=150;ctl.maxDistance=2000;
+  ctl=new OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.autoRotate=spin;ctl.autoRotateSpeed=1.4;ctl.maxPolarAngle=Math.PI*0.48;ctl.minDistance=260;ctl.maxDistance=1600;ctl.zoomSpeed=0.35;ctl.rotateSpeed=0.7;
   const sun=new THREE.DirectionalLight(0xfff0dc,2.4);sun.position.set(260,520,200);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
   Object.assign(sun.shadow.camera,{left:-450,right:450,top:450,bottom:-450,near:10,far:1500});sun.shadow.bias=-0.0006;sun.shadow.radius=4;scene.add(sun);
   scene.add(new THREE.HemisphereLight(0xdfe8ff,0x2a2016,0.55));

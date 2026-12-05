@@ -148,7 +148,7 @@ function makeScene(canvas, { auto = false, interactive = true } = {}) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: 0.18 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const ctl = new OrbitControls(cam, canvas); ctl.enableDamping = true; ctl.enablePan = false; ctl.enabled = interactive;
-  ctl.minDistance = 10; ctl.maxDistance = 45; ctl.maxPolarAngle = Math.PI * 0.47; ctl.autoRotate = auto; ctl.autoRotateSpeed = 1.2;
+  ctl.minDistance = 12; ctl.maxDistance = 45; ctl.zoomSpeed = 0.35; ctl.rotateSpeed = 0.7; ctl.maxPolarAngle = Math.PI * 0.47; ctl.autoRotate = auto; ctl.autoRotateSpeed = 1.2;
   let board;
   const api = {
     renderer, refresh() { if (board) { scene.remove(board); board.traverse(o => { o.geometry?.dispose(); }); } board = buildBoard(); scene.add(board);
@@ -161,7 +161,8 @@ function makeScene(canvas, { auto = false, interactive = true } = {}) {
 }
 
 /* ---------- hero ---------- */
-const hero = makeScene($("#heroCanvas"), { auto: true, interactive: false });
+const heroCv = $("#heroCanvas");
+const hero = heroCv ? makeScene(heroCv, { auto: true, interactive: false }) : { refresh() {}, resize() {} };
 S = { ...defaults, type: "game", tier: "specific", game: "chess", wood: "walnut", text: "" };
 hero.resize(); hero.refresh();
 // cycle hero boards
@@ -172,7 +173,7 @@ const heroSet = [
   { type: "game", tier: "specific", game: "chess", wood: "shedua" }
 ];
 let hi = 0;
-setInterval(() => { if (!$("#wizard").hidden) return; hi = (hi + 1) % heroSet.length; S = { ...defaults, ...heroSet[hi] }; hero.refresh(); }, 5000);
+if (heroCv) setInterval(() => { if (!$("#wizard").hidden) return; hi = (hi + 1) % heroSet.length; S = { ...defaults, ...heroSet[hi] }; hero.refresh(); }, 5000);
 
 /* ---------- wizard ---------- */
 const wiz = $("#wizard"); const steps = $$(".step"); let step = 0; let view;
@@ -279,3 +280,12 @@ document.querySelectorAll("[data-renders]").forEach(el => el.hidden = C.rendersN
 
 /* ---------- footer contact ---------- */
 document.querySelectorAll("[data-mail]").forEach(el => el.textContent = C.contactEmail || "");
+
+/* gallery lightbox + reveal on scroll */
+const lb = $("#lightbox");
+if (lb) {
+  $$("#masonry img").forEach(im => im.addEventListener("click", () => { lb.querySelector("img").src = im.src; lb.querySelector("img").alt = im.alt; lb.hidden = false; }));
+  lb.addEventListener("click", e => { if (e.target !== lb.querySelector("img")) lb.hidden = true; });
+  addEventListener("keydown", e => { if (e.key === "Escape") lb.hidden = true; });
+}
+$$(".section").forEach(el => { el.classList.add("reveal"); new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { el.classList.add("in"); ob.disconnect(); } }, { threshold: 0.06 }).observe(el); });

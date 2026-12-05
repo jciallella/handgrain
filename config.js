@@ -3,7 +3,7 @@ window.HG_CONFIG = {
   brand: "Handgrain",
   siteUrl: "https://handgrain.com",
   api: "",               // "/api" once deployed on Cloudflare Pages (see DEPLOY.md); empty = demo mode
-  contactEmail: "hello@handgrain.co",
+  contactEmail: "hello@handgrain.com",
   // Prices live in pricing.mjs (shared with the checkout server).
   sizeIn:   { s: [10, 7], m: [14, 10], l: [18, 12] },
   thick:    { "0.5": { n: '1/2"', mm: 12.7 }, "0.75": { n: '3/4"', mm: 19.05 }, "0.875": { n: '7/8"', mm: 22.225 } },

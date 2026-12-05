@@ -18,6 +18,7 @@
   <nav>
     <a href="#boards">Boards</a>
     <a href="#how">How it works</a>
+    <a href="#gallery">Gallery</a>
     <a href="#craft">The craft</a>
     <a href="#faq">FAQ</a>
     <button class="btn small" data-start>Design yours</button>
@@ -25,17 +26,18 @@
 </header>
 
 <!-- HERO -->
-<section id="top" class="hero">
-  <div class="hero-text">
+<section id="top" class="hero2">
+  <img class="hero-bg" src="img/photos/hero-alt.jpg" alt="Handmade walnut, burl, purpleheart and cherry boards on dark slate, a black BIC lighter and grinder in a walnut tray" fetchpriority="high">
+  <div class="hero-in">
     <p class="eyebrow">Made by hand · Cut to order</p>
     <h1>No two boards<br>are the same.</h1>
-    <p class="lede">Design it in a few taps. We cut it, sand it, oil it, and ship it — with the grain only your piece of wood has.</p>
+    <p class="lede">Design yours in about three minutes. We pick the wood, carve it, sand it, oil it and ship it, with grain that only your piece has.</p>
     <div class="row">
-      <button class="btn" data-start>Start designing</button>
-      <a class="btn ghost" href="#boards">See boards</a>
+      <a class="btn light" href="tray.html">Build a rolling tray</a>
+      <button class="btn ghost light" data-start>Design another board</button>
     </div>
+    <p class="hero-fine">As little as 3 minutes from idea to order · Ships in 7–10 days</p>
   </div>
-  <div class="hero-visual"><canvas id="heroCanvas"></canvas></div>
 </section>
 
 <!-- BOARDS -->
@@ -46,7 +48,7 @@
       <div class="swatch photo"><img src="img/photos/tray-walnut.jpg" alt="Black walnut rolling tray with gear in its pockets" loading="lazy"></div>
       <h3>Rolling Tray</h3>
       <p>Pockets cut to fit your gear, with a rolling station built in.</p>
-      <span class="price">from $59</span>
+      <span class="price">from $69 · kits from $104</span>
     </a>
     <article class="card" data-start="charcuterie">
       <div class="swatch photo"><img src="img/photos/life-charcuterie.jpg" alt="Cherry charcuterie board with cheese and grapes" loading="lazy"></div>
@@ -69,36 +71,67 @@
   </div>
 </section>
 
-<!-- FIT BAND -->
-<section class="section fit">
-  <div class="fit-art"><img src="img/photos/tray-spalted.jpg" alt="Spalted maple tray with a lighter, grinder, container and papers in carved pockets" loading="lazy"></div>
-  <div>
-    <p class="eyebrow">New · Custom-fit trays</p>
-    <h2>Snap a photo of your gear. We cut the tray around it.</h2>
-    <p class="muted-l">Lay your lighter, grinder and papers on a sheet of paper and take a picture. We trace every piece, size it off the lighter, and carve a pocket for each one — plus a raised rolling deck, a sweep ramp and a card gutter that empties straight into your container.</p>
-    <div class="row"><a class="btn" href="tray.html">Build your tray</a></div>
+<!-- KITS -->
+<section id="kits" class="section kits">
+  <p class="eyebrow">Rolling tray kits</p>
+  <h2>Three ways to start. Change anything after.</h2>
+  <div class="kit-row">
+    <a class="kit" href="tray.html#kit=essential"><img src="img/photos/tier-essential.jpg" alt="White oak tray" loading="lazy"><div><h3>The Essential</h3><p>12×8" hard maple, rolling station, 3 pockets. Bring your own gear.</p><b>$104</b></div></a>
+    <a class="kit best" href="tray.html#kit=signature"><span class="rib">Most popular</span><img src="img/photos/tier-signature.jpg" alt="Black walnut tray loaded with gear" loading="lazy"><div><h3>The Signature</h3><p>16×10" black walnut, 6 pockets, your name engraved, full gear kit and an engraved steel card.</p><b>$253</b></div></a>
+    <a class="kit" href="tray.html#kit=heirloom"><img src="img/photos/tier-heirloom.jpg" alt="Burl tray" loading="lazy"><div><h3>The Heirloom</h3><p>18×12" figured burl, 7/8" thick, premium kit with Chikamasa scissors and a CVault.</p><b>$575</b></div></a>
   </div>
+  <p class="gal-note">Prices include shipping.</p>
+</section>
+
+<!-- PROCESS -->
+<section class="section process">
+  <p class="eyebrow">Custom-fit trays</p>
+  <h2>Your gear goes in. A perfect fit comes out.</h2>
+  <ol class="proc">
+    <li><figure><img src="img/photos/step-snap.jpg" alt="Lighter, grinder, container, papers and scissors laid out on white paper" loading="lazy"><span class="pn">1</span></figure><h4>Snap your gear</h4><p>Lay it on paper and take one photo. Or just pick your pieces.</p></li>
+    <li><figure><img src="img/photos/step-design.jpg" alt="The tray design on screen with every pocket in place" loading="lazy"><span class="pn">2</span></figure><h4>See your design</h4><p>Every pocket sized off your lighter. Move things around until it's right.</p></li>
+    <li><figure><img src="img/photos/step-cut.jpg" alt="The empty walnut tray, freshly carved" loading="lazy"><span class="pn">3</span></figure><h4>We carve it</h4><p>Cut on our CNC, then sanded and oiled by hand.</p></li>
+    <li><figure><img src="img/photos/step-loaded.jpg" alt="The same tray with all the gear sitting in its pockets" loading="lazy"><span class="pn">4</span></figure><h4>Everything just fits</h4><p>Each piece drops into its own pocket. Nothing rattles.</p></li>
+  </ol>
+  <div class="row center"><a class="btn" href="tray.html">Build your tray</a></div>
 </section>
 
 <!-- GALLERY -->
-<section class="section gallery">
+<section class="section gallery" id="gallery">
+  <p class="eyebrow">What we cut</p>
   <h2>Real wood. Real hands.</h2>
-  <div class="gal-row">
-    <figure><img src="img/photos/tray-burl.jpg" alt="Burl rolling tray on slate" loading="lazy"><figcaption>Burl · premium</figcaption></figure>
-    <figure><img src="img/photos/tray-purpleheart.jpg" alt="Purpleheart tray from above" loading="lazy"><figcaption>Purpleheart</figcaption></figure>
-    <figure><img src="img/photos/life-edge.jpg" alt="Rounded-over edge and carved pocket wall" loading="lazy"><figcaption>Rounded over, sanded smooth</figcaption></figure>
-    <figure><img src="img/photos/tray-walnut.jpg" alt="Black walnut tray" loading="lazy"><figcaption>Black walnut</figcaption></figure>
+  <div class="masonry" id="masonry">
+    <figure class="big"><img src="img/gallery/g-walnut-overhead.jpg" alt="Black walnut · The Signature" loading="lazy"><figcaption>Black walnut · The Signature</figcaption></figure>
+    <figure><img src="img/gallery/g-burl-desk.jpg" alt="Figured burl · The Heirloom" loading="lazy"><figcaption>Figured burl · The Heirloom</figcaption></figure>
+    <figure><img src="img/gallery/g-spalted-dusk.jpg" alt="Spalted maple" loading="lazy"><figcaption>Spalted maple</figcaption></figure>
+    <figure><img src="img/gallery/g-card-engraved.jpg" alt="Engraved steel card" loading="lazy"><figcaption>Engraved steel card</figcaption></figure>
+    <figure><img src="img/gallery/g-purpleheart.jpg" alt="Purpleheart" loading="lazy"><figcaption>Purpleheart</figcaption></figure>
+    <figure><img src="img/gallery/g-chess.jpg" alt="Walnut & maple chess" loading="lazy"><figcaption>Walnut & maple chess</figcaption></figure>
+    <figure><img src="img/gallery/g-shedua-porch.jpg" alt="Shedua" loading="lazy"><figcaption>Shedua</figcaption></figure>
+    <figure class="big"><img src="img/gallery/g-hand-grinder.jpg" alt="Everything has a place" loading="lazy"><figcaption>Everything has a place</figcaption></figure>
+    <figure><img src="img/gallery/g-oak-marble.jpg" alt="White oak · The Essential" loading="lazy"><figcaption>White oak · The Essential</figcaption></figure>
+    <figure><img src="img/gallery/g-charcuterie.jpg" alt="Cherry charcuterie" loading="lazy"><figcaption>Cherry charcuterie</figcaption></figure>
+    <figure><img src="img/gallery/g-lettering.jpg" alt="Close-up of a hand-sanded tray edge" loading="lazy"><figcaption>Hand-sanded edges</figcaption></figure>
+    <figure><img src="img/gallery/g-backgammon.jpg" alt="Backgammon" loading="lazy"><figcaption>Backgammon</figcaption></figure>
+    <figure><img src="img/gallery/g-vinyl.jpg" alt="Black walnut" loading="lazy"><figcaption>Black walnut</figcaption></figure>
+    <figure><img src="img/gallery/g-cribbage.jpg" alt="Cherry cribbage" loading="lazy"><figcaption>Cherry cribbage</figcaption></figure>
+    <figure><img src="img/gallery/g-lake.jpg" alt="Spalted maple, outdoors" loading="lazy"><figcaption>Spalted maple, outdoors</figcaption></figure>
+    <figure><img src="img/gallery/g-gift.jpg" alt="Purpleheart, gift boxed" loading="lazy"><figcaption>Purpleheart, gift boxed</figcaption></figure>
+    <figure><img src="img/gallery/g-shelf.jpg" alt="Fresh off the bench" loading="lazy"><figcaption>Fresh off the bench</figcaption></figure>
+    <figure><img src="img/gallery/g-topo.jpg" alt="Topo maps · coming soon" loading="lazy"><figcaption>Topo maps · coming soon</figcaption></figure>
   </div>
   <p class="gal-note" data-renders>Preview renders. Photos of real customer boards coming soon.</p>
 </section>
+<div id="lightbox" class="lightbox" hidden><img alt=""><button aria-label="Close">✕</button></div>
 
 <!-- HOW -->
 <section id="how" class="section alt">
-  <h2>Three minutes, start to finish</h2>
+  <h2>As little as 3 minutes from idea to order.</h2>
+  <p class="muted-l" style="margin:-.8rem 0 2rem">That's all the time it takes you. We handle everything after, and your board ships in 7–10 days.</p>
   <ol class="steps">
-    <li><b>1</b><h4>Choose</h4><p>Pick a board — a simple blank or a fully designed one.</p></li>
-    <li><b>2</b><h4>Build</h4><p>Size, wood, your touches. Watch it spin in 3D.</p></li>
-    <li><b>3</b><h4>Share or order</h4><p>Post it, send it, or check out. We start cutting.</p></li>
+    <li><b>1</b><h4>Choose</h4><p>Pick a kit or a board. About 30 seconds.</p></li>
+    <li><b>2</b><h4>Make it yours</h4><p>Size, wood, pockets and engraving. Watch it come together in 3D. About 2 minutes.</p></li>
+    <li><b>3</b><h4>Order</h4><p>Check out in under a minute. We pick the wood and start carving.</p></li>
   </ol>
 </section>
 
