@@ -208,3 +208,5 @@ button,input,select,textarea{color:inherit}.opts button{color:var(--ink)}.opts b
 .pr-3 b{display:block;font-family:var(--serif);font-size:1.15rem}.pr-3 span{color:var(--muted);font-size:.95rem}
 .promise .btn{grid-column:1/-1;justify-self:start}
 @media(max-width:860px){.promise{grid-template-columns:1fr}}
+
+.hgmark{display:inline-block;vertical-align:-6px;margin-right:6px;height:1.3em;width:auto}

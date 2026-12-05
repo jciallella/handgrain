@@ -71,3 +71,5 @@ body:not([data-step="0"]) #mapwrap{visibility:hidden}
 .leaflet-container{font-family:var(--sans)}
 .opts button:focus-visible,.woods button:focus-visible,.btn:focus-visible{outline:3px solid var(--oak);outline-offset:2px}
 @media(max-width:920px){.wizard.tw{grid-template-columns:minmax(0,1fr)}.tw .viewer{height:56vh}.tw .panel{position:static;min-height:0}.woods{grid-template-columns:repeat(4,1fr)}}
+
+.hgmark{display:inline-block;vertical-align:-6px;margin-right:6px;height:1.3em;width:auto}
