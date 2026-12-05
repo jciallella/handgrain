@@ -252,7 +252,10 @@ function checkout() {
   $(".co-line").textContent = `${$(".summary dd").textContent} · $${price()}`; co.hidden = false;
 }
 co.addEventListener("click", e => { if (e.target === co || e.target.matches("[data-close-co]")) co.hidden = true; });
-co.querySelector("form").addEventListener("submit", e => { e.preventDefault(); co.hidden = true; toast("Order received! (demo — connect Stripe to take payment)"); });
+co.querySelector("form").addEventListener("submit", e => { e.preventDefault(); co.hidden = true;
+  try { const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"); const fd = new FormData(e.target);
+    list.unshift({ id: "HG-" + (2000 + list.length), name: fd.get("name"), date: new Date().toLocaleDateString("en-CA"), status: "new", stock: 19, d: { ...S } });
+    localStorage.setItem("hg_orders", JSON.stringify(list)); } catch {} toast("Order received! (demo — connect Stripe to take payment)"); });
 
 /* ---------- open shared design ---------- */
 if (location.hash.startsWith("#d=")) { const d = decode(location.hash.slice(3)); if (d) { S = d; open(null); step = 5; sync(); } }
