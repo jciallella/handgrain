@@ -1,7 +1,7 @@
 // Business settings — edit prices, woods and keys here.
 window.HG_CONFIG = {
   brand: "Handgrain",
-  siteUrl: "https://handgrain.co",          // swap once the domain is bought
+  siteUrl: "https://handgrain.com",
   api: "",               // "/api" once deployed on Cloudflare Pages (see DEPLOY.md); empty = demo mode
   contactEmail: "hello@handgrain.co",
   // Prices live in pricing.mjs (shared with the checkout server).
