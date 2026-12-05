@@ -1,0 +1,258 @@
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const C = window.HG_CONFIG;
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+/* ---------- state (shareable via URL hash) ---------- */
+const defaults = { type: "tray", tier: "generic", game: "chess", size: "m", corner: "soft",
+  wood: "walnut", text: "", font: "serif", extra: [], seed: Math.floor(Math.random() * 1e6) };
+let S = { ...defaults };
+
+function encode() { return btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
+function decode(h) { try { return { ...defaults, ...JSON.parse(decodeURIComponent(escape(atob(h)))) }; } catch { return null; } }
+const shareUrl = () => `${location.origin}${location.pathname}#d=${encode()}`;
+
+function price() {
+  const w = C.woods.find(w => w.id === S.wood);
+  let p = C.base[S.type] + C.sizeAdd[S.size] + (w?.add || 0);
+  if (S.tier === "specific") p += C.upcharge[S.type];
+  if (S.text.trim()) p += C.textAdd;
+  S.extra.forEach(e => p += C.extras[e] || 0);
+  return p;
+}
+
+/* ---------- procedural wood texture (seeded = every board unique) ---------- */
+function rng(seed) { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32; }
+
+function woodCanvas(wood, seed, w = 1024, h = 720) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"), r = rng(seed);
+  g.fillStyle = wood.base; g.fillRect(0, 0, w, h);
+  const knots = Array.from({ length: 1 + Math.floor(r() * 3) }, () => ({ x: r() * w, y: r() * h, s: 20 + r() * 50 }));
+  for (let i = 0; i < 140; i++) {
+    const y0 = (i / 140) * h * 1.3 - h * 0.15, amp = 4 + r() * 10, f = 0.002 + r() * 0.004, ph = r() * 9;
+    g.beginPath();
+    for (let x = 0; x <= w; x += 8) {
+      let y = y0 + Math.sin(x * f + ph) * amp + Math.sin(x * f * 3.1 + ph) * amp * 0.3;
+      knots.forEach(k => { const d = Math.hypot(x - k.x, y - k.y); if (d < k.s * 3) y += (y - k.y) / (d + 1) * k.s * 0.9 * (1 - d / (k.s * 3)); });
+      x ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.strokeStyle = wood.dark; g.globalAlpha = 0.08 + r() * 0.22; g.lineWidth = 0.6 + r() * 2.4; g.stroke();
+  }
+  knots.forEach(k => { g.globalAlpha = 0.5; const gr = g.createRadialGradient(k.x, k.y, 0, k.x, k.y, k.s * 0.5);
+    gr.addColorStop(0, wood.dark); gr.addColorStop(1, "transparent"); g.fillStyle = gr; g.beginPath(); g.arc(k.x, k.y, k.s * 0.5, 0, 7); g.fill(); });
+  g.globalAlpha = 1;
+  return c;
+}
+
+/* ---------- top-face artwork (game layouts, engraving, grooves) ---------- */
+function topCanvas() {
+  const wood = C.woods.find(w => w.id === S.wood);
+  const c = woodCanvas(wood, S.seed); const g = c.getContext("2d"); const W = c.width, H = c.height;
+  const burn = "rgba(40,22,10,.82)";
+  const fonts = { serif: "600 64px Fraunces, Georgia", sans: "600 58px Inter, sans-serif", script: "italic 600 64px Georgia" };
+
+  if (S.type === "game" && S.tier === "specific") {
+    const m = 70, sz = Math.min(W, H) - m * 2, x0 = (W - sz) / 2, y0 = (H - sz) / 2;
+    if (S.game === "chess" || S.game === "checkers") {
+      const n = 8, q = sz / n;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if ((i + j) % 2) { g.fillStyle = "rgba(35,18,8,.55)"; g.fillRect(x0 + i * q, y0 + j * q, q, q); }
+      g.strokeStyle = burn; g.lineWidth = 6; g.strokeRect(x0 - 8, y0 - 8, sz + 16, sz + 16);
+    } else if (S.game === "backgammon") {
+      const bw = W - m * 2, bh = H - m * 2, pw = bw / 13;
+      for (let i = 0; i < 12; i++) { const x = m + pw * i + (i > 5 ? pw : 0);
+        [[m, 1], [m + bh, -1]].forEach(([y, d], k) => { g.fillStyle = (i + k) % 2 ? "rgba(35,18,8,.6)" : "rgba(255,240,220,.35)";
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + pw, y); g.lineTo(x + pw / 2, y + d * bh * 0.42); g.fill(); }); }
+      g.strokeStyle = burn; g.lineWidth = 5; g.strokeRect(m, m, bw, bh); g.fillStyle = burn; g.fillRect(m + pw * 6, m, pw, bh);
+    } else if (S.game === "cribbage") {
+      g.fillStyle = burn;
+      for (let t = 0; t < 3; t++) for (let i = 0; i < 60; i++) { const x = m + 40 + i * ((W - m * 2 - 80) / 59) + Math.floor(i / 5) * 2, y = H / 2 - 60 + t * 60;
+        g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
+    }
+  }
+  if (S.type === "tray" && S.tier === "specific") {
+    g.strokeStyle = burn; g.lineWidth = 3; g.setLineDash([2, 10]); g.strokeRect(90, 90, W - 180, H - 180); g.setLineDash([]);
+  }
+  if (S.type === "charcuterie" && S.extra.includes("groove")) {
+    g.strokeStyle = "rgba(30,15,5,.55)"; g.lineWidth = 14; g.beginPath(); g.roundRect(46, 46, W - 92, H - 92, 50); g.stroke();
+  }
+  if (S.type === "charcuterie" && S.tier === "specific") {
+    g.strokeStyle = burn; g.lineWidth = 2.5;
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(W - 150, 150, 40 + i * 18, Math.PI * .55, Math.PI * 1.05); g.stroke(); }
+  }
+  if (S.text.trim()) {
+    g.font = fonts[S.font]; g.fillStyle = burn; g.textAlign = "center"; g.textBaseline = "middle";
+    const y = S.type === "game" && S.tier === "specific" ? H - 34 : S.type === "tray" ? H - 140 : H / 2;
+    if (S.type === "game" && S.tier === "specific") g.font = g.font.replace(/\d+px/, "30px");
+    g.fillText(S.text.trim(), W / 2, y);
+  }
+  return c;
+}
+
+/* ---------- 3D board ---------- */
+function shape(w, h, corner) {
+  const r = { soft: 0.6, round: Math.min(w, h) * 0.18, square: 0.05 }[corner];
+  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+
+function buildBoard() {
+  const grp = new THREE.Group();
+  const [w, h] = C.sizeIn[S.size]; const t = S.type === "tray" ? 0.5 : 0.85;
+  const wood = C.woods.find(x => x.id === S.wood);
+  const sideTex = new THREE.CanvasTexture(woodCanvas(wood, S.seed + 7, 512, 256)); sideTex.colorSpace = THREE.SRGBColorSpace;
+  const topTex = new THREE.CanvasTexture(topCanvas()); topTex.colorSpace = THREE.SRGBColorSpace; topTex.anisotropy = 8;
+  const sideMat = new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.62 });
+  const topMat = new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.55 });
+
+  const geo = new THREE.ExtrudeGeometry(shape(w, h, S.corner), { depth: t, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 3, curveSegments: 18 });
+  // planar UVs for top face
+  const p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + w / 2) / w, (p.getY(i) + h / 2) / h);
+  geo.groups.forEach(gr => gr.materialIndex = gr.materialIndex === 0 ? 0 : 1);
+  const mesh = new THREE.Mesh(geo, [topMat, sideMat]);
+  mesh.rotation.x = -Math.PI / 2; mesh.castShadow = mesh.receiveShadow = true; grp.add(mesh);
+
+  if (S.type === "tray") { // raised rails
+    const rail = 0.45, rh = 0.55, mk = (rw, rd, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(rw, rh, rd), sideMat); m.position.set(x, t + rh / 2, z); m.castShadow = true; grp.add(m); };
+    mk(w - 0.6, rail, 0, -h / 2 + rail / 2 + 0.3); mk(w - 0.6, rail, 0, h / 2 - rail / 2 - 0.3);
+    mk(rail, h - 0.6, -w / 2 + rail / 2 + 0.3, 0); mk(rail, h - 0.6, w / 2 - rail / 2 - 0.3, 0);
+    if (S.extra.includes("pocket")) mk(rail * 0.7, h - 1.4, w / 2 - 2.6, 0);
+  }
+  if (S.type === "charcuterie" && S.extra.includes("handles")) {
+    [-1, 1].forEach(d => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.18, 10, 24, Math.PI), sideMat);
+      m.rotation.set(0, d * Math.PI / 2, 0); m.position.set(d * (w / 2 + 0.05), t / 2, 0); m.rotation.z = Math.PI / 2; grp.add(m); });
+  }
+  return grp;
+}
+
+function makeScene(canvas, { auto = false, interactive = true } = {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 200); cam.position.set(0, 16, 20);
+  scene.add(new THREE.HemisphereLight(0xfff6ea, 0x8a7560, 1.1));
+  const sun = new THREE.DirectionalLight(0xffeedd, 2.2); sun.position.set(8, 18, 10); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15 }); scene.add(sun);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: 0.18 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const ctl = new OrbitControls(cam, canvas); ctl.enableDamping = true; ctl.enablePan = false; ctl.enabled = interactive;
+  ctl.minDistance = 10; ctl.maxDistance = 45; ctl.maxPolarAngle = Math.PI * 0.47; ctl.autoRotate = auto; ctl.autoRotateSpeed = 1.2;
+  let board;
+  const api = {
+    renderer, refresh() { if (board) { scene.remove(board); board.traverse(o => { o.geometry?.dispose(); }); } board = buildBoard(); scene.add(board); },
+    resize() { const { clientWidth: w, clientHeight: h } = canvas; if (!w) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  };
+  (function loop() { requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); })();
+  addEventListener("resize", api.resize);
+  return api;
+}
+
+/* ---------- hero ---------- */
+const hero = makeScene($("#heroCanvas"), { auto: true, interactive: false });
+S = { ...defaults, type: "game", tier: "specific", game: "chess", wood: "walnut", text: "" };
+hero.resize(); hero.refresh();
+// cycle hero boards
+const heroSet = [
+  { type: "game", tier: "specific", game: "chess", wood: "walnut" },
+  { type: "tray", tier: "specific", wood: "cherry", text: "Sunday Club", extra: ["pocket"] },
+  { type: "charcuterie", tier: "specific", wood: "maple", extra: ["groove", "handles"], corner: "round" }
+];
+let hi = 0;
+setInterval(() => { if (!$("#wizard").hidden) return; hi = (hi + 1) % heroSet.length; S = { ...defaults, ...heroSet[hi] }; hero.refresh(); }, 5000);
+
+/* ---------- wizard ---------- */
+const wiz = $("#wizard"); const steps = $$(".step"); let step = 0; let view;
+$(".woods").innerHTML = C.woods.map(w => `<button data-v="${w.id}"><i style="background:repeating-linear-gradient(95deg,${w.base} 0 6px,${w.dark} 6px 8px,${w.base} 8px 14px)"></i>${w.name}<br><small>${w.add ? "+$" + w.add : "included"}</small></button>`).join("");
+
+function open(type) {
+  wiz.hidden = false; document.body.style.overflow = "hidden";
+  if (!view) view = makeScene($("#viewCanvas"));
+  if (type) S = { ...defaults, seed: Math.floor(Math.random() * 1e6), type };
+  step = type ? 1 : 0; sync(); requestAnimationFrame(() => { view.resize(); view.refresh(); });
+}
+function close() { wiz.hidden = true; document.body.style.overflow = ""; history.replaceState(null, "", location.pathname); }
+
+function sync() {
+  steps.forEach((el, i) => el.classList.toggle("on", i === step));
+  $(".progress i").style.width = `${(step / (steps.length - 1)) * 100}%`;
+  $$(".opts[data-field], .woods").forEach(box => { const f = box.dataset.field;
+    $$("button", box).forEach(b => b.classList.toggle("sel", Array.isArray(S[f]) ? S[f].includes(b.dataset.v) : S[f] === b.dataset.v)); });
+  $$(".sub[data-show]").forEach(el => el.classList.toggle("on", el.dataset.show === S.type && (S.type !== "game" || true)));
+  $("[data-upcharge]").textContent = C.upcharge[S.type];
+  $("[data-field=text]").value = S.text;
+  $$(".price-live").forEach(el => el.textContent = "$" + price());
+  $("[data-back]").style.visibility = step ? "visible" : "hidden";
+  $("[data-next]").style.display = step === steps.length - 1 ? "none" : "";
+  if (step === steps.length - 1) summary();
+  if (location.hash.startsWith("#d=") || !wiz.hidden) history.replaceState(null, "", "#d=" + encode());
+}
+function summary() {
+  const w = C.woods.find(x => x.id === S.wood), [a, b] = C.sizeIn[S.size];
+  const rows = [["Board", { tray: "Rolling Tray", charcuterie: "Charcuterie", game: "Game Board" }[S.type] + (S.type === "game" && S.tier === "specific" ? ` · ${S.game}` : "")],
+    ["Style", S.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}"`], ["Wood", w.name],
+    ["Text", S.text || "—"], ["Extras", S.extra.join(", ") || "—"], ["Grain #", S.seed]];
+  $(".summary").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+}
+
+wiz.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const box = b.closest("[data-field]");
+  if (box && b.dataset.v) {
+    const f = box.dataset.field;
+    if (box.hasAttribute("data-multi")) S[f] = S[f].includes(b.dataset.v) ? S[f].filter(x => x !== b.dataset.v) : [...S[f], b.dataset.v];
+    else { S[f] = b.dataset.v; if (f === "type") S.extra = []; }
+    if (f === "game") S.tier = "specific";
+    sync(); view.refresh(); return;
+  }
+  if (b.matches("[data-next]")) { step = Math.min(step + 1, steps.length - 1); sync(); }
+  if (b.matches("[data-back]")) { step = Math.max(step - 1, 0); sync(); }
+  if (b.matches("[data-close]")) close();
+  if (b.matches("[data-share]")) share();
+  if (b.matches("[data-copy]")) copy();
+  if (b.matches("[data-snap]")) snap();
+  if (b.matches("[data-checkout]")) checkout();
+});
+$("[data-field=text]").addEventListener("input", e => { S.text = e.target.value; sync(); view.refresh(); });
+$$("[data-start]").forEach(el => el.addEventListener("click", () => open(el.dataset.start || null)));
+
+/* ---------- share ---------- */
+function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 2200); }
+async function snapBlob() {
+  const src = view.renderer.domElement, c = document.createElement("canvas"); c.width = 1080; c.height = 1350; // Instagram 4:5
+  const g = c.getContext("2d"); g.fillStyle = "#f6f1e9"; g.fillRect(0, 0, 1080, 1350);
+  const s = Math.min(1080 / src.width, 1080 / src.height); const dw = src.width * s, dh = src.height * s;
+  g.drawImage(src, (1080 - dw) / 2, 80 + (1080 - dh) / 2, dw, dh);
+  g.fillStyle = "#2b241d"; g.font = "600 52px Fraunces, Georgia"; g.textAlign = "center";
+  g.fillText("I designed this.", 540, 1220); g.font = "500 30px Inter, sans-serif"; g.fillStyle = "#7a6d5f";
+  g.fillText(`Make yours at ${C.siteUrl.replace(/^https?:\/\//, "")}`, 540, 1275);
+  return new Promise(r => c.toBlob(r, "image/png"));
+}
+async function share() {
+  const url = shareUrl(), blob = await snapBlob(), file = new File([blob], "my-handgrain-board.png", { type: "image/png" });
+  const data = { title: "My Handgrain board", text: "Look what I designed 👀", url };
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ ...data, files: [file] }); } catch {} }
+  else if (navigator.share) { try { await navigator.share(data); } catch {} }
+  else copy();
+}
+async function copy() { await navigator.clipboard.writeText(shareUrl()); toast("Link copied — paste it anywhere"); }
+async function snap() { const a = document.createElement("a"); a.href = URL.createObjectURL(await snapBlob()); a.download = "my-handgrain-board.png"; a.click(); toast("Image saved — ready for Insta"); }
+
+/* ---------- checkout ---------- */
+const co = $("#checkout");
+function checkout() {
+  if (C.stripePaymentLink) { location.href = `${C.stripePaymentLink}?client_reference_id=${encodeURIComponent(encode())}`; return; }
+  $(".co-line").textContent = `${$(".summary dd").textContent} · $${price()}`; co.hidden = false;
+}
+co.addEventListener("click", e => { if (e.target === co || e.target.matches("[data-close-co]")) co.hidden = true; });
+co.querySelector("form").addEventListener("submit", e => { e.preventDefault(); co.hidden = true; toast("Order received! (demo — connect Stripe to take payment)"); });
+
+/* ---------- open shared design ---------- */
+if (location.hash.startsWith("#d=")) { const d = decode(location.hash.slice(3)); if (d) { S = d; open(null); step = 5; sync(); } }

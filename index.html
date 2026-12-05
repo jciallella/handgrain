@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handgrain — Boards made by hand, one grain at a time</title>
+<meta name="description" content="Design your own hand-finished wood board — rolling trays, charcuterie boards, game boards and topo maps. See it in 3D, share it, order it.">
+<meta property="og:title" content="Handgrain — Design your own wood board">
+<meta property="og:description" content="Every board is different because every piece of wood is. Design yours in 3D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="logo" href="#top"><span class="mark">◐</span> Handgrain</a>
+  <nav>
+    <a href="#boards">Boards</a>
+    <a href="#how">How it works</a>
+    <a href="#craft">The craft</a>
+    <button class="btn small" data-start>Design yours</button>
+  </nav>
+</header>
+
+<!-- HERO -->
+<section id="top" class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">Made by hand · Cut to order</p>
+    <h1>No two boards<br>are the same.</h1>
+    <p class="lede">Design it in a few taps. We cut it, sand it, oil it, and ship it — with the grain only your piece of wood has.</p>
+    <div class="row">
+      <button class="btn" data-start>Start designing</button>
+      <a class="btn ghost" href="#boards">See boards</a>
+    </div>
+  </div>
+  <div class="hero-visual"><canvas id="heroCanvas"></canvas></div>
+</section>
+
+<!-- BOARDS -->
+<section id="boards" class="section">
+  <h2>Pick your board</h2>
+  <div class="cards">
+    <article class="card" data-start="tray">
+      <div class="swatch tray"></div>
+      <h3>Rolling Tray</h3>
+      <p>Raised rails, a pocket for your papers, your name burned in.</p>
+      <span class="price">from $45</span>
+    </article>
+    <article class="card" data-start="charcuterie">
+      <div class="swatch char"></div>
+      <h3>Charcuterie</h3>
+      <p>Juice groove, handles, a board for the table.</p>
+      <span class="price">from $55</span>
+    </article>
+    <article class="card" data-start="game">
+      <div class="swatch game"></div>
+      <h3>Game Board</h3>
+      <p>Chess, checkers, backgammon, cribbage — inlaid in two tones.</p>
+      <span class="price">from $65</span>
+    </article>
+    <article class="card soon">
+      <div class="swatch topo"></div>
+      <h3>Topo Map</h3>
+      <p>Pick any spot on Earth. We carve the mountains.</p>
+      <span class="price tag">Coming soon</span>
+    </article>
+  </div>
+</section>
+
+<!-- HOW -->
+<section id="how" class="section alt">
+  <h2>Three minutes, start to finish</h2>
+  <ol class="steps">
+    <li><b>1</b><h4>Choose</h4><p>Pick a board — a simple blank or a fully designed one.</p></li>
+    <li><b>2</b><h4>Build</h4><p>Size, wood, your touches. Watch it spin in 3D.</p></li>
+    <li><b>3</b><h4>Share or order</h4><p>Post it, send it, or check out. We start cutting.</p></li>
+  </ol>
+</section>
+
+<!-- CRAFT -->
+<section id="craft" class="section craft">
+  <div>
+    <h2>Touched by a lot of hands.</h2>
+    <p>Every board is milled from real hardwood, cut on our CNC, then sanded, eased and oiled by hand. Knots, figure, color — your board keeps them. The photo is a preview. The real one is better.</p>
+    <ul class="ticks">
+      <li>Solid hardwood, never veneer</li>
+      <li>Food-safe oil &amp; beeswax finish</li>
+      <li>Ships in 7–10 days</li>
+    </ul>
+  </div>
+  <div class="grain-art"></div>
+</section>
+
+<footer class="foot">
+  <span>◐ Handgrain</span>
+  <span>Handmade in the USA</span>
+</footer>
+
+<!-- WIZARD -->
+<div id="wizard" class="wizard" hidden>
+  <div class="wiz-top">
+    <button class="x" data-close aria-label="Close">✕</button>
+    <div class="progress"><i></i></div>
+    <span class="price-live">$0</span>
+  </div>
+  <div class="wiz-body">
+    <div class="viewer">
+      <canvas id="viewCanvas"></canvas>
+      <p class="hint">Drag to spin · Scroll to zoom</p>
+    </div>
+    <div class="panel">
+      <div class="step" data-step="0">
+        <h3>What are we making?</h3>
+        <div class="opts" data-field="type">
+          <button data-v="tray">Rolling Tray</button>
+          <button data-v="charcuterie">Charcuterie</button>
+          <button data-v="game">Game Board</button>
+          <button disabled>Topo Map · soon</button>
+        </div>
+      </div>
+
+      <div class="step" data-step="1">
+        <h3>Blank or designed?</h3>
+        <div class="opts big" data-field="tier">
+          <button data-v="generic"><b>Simple</b><span>A clean board, your size and wood.</span></button>
+          <button data-v="specific"><b>Designed</b><span>Full layout, inlays and details.</span><em>+$<span data-upcharge></span></em></button>
+        </div>
+        <div class="sub" data-show="game">
+          <h4>Which game?</h4>
+          <div class="opts" data-field="game">
+            <button data-v="chess">Chess</button>
+            <button data-v="checkers">Checkers</button>
+            <button data-v="backgammon">Backgammon</button>
+            <button data-v="cribbage">Cribbage</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" data-step="2">
+        <h3>Size</h3>
+        <div class="opts" data-field="size">
+          <button data-v="s">Small<span>10×7"</span></button>
+          <button data-v="m">Medium<span>14×10"</span></button>
+          <button data-v="l">Large<span>18×12"</span></button>
+        </div>
+        <h4>Corners</h4>
+        <div class="opts" data-field="corner">
+          <button data-v="soft">Soft</button>
+          <button data-v="round">Round</button>
+          <button data-v="square">Square</button>
+        </div>
+      </div>
+
+      <div class="step" data-step="3">
+        <h3>Wood</h3>
+        <div class="woods" data-field="wood"></div>
+        <p class="note">Every piece is different — yours will have its own grain.</p>
+      </div>
+
+      <div class="step" data-step="4">
+        <h3>Make it yours</h3>
+        <label>Burned-in text <small>(optional)</small>
+          <input type="text" maxlength="24" data-field="text" placeholder="e.g. The Hendersons">
+        </label>
+        <h4>Font</h4>
+        <div class="opts" data-field="font">
+          <button data-v="serif">Classic</button>
+          <button data-v="sans">Modern</button>
+          <button data-v="script">Script</button>
+        </div>
+        <div class="sub" data-show="tray">
+          <h4>Extras</h4>
+          <div class="opts" data-field="extra" data-multi>
+            <button data-v="pocket">Paper pocket +$8</button>
+            <button data-v="magnet">Magnetic lid +$20</button>
+          </div>
+        </div>
+        <div class="sub" data-show="charcuterie">
+          <h4>Extras</h4>
+          <div class="opts" data-field="extra" data-multi>
+            <button data-v="groove">Juice groove +$6</button>
+            <button data-v="handles">Handles +$10</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" data-step="5">
+        <h3>Looking good.</h3>
+        <dl class="summary"></dl>
+        <div class="total"><span>Total</span><b class="price-live">$0</b></div>
+        <button class="btn wide" data-checkout>Checkout</button>
+        <div class="share">
+          <button class="btn ghost" data-share>Share</button>
+          <button class="btn ghost" data-snap>Save image</button>
+          <button class="btn ghost" data-copy>Copy link</button>
+        </div>
+      </div>
+
+      <div class="wiz-nav">
+        <button class="btn ghost" data-back>Back</button>
+        <button class="btn" data-next>Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKOUT -->
+<div id="checkout" class="modal" hidden>
+  <form class="sheet">
+    <button type="button" class="x" data-close-co>✕</button>
+    <h3>Almost yours</h3>
+    <p class="co-line"></p>
+    <input required placeholder="Name" name="name">
+    <input required type="email" placeholder="Email" name="email">
+    <input required placeholder="Shipping address" name="addr">
+    <button class="btn wide">Pay securely</button>
+    <p class="note">Payments run through Stripe (connect your key in <code>config.js</code>).</p>
+  </form>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
