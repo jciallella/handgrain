@@ -17,6 +17,7 @@
 .nav .bagbtn{display:inline-flex;align-items:center;gap:.45rem;background:transparent;border:1.5px solid var(--ink);color:var(--ink);border-radius:999px;padding:.5rem 1rem;font-size:.9rem;font-weight:500}
 .nav .bagbtn b{background:var(--ink);color:var(--paper);border-radius:999px;min-width:1.4rem;height:1.4rem;display:inline-grid;place-items:center;font-size:.75rem;padding:0 .35rem}
 .nav a.on{font-weight:600;border-bottom:1.5px solid var(--ink);padding-bottom:2px}
+@media(max-width:700px){.nav nav a.on{display:inline}}
 .st-hero{max-width:1240px;margin:0 auto;padding:7vh 5vw 3vh;display:grid;grid-template-columns:1.2fr 1fr;gap:3rem;align-items:end}
 .st-hero h1{font-size:clamp(2.4rem,5vw,4rem)}
 .st-hero .lede{margin-top:1rem}
@@ -96,13 +97,7 @@
 <body>
 <header class="nav">
   <a class="logo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a>
-  <nav>
-    <a href="index.html#boards">Design yours</a>
-    <a href="games.html">Games</a>
-    <a href="topo.html">Topo maps</a>
-    <a href="store.html" class="on keep">Store</a>
-    <button class="bagbtn" id="bagBtn" aria-controls="bag">Bag <b id="bagN">0</b></button>
-  </nav>
+  <nav data-hglinks='<button class="bagbtn" id="bagBtn" aria-controls="bag">Bag <b id="bagN">0</b></button>'></nav>
 </header>
 
 <div id="list">
@@ -120,16 +115,13 @@
     <p class="eyebrow">Don't see the one?</p>
     <h2>Design your own.</h2>
     <p>Pick the wood, the size and every pocket. We cut it to order and ship it free.</p>
-    <div class="row"><a class="btn" href="tray.html">Rolling tray</a><a class="btn ghost" href="games.html">Game board</a><a class="btn ghost" href="topo.html">Topo map</a><a class="btn ghost" href="index.html#boards">Charcuterie</a></div>
+    <div class="row"><a class="btn go-arrow" href="tray.html">Rolling tray</a><a class="btn ghost go-arrow" href="games.html">Game board</a><a class="btn ghost go-arrow" href="topo.html">Topo map</a><a class="btn ghost go-arrow" href="index.html#boards">Charcuterie</a></div>
   </section>
 </div>
 
 <main class="st-item" id="item" hidden></main>
 
-<footer class="foot">
-  <div><b><img class="hgmark" src="img/logo-mark.svg" alt="" width="22" height="23">Handgrain</b><br><span>Handmade in the USA, one board at a time.</span></div>
-  <div class="foot-links"><a href="store.html">Store</a><a href="tray.html">Rolling trays</a><a href="games.html">Games</a><a href="topo.html">Topo maps</a><a href="guarantee.html">Lifetime guarantee</a><a href="index.html#faq">FAQ</a><a href="index.html#care">Care</a></div>
-</footer>
+<footer data-hgfoot></footer>
 
 <div class="scrim" id="scrim"></div>
 <aside class="bag" id="bag" aria-label="Your bag">
@@ -144,6 +136,7 @@
 <div class="toast2" id="toast" role="status"></div>
 
 <script src="config.js"></script>
+<script src="site.js"></script>
 <script src="hgcheckout.js"></script>
 <script type="module" src="store.js"></script>
 </body>

@@ -63,6 +63,8 @@ h3 small{font-family:var(--sans);font-weight:400;font-size:.85rem;color:var(--mu
 @media(max-width:900px){.cols{grid-template-columns:1fr}}
 @media(max-width:900px){.shop{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}main{padding:1rem}}
 .hgmark{display:inline-block;vertical-align:-6px;margin-right:6px;height:1.3em;width:auto}.brandp{background:#faf6ef}.brandPv{width:64px;flex:none}.brandPv svg{width:100%;height:auto;display:block}.flipTag{font-style:normal;font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:#2b241d;color:#f6f1e9;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.shipbox{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:.7rem .9rem;margin:.2rem 0 1rem}.shipbox select,.shipbox input{font:inherit;padding:.5rem .7rem;border:1px solid var(--line);border-radius:8px;background:#fbf8f3}.shipbox input{flex:1;min-width:180px}.shipbox small{color:var(--muted);flex-basis:100%}
+.returns{margin-top:1.4rem}.returns h3{font-size:1rem;margin-bottom:.5rem}.returns details{background:#fff;border:1px solid var(--line);border-radius:10px;padding:.6rem .8rem;margin-bottom:.5rem;font-size:.85rem}.returns p{margin-top:.4rem;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -73,6 +75,7 @@ h3 small{font-family:var(--sans);font-weight:400;font-size:.85rem;color:var(--mu
     <h3>Orders</h3>
     <div id="counts" class="counts"></div>
     <ul id="list"></ul>
+    <div id="returns" class="returns"></div>
     <p class="howto">Tick 2+ orders to batch them: one file per bit, with a pause to swap blanks between boards. Needs a sender that honors M0 (gSender, UGS).</p>
   </aside>
   <main>
@@ -81,6 +84,7 @@ h3 small{font-family:var(--sans);font-weight:400;font-size:.85rem;color:var(--mu
   </main>
 </div>
 <script src="config.js"></script>
+<script src="site.js"></script>
 <script src="shop.js"></script>
 </body>
 </html>

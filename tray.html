@@ -22,6 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Pacifico&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
+<script src="site.js"></script>
 <script src="hgcheckout.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <style>
@@ -264,7 +265,7 @@ body.s-5 .cart .have,body.s-5 .cart .empty a{display:none}
 </head>
 <body>
 <header class="hgnav"><a class="hglogo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a>
-  <nav><a href="store.html">Store</a><a href="index.html#boards">All boards</a><a href="index.html#faq">FAQ</a></nav></header>
+  <nav data-hglinks></nav></header>
 <div class="intro"><h1 id="stTitle">A tray cut to fit your gear.</h1><p id="stSub">Five quick steps. Every tray is cut and finished by hand.</p></div>
 <nav class="steps" id="steps" aria-label="Steps"><button data-go="1"><i>1</i><span>Start</span></button><button data-go="2"><i>2</i><span>Wood</span></button><button data-go="3"><i>3</i><span>Pockets</span></button><button data-go="4"><i>4</i><span>Extras</span></button><button data-go="5"><i>5</i><span>Review</span></button></nav>
 <div class="wrap">
@@ -567,7 +568,7 @@ const CAT={
   phone:{n:'Phone stand slot',s:'Phone',g:'Carved extras',prims:()=>[rrP(0,0,95,13,3,false)],depth:12,feat:1}
 };
 for(const k in CAT)if(CAT[k].slot){const L=CAT[k].slot;CAT[k].prims=()=>[rrP(0,0,L+2*st.clr,st.slotW,1.5,false)];}
-const EXTRAS={cardEng:{n:'Engraved steel scraper card',p:14.99,img:'scraper-engraved'},card:{n:'Stainless steel scraper card',p:4.99,img:'scraper'},chika:{n:'Large stainless shears',p:19.99,img:'scissors-steel'},scissors:{n:'Stainless steel scissors',p:12.99,img:'scissors-steel'},pok3:{n:'Bamboo pokers, 3 pack',p:1.49,img:'pokers'},cones32:{n:'RAW Classic King cones, 32 pack',p:11.99,img:'cones'},raw3:{n:'RAW Classic 1¼, 3 booklets',p:5.99,img:'paper-brown'},zz3:{n:'Zig-Zag 1¼, 3 booklets',p:5.49,img:'paper-white'},tips3:{n:'RAW tips, 3 booklets',p:3.99,img:'tips'},wick20:{n:'Hemp wick, 20 ft',p:4.99,img:'wick'},oil:{n:'Board care oil',p:8.99,img:'oil'}};
+const EXTRAS={stash:{n:'Matching stash box, stainless-lined',p:69,img:'stash-box'},grinderWood:{n:'Stainless grinder, matching wood cap',p:59,img:'grinder-wood'},cardEng:{n:'Engraved steel scraper card',p:14.99,img:'scraper-engraved'},card:{n:'Stainless steel scraper card',p:4.99,img:'scraper'},chika:{n:'Large stainless shears',p:19.99,img:'scissors-steel'},scissors:{n:'Stainless steel scissors',p:12.99,img:'scissors-steel'},pok3:{n:'Bamboo pokers, 3 pack',p:1.49,img:'pokers'},cones32:{n:'RAW Classic King cones, 32 pack',p:11.99,img:'cones'},raw3:{n:'RAW Classic 1¼, 3 booklets',p:5.99,img:'paper-brown'},zz3:{n:'Zig-Zag 1¼, 3 booklets',p:5.49,img:'paper-white'},tips3:{n:'RAW tips, 3 booklets',p:3.99,img:'tips'},wick20:{n:'Hemp wick, 20 ft',p:4.99,img:'wick'},oil:{n:'Board care oil',p:8.99,img:'oil'}};
 const PHOTO_TYPES={lighter:{n:'Lighter',prod:'bic'},grinder:{n:'Grinder',prod:'g25',round:1},container:{n:'Container',prod:'cvs',round:1},scissors:{n:'Scissors',prod:'scissors'},poker:{n:'Poker',prod:'pokers'},papers:{n:'Papers → slot'},other:{n:'Other'},ignore:{n:'Ignore'}};
 const TEMPLATES=[
   {id:'classic',n:'The Classic',d:'Gear up top, big rolling area below',size:'medium',wood:'walnut',style:'classic',zone:'bottom',items:['bic','rawkss','g25','cvs','pokers','scissors']},
@@ -793,6 +794,8 @@ const INFO={
   container:['CVault','Stainless steel, airtight, with locking latches and a humidity-pack holder. Sits in a shallow round seat.',['Small 3.25" · Medium 4"','Large 4.75" · 2 Liter 7"','2 Liter fits Large and XL trays']],
   pokers:['Bamboo pokers, 3 pack','Thin bamboo sticks for packing and poking. They live in a long, narrow pocket.',['3 per pack','Natural bamboo']],
   scissors:['Small stainless scissors','Compact stainless trimming scissors with a fine point.',['Stainless steel','About 3.5" long']],
+  'stash-box':['Matching stash box','A small box cut from the same wood as your tray. Inside sits a removable stainless steel cup, so what you store only ever touches steel, never wood or glue. The lid snaps shut with hidden magnets.',['Same wood as your tray, signed on the back','Stainless liner lifts out to wash','Magnetic lid, about 3.5" square','Holds about 7 g']],
+  'grinder-wood':['Grinder with a matching wood cap','A 4-piece stainless steel grinder with a cap we cut from the same wood as your tray. Steel does the grinding, wood does the looking good.',['2.2" stainless grinder with screen and catch','Cap in your tray\'s wood, oiled and waxed','No wood touches the teeth']],
   'scissors-steel':['Stainless steel scissors','All stainless steel, handles included: no plastic, no rubber. A fine sharp point for trimming, and they wipe clean.',['Solid stainless steel, one piece per side','Small: about 3.5" · Large shears: about 6"','Sits in its own carved pocket']],
   'scissors-pro':['Chikamasa B-500S','Japanese stainless trimming scissors from Osaka. Razor sharp, spring-loaded and easy on the hands.',['155 mm long, 35 mm blade','Made in Japan','Spring loaded']],
   wick:['Hemp wick','Natural hemp wick on a spool, for a lighter-free light.',['About 20 ft']],
@@ -1235,6 +1238,7 @@ async function boardPng(){
   g.drawImage(img,(1080-dw)/2,90+(950-dh)/2,dw,dh);g.shadowColor='transparent';
   g.fillStyle='#2b241d';g.font='600 54px Fraunces, Georgia';g.textAlign='center';g.fillText('I designed this.',540,1200);
   g.font='500 30px Inter, sans-serif';g.fillStyle='#7a6d5f';g.fillText('Make yours at '+(HG.siteUrl||'handgrain.com').replace(/^https?:\/\//,''),540,1258);
+  HGSite.stamp(g,1080,1350);
   return new Promise(r=>c.toBlob(r,'image/png'));}
 async function hgSnap(){try{const a=document.createElement('a');a.href=URL.createObjectURL(await boardPng());a.download='my-handgrain-tray.png';a.click();toast('Image saved, ready to post');}catch(e){toast('Could not save image here');}}
 async function hgShare(){const url=tShareUrl();try{const f=new File([await boardPng()],'my-handgrain-tray.png',{type:'image/png'});
@@ -1246,7 +1250,7 @@ window.hgPurchase=async(info)=>{
   {
     await genAll();
     const q=quote(),D=jobSheetData();
-    const order={id:'HG-'+Date.now().toString(36).toUpperCase().slice(-6),kind:'tray',name:(info.name||'').trim()||'Guest',email:info.email,date:new Date().toLocaleDateString('en-CA'),status:'new',
+    const order={id:HGSite.orderId(),kind:'tray',name:(info.name||'').trim()||'Guest',email:info.email,date:new Date().toLocaleDateString('en-CA'),status:'new',
       thick:THICK[st.thick].mm,rough:+$('rough').value||25.4,design:packDesign(),quote:q,
       summary:{size:SIZES[st.size].n+' '+SIZES[st.size].d,wood:WOODS[st.wood].n,thick:THICK[st.thick].n,style:STYLES[st.style].n+(st.style==='river'?' · '+RIVERS[st.river].n:''),engrave:st.engrave,font:st.font,W:D.W,H:D.H},
       priceInput:{size:st.size,wood:st.wood,thick:st.thick,style:st.style,river:st.river,engrave:st.engrave,items:onItems().map(i=>({kind:i.kind,cat:i.cat,type:i.type,buy:!!(i.buy&&product(i))})),extras:st.extras},
@@ -1409,7 +1413,7 @@ document.querySelectorAll('[data-start]').forEach(b=>b.addEventListener('click',
   bar.innerHTML=grps.map((g,i)=>'<button class="chip'+(i===_cg?' on':'')+'" data-g="'+i+'">'+esc(g.querySelector('h3').textContent.replace(/\s*\(.*\)/,''))+'</button>').join('');
   box.prepend(bar);grps.forEach((g,i)=>{g.hidden=i!==_cg;g.querySelector('h3').hidden=true;});
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{window._cg=+b.dataset.g;renderCatalog();});};}
-const FEAT_EX=['scissors','oil','cones32','pok3'];
+const FEAT_EX=['stash','grinderWood','scissors','oil'];
 {const _ra=renderAddons;renderAddons=function(){_ra();const g=$('addonGrid'),cards=[...g.querySelectorAll('.ad')];
   cards.forEach(c=>{const k=c.querySelector('[data-info]').dataset.info;c.dataset.k=k;const f=FEAT_EX.indexOf(k);c.style.order=f<0?10:f;c.classList.toggle('more',f<0&&!(st.extras[k]>0));});
   g.classList.toggle('all',!!window._allEx);let m=$('exMore');if(!m){m=document.createElement('button');m.id='exMore';m.className='btn ghost sm exmore';g.after(m);m.onclick=()=>{window._allEx=!window._allEx;renderAddons();};}
@@ -1593,5 +1597,6 @@ document.getElementById('v3top').onclick=()=>{if(!started)start();spin=false;ctl
 document.getElementById('v3reset').onclick=()=>{if(!started)start();frame(false);};
 
 </script>
+<footer data-hgfoot></footer>
 </body>
 </html>

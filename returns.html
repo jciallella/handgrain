@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Returns & Guarantee Claims · Handgrain</title>
+<meta name="description" content="Start a return or a lifetime guarantee claim. 30-day returns, free replacements for damage in shipping, and a guarantee for life.">
+<link rel="canonical" href="https://handgrain.com/returns.html">
+<meta property="og:title" content="Returns & Guarantee Claims · Handgrain"><meta property="og:description" content="Start a return or a lifetime guarantee claim. 30-day returns, free replacements for damage in shipping, and a guarantee for life."><meta property="og:type" content="website"><meta property="og:site_name" content="Handgrain">
+<meta property="og:image" content="https://handgrain.com/img/og/promise.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#2b241d">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.pg{max-width:760px;margin:0 auto;padding:7vh 6vw 12vh}
+.pg h1{font-size:clamp(2.2rem,5vw,3.4rem);margin:.4rem 0 1rem}
+.pg h2{font-size:1.5rem;margin:2.6rem 0 .8rem}
+.pg .lede{max-width:none}
+.form{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.6rem;margin-top:2rem;display:grid;gap:1rem}
+.form label{display:grid;gap:.35rem;font-size:.9rem;font-weight:600}
+.form input,.form select,.form textarea{font:inherit;font-weight:400;padding:.8rem .9rem;border:1px solid var(--line);border-radius:10px;background:#fbf8f3;color:var(--ink);width:100%}
+.form input:focus,.form select:focus,.form textarea:focus{outline:0;border-color:var(--oak);box-shadow:0 0 0 3px #c89b6a33}
+.form .two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.form .btn{justify-self:start}
+.pg p a,.pg li a{text-decoration:underline;text-underline-offset:3px}
+.msg{color:#9a3d22;font-size:.92rem;min-height:1.2em}
+@media(max-width:640px){.form .two{grid-template-columns:1fr}}
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:2rem 0}
+.ways button{text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:1.2rem;color:var(--ink);transition:.2s}
+.ways button:hover{border-color:var(--ink)}.ways button.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.ways b{display:block;font-family:var(--serif);font-size:1.15rem;margin-bottom:.3rem}.ways span{color:var(--muted);font-size:.9rem;line-height:1.4;display:block}
+.terms{background:var(--paper2);border-radius:14px;padding:1rem 1.2rem;font-size:.95rem}
+.terms ul{margin:.4rem 0 0;padding-left:1.1rem}.terms li{margin:.25rem 0}
+.steps3{counter-reset:s;list-style:none;padding:0;display:grid;gap:1rem;margin-top:1rem}
+.steps3 li{counter-increment:s;position:relative;padding-left:2.6rem}
+.steps3 li::before{content:counter(s);position:absolute;left:0;top:0;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:.85rem;font-weight:600}
+.done{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.8rem;margin-top:2rem;text-align:center}
+.done b{font-family:var(--serif);font-size:1.6rem;display:block;margin:.3rem 0}
+@media(max-width:760px){.ways{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="nav"><a class="logo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a><nav data-hglinks></nav></header>
+<main class="pg">
+  <p class="eyebrow">Returns &amp; claims</p>
+  <h1>Something not right? We'll fix it.</h1>
+  <p class="lede">Tell us what happened and we'll take it from there. A real person (the one who made your board) reads every one of these.</p>
+  <div class="ways" id="ways" role="radiogroup" aria-label="What happened?">
+    <button type="button" data-t="return"><b>I'd like to return it</b><span>Within 30 days of delivery. You cover return shipping; a 20% restocking fee applies.</span></button>
+    <button type="button" data-t="damaged"><b>It arrived damaged</b><span>Within 14 days. We make you a new one, free. No need to send it back.</span></button>
+    <button type="button" data-t="guarantee"><b>Lifetime guarantee claim</b><span>It cracked, split or failed from normal use, any time, ever. We replace it.</span></button>
+  </div>
+  <div class="terms" id="terms"></div>
+  <form class="form" id="f">
+    <div class="two">
+      <label>Order number<input id="oid" placeholder="HG-261205-K7QD" autocomplete="off" required></label>
+      <label>Email you ordered with<input id="em" type="email" placeholder="you@example.com" autocomplete="email" required></label>
+    </div>
+    <label id="wantL">What would you like?<select id="want"><option value="refund">A refund</option><option value="replacement">A replacement</option></select></label>
+    <label>What happened?<textarea id="det" rows="4" placeholder="A few words is plenty." required></textarea></label>
+    <p class="msg" id="msg" role="alert"></p>
+    <button class="btn go-arrow">Send it</button>
+  </form>
+  <div id="out"></div>
+  <h2>How a return works</h2>
+  <ol class="steps3">
+    <li><b>Send the form above.</b> You get a return number right away.</li>
+    <li><b>We reply within one business day</b> with the return address. For damage or guarantee claims we'll ask for a couple of photos.</li>
+    <li><b>Pack it well and ship it</b> with tracking, with the return number on the box.</li>
+    <li><b>Refund in 3–5 business days</b> after it arrives, back to your original payment, minus the 20% restocking fee. Replacements go straight into the queue.</li>
+  </ol>
+  <h2>Good to know</h2>
+  <p>Engraved and custom-designed pieces (your name, your map, your layout) are made only for you, so they can't be returned, but they're still covered by the lifetime guarantee and by free replacement if they arrive damaged. Rolling papers and other consumables can be returned unopened. Full details: <a class="inl" href="guarantee.html">Our promise</a>.</p>
+</main>
+<footer data-hgfoot></footer>
+<script src="config.js"></script>
+<script src="site.js"></script>
+<script>
+const C = window.HG_CONFIG || {}, $ = s => document.querySelector(s);
+const mail = C.contactEmail || "hello@handgrain.com";
+const TERMS = {
+  return: ["Returns", ["Within 30 days of delivery, unused or gently used", "You pay return shipping; we refund the price minus a 20% restocking fee", "Engraved or custom-designed pieces can't be returned (they're still guaranteed for life)"]],
+  damaged: ["Damaged in shipping", ["Tell us within 14 days of delivery", "Email two photos: the damage and the box", "We make a new one at no cost. Keep or recycle the damaged one."]],
+  guarantee: ["Lifetime guarantee", ["Covers cracks, splits, warping and failed joints from normal use, for life", "Doesn't cover drops, dishwashers, soaking, burns or pets", "Email photos and what happened. If it's covered we replace it, free."]] };
+let TYPE = "return";
+function pick(t) { TYPE = t; document.querySelectorAll("#ways button").forEach(b => { b.classList.toggle("sel", b.dataset.t === t); b.setAttribute("aria-checked", b.dataset.t === t); b.setAttribute("role", "radio"); });
+  $("#terms").innerHTML = `<b>${TERMS[t][0]}</b><ul>${TERMS[t][1].map(x => `<li>${x}</li>`).join("")}</ul>`; $("#wantL").hidden = t !== "return"; }
+$("#ways").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(b.dataset.t); });
+{ const q = new URLSearchParams(location.hash.slice(1)); if (q.get("o")) $("#oid").value = HGSite.cleanId(q.get("o")); pick(["return", "damaged", "guarantee"].includes(q.get("t")) ? q.get("t") : "return"); }
+$("#f").addEventListener("submit", async e => {
+  e.preventDefault(); $("#msg").textContent = "";
+  const id = HGSite.cleanId($("#oid").value), email = $("#em").value.trim().toLowerCase(), details = $("#det").value.trim(), want = TYPE === "return" ? $("#want").value : "replacement";
+  let rma;
+  try {
+    if (C.api) { const r = await fetch(C.api + "/returns", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, email, type: TYPE, want, details }) }), j = await r.json(); if (!r.ok) throw new Error(j.error); rma = j.rma; }
+    else { rma = HGSite.orderId().replace(/^HG/, "RT"); const list = JSON.parse(localStorage.getItem("hg_returns") || "[]"); list.unshift({ rma, id, email, type: TYPE, want, details, date: new Date().toISOString().slice(0, 10), status: "open" }); localStorage.setItem("hg_returns", JSON.stringify(list.slice(0, 50))); }
+  } catch (err) { $("#msg").textContent = err.message || "Something went wrong. Email us instead: " + mail; return; }
+  const subject = `${TERMS[TYPE][0]} ${rma} · order ${id}`, body = `Return number: ${rma}\nOrder: ${id}\nEmail: ${email}\nType: ${TERMS[TYPE][0]}\nI'd like: ${want}\n\n${details}\n\n(Attach photos here if you have them.)`;
+  $("#f").hidden = true; $("#ways").hidden = true; $("#terms").hidden = true;
+  $("#out").innerHTML = `<section class="done"><p class="eyebrow">Got it</p><b>${rma}</b><p>That's your return number. We'll reply within one business day${TYPE === "return" ? " with the return address" : ""}.</p>
+    <p style="margin-top:1.2rem"><a class="btn go-arrow" href="mailto:${mail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}">${TYPE === "return" ? "Email us a copy" : "Email your photos"}</a></p></section>`;
+  $("#out").scrollIntoView({ behavior: "smooth", block: "center" });
+});
+</script>
+</body>
+</html>

@@ -84,7 +84,7 @@
         }
         if (r.url) { location.href = r.url; return; }
         S.stage = "done";
-        S.doneHTML = `<div class="hgco-done"><div class="ck">${ICON.check}</div><b>Order ${esc(r.id)} is in.</b><p>${demo ? "Demo mode: saved to your shop page. Connect Stripe to take real payments." : "Check your email for the receipt."}</p>${demo ? '<p><a href="shop.html">Open the shop page</a></p>' : ""}</div>`;
+        S.doneHTML = `<div class="hgco-done"><div class="ck">${ICON.check}</div><b>Order ${esc(r.id)} is in.</b><p>${demo ? "Preview mode: no payment was taken. Your order number works on the tracking page." : "Check your email for the receipt. Save your order number to track it."}</p><p><a href="track.html#o=${encodeURIComponent(r.id)}&e=${encodeURIComponent(S.f?.email || "")}">Track this order →</a>${demo ? ' · <a href="shop.html">Shop page</a>' : ""}</p></div>`;
         el.innerHTML = S.doneHTML; o.onDone && o.onDone(r);
       } catch (e) { btn.disabled = false; btn.textContent = "Purchase now · " + money(o.total()); msg.textContent = e.message || "Something went wrong. Try again."; }
     };

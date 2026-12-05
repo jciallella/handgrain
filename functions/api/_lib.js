@@ -4,7 +4,10 @@
 export const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
-export const newId = () => "HG-" + Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).slice(2, 4).toUpperCase();
+// order numbers: HG-YYMMDD-XXXX (same shape as site.js)
+const ID_ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const newId = (d = new Date()) => { const p = n => String(n).padStart(2, "0"), r = crypto.getRandomValues(new Uint32Array(4));
+  return `HG-${p(d.getUTCFullYear() % 100)}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}-${[...r].map(v => ID_ABC[v % ID_ABC.length]).join("")}`; };
 
 // constant-time string compare
 export function same(a = "", b = "") {

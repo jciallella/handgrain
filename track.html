@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track Your Order · Handgrain</title>
+<meta name="description" content="See where your Handgrain order is: wood picked, on the machine, being finished, or on its way.">
+<link rel="canonical" href="https://handgrain.com/track.html">
+<meta property="og:title" content="Track Your Order · Handgrain"><meta property="og:description" content="See where your Handgrain order is: wood picked, on the machine, being finished, or on its way."><meta property="og:type" content="website"><meta property="og:site_name" content="Handgrain">
+<meta property="og:image" content="https://handgrain.com/img/og/promise.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#2b241d">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.pg{max-width:760px;margin:0 auto;padding:7vh 6vw 12vh}
+.pg h1{font-size:clamp(2.2rem,5vw,3.4rem);margin:.4rem 0 1rem}
+.pg h2{font-size:1.5rem;margin:2.6rem 0 .8rem}
+.pg .lede{max-width:none}
+.form{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.6rem;margin-top:2rem;display:grid;gap:1rem}
+.form label{display:grid;gap:.35rem;font-size:.9rem;font-weight:600}
+.form input,.form select,.form textarea{font:inherit;font-weight:400;padding:.8rem .9rem;border:1px solid var(--line);border-radius:10px;background:#fbf8f3;color:var(--ink);width:100%}
+.form input:focus,.form select:focus,.form textarea:focus{outline:0;border-color:var(--oak);box-shadow:0 0 0 3px #c89b6a33}
+.form .two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.form .btn{justify-self:start}
+.pg p a,.pg li a{text-decoration:underline;text-underline-offset:3px}
+.msg{color:#9a3d22;font-size:.92rem;min-height:1.2em}
+@media(max-width:640px){.form .two{grid-template-columns:1fr}}
+.tl{list-style:none;padding:0;margin:1.6rem 0 0;display:grid;gap:0}
+.tl li{display:grid;grid-template-columns:34px 1fr;gap:1rem;position:relative;padding-bottom:1.5rem}
+.tl li::before{content:"";position:absolute;left:16px;top:30px;bottom:-2px;width:2px;background:var(--line)}
+.tl li:last-child::before{display:none}
+.tl li i{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:var(--paper);display:grid;place-items:center;font-style:normal;font-weight:600;font-size:.85rem;color:var(--muted);z-index:1}
+.tl li.done i{background:var(--accent);border-color:var(--accent);color:#fff}
+.tl li.done::before{background:var(--accent)}
+.tl li.now i{border-color:var(--ink);color:var(--ink);box-shadow:0 0 0 5px rgba(43,36,29,.08)}
+.tl b{display:block;font-family:var(--serif);font-size:1.15rem;font-weight:600}
+.tl span{color:var(--muted);font-size:.95rem}
+.tl li.todo b{color:var(--muted)}
+.ocard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.6rem;margin-top:2rem}
+.ocard .top{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:1rem}
+.ocard .top b{font-family:var(--serif);font-size:1.5rem}
+.ocard .eta{background:var(--paper2);border-radius:12px;padding:.8rem 1rem;margin-top:1rem;font-size:.95rem}
+.ocard .acts{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.2rem}
+</style>
+</head>
+<body>
+<header class="nav"><a class="logo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a><nav data-hglinks></nav></header>
+<main class="pg">
+  <p class="eyebrow">Order tracking</p>
+  <h1>Where's my order?</h1>
+  <p class="lede">Every piece is made after you order it, so there's a little wait, and it's worth it. Enter your order number to see where yours is on the bench.</p>
+  <form class="form" id="f">
+    <div class="two">
+      <label>Order number<input id="oid" placeholder="HG-261205-K7QD" autocomplete="off" required></label>
+      <label>Email you ordered with<input id="em" type="email" placeholder="you@example.com" autocomplete="email" required></label>
+    </div>
+    <p class="msg" id="msg" role="alert"></p>
+    <button class="btn go-arrow">Track it</button>
+  </form>
+  <div id="out"></div>
+  <h2>How long does it take?</h2>
+  <p>Custom boards ship in 7–10 days: about a day to pick the wood, a day or two on the machine, then sanding, oiling and curing. Topo maps with paint or resin take 2–3 weeks. Anything from the <a href="store.html" class="inl">Store</a> ships in 1–2 days.</p>
+  <p style="margin-top:1rem">Your order number is in your confirmation email and on the thank-you page. Can't find it? Email <a data-mail-link href="mailto:hello@handgrain.com">hello@handgrain.com</a>.</p>
+</main>
+<footer data-hgfoot></footer>
+<script src="config.js"></script>
+<script src="site.js"></script>
+<script>
+const C = window.HG_CONFIG || {}, $ = s => document.querySelector(s);
+document.querySelectorAll("[data-mail-link]").forEach(a => { if (C.contactEmail) { a.href = "mailto:" + C.contactEmail; a.textContent = C.contactEmail; } });
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LS = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); };
+const LINK = { USPS: "https://tools.usps.com/go/TrackConfirmAction?tLabels=", UPS: "https://www.ups.com/track?tracknum=", FedEx: "https://www.fedex.com/fedextrack/?trknbr=" };
+function localFind(id, email) {
+  const o = LS("hg_orders", []).find(x => x.id === id && String(x.email || "").toLowerCase() === email); if (!o) return null;
+  const ship = LS("hg_ship", {})[id] || {};
+  const what = o.kind === "tray" ? "Custom rolling tray" : o.kind === "topo" ? "Topo map" + (o.summary?.place ? " · " + o.summary.place : "") : o.kind === "game" ? (o.summary?.game || "Game board") : o.kind === "store" ? (o.summary?.items || "Store order") : o.d?.type === "game" ? "Game board" : "Charcuterie board";
+  return { id, kind: o.kind, status: LS("hg_status", {})[id] || o.status || "new", date: o.date, what, total: o.total, carrier: ship.carrier || "", tracking: ship.tracking || "", shippedAt: ship.at || "" };
+}
+function show(o) {
+  const store = o.kind === "store", n = { new: 1, cutting: 2, finishing: 3, shipped: 4 }[o.status] || 1;
+  const steps = store
+    ? [["Order received", "Thanks! It's on our list."], ["Pulled from the shelf", "Checked over in good light."], ["Fresh coat of oil, packed", "Wrapped in paper with a care card."], ["Shipped", "On its way to you."]]
+    : [["Order received", "We're picking a piece of wood with the best grain for your design."], ["On the machine", "Surfaced, carved and cut out, one bit at a time."], ["Sanding, oiling, signing", "Finished by hand, then our mark goes on the back."], ["Shipped", "On its way to you."]];
+  const track = o.tracking ? (LINK[o.carrier] ? `<a class="btn go-arrow" target="_blank" rel="noopener" href="${LINK[o.carrier] + encodeURIComponent(o.tracking)}">Track with ${esc(o.carrier)}</a>` : `<span>Tracking: <b>${esc(o.tracking)}</b></span>`) : "";
+  const eta = o.status === "shipped" ? `Shipped${o.shippedAt ? " " + addDays(o.shippedAt, 0) : ""}${o.carrier ? " with " + esc(o.carrier) : ""}${o.tracking ? " · " + esc(o.tracking) : ""}. Most packages arrive in 2–5 days.`
+    : store ? `Ships by <b>${addDays(o.date, 2)}</b>.` : `Estimated to ship <b>${addDays(o.date, 7)} – ${addDays(o.date, o.kind === "topo" ? 18 : 10)}</b>.`;
+  $("#out").innerHTML = `<section class="ocard" aria-live="polite"><div class="top"><div><b>${esc(o.id)}</b><br><span>${esc(o.what)}</span></div><span>Ordered ${addDays(o.date, 0)}${o.total ? " · $" + (+o.total).toFixed(2).replace(/\.00$/, "") : ""}</span></div>
+    <p class="eta">${eta}</p>
+    <ol class="tl">${steps.map(([t, d], i) => `<li class="${i + 1 < n || (n === 4 && i === 3) ? "done" : i + 1 === n ? "now" : "todo"}"><i>${i + 1 < n || (n === 4 && i === 3) ? "✓" : i + 1}</i><div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ol>
+    <div class="acts">${track}<a class="btn ghost go-arrow" href="returns.html#o=${encodeURIComponent(o.id)}">Problem with this order</a></div></section>`;
+  $("#out").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+async function go(id, email) {
+  $("#msg").textContent = ""; let o = null;
+  try {
+    if (C.api) { const r = await fetch(`${C.api}/track?id=${encodeURIComponent(id)}&email=${encodeURIComponent(email)}`), j = await r.json(); if (!r.ok) throw new Error(j.error); o = j.order; }
+    else o = localFind(id, email);
+  } catch (e) { $("#msg").textContent = e.message || "Something went wrong. Try again in a minute."; return; }
+  if (!o) { $("#msg").textContent = "We couldn't find that order. Check the number and the email you ordered with." + (C.api ? "" : " (Demo mode: orders are only visible on the device that placed them.)"); $("#out").innerHTML = ""; return; }
+  show(o);
+}
+$("#f").addEventListener("submit", e => { e.preventDefault(); const id = HGSite.cleanId($("#oid").value); $("#oid").value = id; go(id, $("#em").value.trim().toLowerCase()); });
+{ const q = new URLSearchParams(location.hash.slice(1)); if (q.get("o")) $("#oid").value = HGSite.cleanId(q.get("o")); if (q.get("e")) $("#em").value = q.get("e"); if (q.get("o") && q.get("e")) go(HGSite.cleanId(q.get("o")), q.get("e").toLowerCase()); }
+</script>
+</body>
+</html>

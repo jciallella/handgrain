@@ -53,7 +53,7 @@ function topoRun(o) {
   w.postMessage({ id: o.id, code: o.code, opt: { thickMm: o.thick, roughStockMm: o.rough, maxReliefMm: TOPO_RELIEF[o.thick] || Math.min(12.7, o.thick - 6.35), tools, maxLines: SPLIT ? 200000 : 0 } });
 }
 const topoSize = o => { const f = String(o.code || "").split("_"), [a, b] = C.sizeIn[f[5]] || C.sizeIn.m; return f[6] === "p" ? [b, a] : [a, b]; };
-let REMOTE = [], FULL = {}, TOKEN = sessionStorage.getItem("hg_admin") || "";
+let RETURNS = []; let REMOTE = [], FULL = {}, TOKEN = sessionStorage.getItem("hg_admin") || "";
 function normalize(o) {
   const kind = o.kind || "board", thick = o.thick ?? o.stock ?? 19.05;
   const rough = store.get("hg_rough", {})[o.id] ?? o.rough ?? 25.4;
@@ -87,9 +87,16 @@ async function full(o) {          // remote list is summaries; fetch the cut fil
 }
 async function setStatus(id, s) {
   if (C.api && REMOTE.some(r => r.id === id)) { try { await api("/orders", { method: "PATCH", body: JSON.stringify({ id, status: s }) }); REMOTE = REMOTE.map(r => r.id === id ? { ...r, status: s } : r); } catch (e) { alert(e.message); } }
-  else { const st = store.get("hg_status", {}); st[id] = s; store.set("hg_status", st); }
+  else { const st = store.get("hg_status", {}); st[id] = s; store.set("hg_status", st); if (s === "shipped") { const sh = store.get("hg_ship", {}); sh[id] = { ...(sh[id] || {}), at: (sh[id] || {}).at || new Date().toISOString().slice(0, 10) }; store.set("hg_ship", sh); } }
   ORDERS = allOrders(); render();
 }
+async function setShip(id, carrier, tracking) {
+  if (C.api && REMOTE.some(r => r.id === id)) { try { await api("/orders", { method: "PATCH", body: JSON.stringify({ id, carrier, tracking }) }); if (FULL[id]) Object.assign(FULL[id], { carrier, tracking }); } catch (e) { alert(e.message); } }
+  else { const sh = store.get("hg_ship", {}); sh[id] = { ...(sh[id] || {}), carrier, tracking }; store.set("hg_ship", sh); }
+}
+const shipOf = o => ({ carrier: o.carrier || "", tracking: o.tracking || "", ...(store.get("hg_ship", {})[o.id] || {}) });
+const shipBox = o => { const sh = shipOf(o); return `<div class="shipbox"><b>Shipping</b><select data-carrier aria-label="Carrier">${["", "USPS", "UPS", "FedEx"].map(c => `<option value="${c}" ${c === sh.carrier ? "selected" : ""}>${c || "Carrier…"}</option>`).join("")}</select>
+  <input data-tracking placeholder="Tracking number" value="${esc(sh.tracking)}" aria-label="Tracking number"><small>Customers see this on the Track Order page${o.status === "shipped" ? "" : " once the status is “shipped”"}.</small></div>`; };
 function setRough(id, v) { const m = store.get("hg_rough", {}); m[id] = v; store.set("hg_rough", m); ORDERS = allOrders(); render(); }
 
 /* ---------- geometry ---------- */
@@ -156,6 +163,7 @@ function surfaceOp(g) {   // full blank, rough → finished thickness
   return rasterRR(S, g.bw / 2, g.bh / 2, g.bw + S.dia, g.bh + S.dia, 1, g.rough, g.T, `Surface ${g.rough} → ${+g.T.toFixed(2)} mm`);
 }
 
+let EF = null; import("./engrave-fonts.mjs").then(m => { EF = m; try { render(); } catch {} });
 function planBoard(o) {
   const g = geom(o), d = o.d, top = g.T, S = TOOLS, P = { surf: [], d18: [], v90: [], e14: [], round: [] };
   P.surf.push(surfaceOp(g));
@@ -167,7 +175,14 @@ function planBoard(o) {
       P.e14.push(contour({ ...S.e14, doc: 2 }, rr(rg.cx, g.cy, rg.w, pk.h, pk.r, -S.e14.dia / 2), top, top - pkDepth, "Clean pocket walls & corners"));
     });
   }
-  if (d.type === "charcuterie" && d.extra.includes("groove"))
+  const carved = d.type === "charcuterie" && d.tier === "specific";
+  if (carved) {                                        // dip well + cracker channel (matches the preview on the site)
+    const wd = Math.min(8, top * 0.45), m = 34;
+    P.e14.push(rasterRR(S.e14, g.cx + g.w / 2 - m - 40, g.cy + g.h / 2 - m - 40, 80, 80, 40, top, top - wd, `Dip well Ø80 (${wd.toFixed(1)} mm deep)`));
+    const cw = Math.min(g.w * 0.5, 190);
+    P.e14.push(rasterRR(S.e14, g.cx - g.w / 2 + m + cw / 2, g.cy - g.h / 2 + m + 17, cw, 34, 17, top, top - 6, "Cracker channel (6 mm deep)"));
+  }
+  if (d.type === "charcuterie" && (d.extra.includes("groove") || carved))
     P.e14.push(contour({ ...S.e14, doc: 2 }, rr(g.cx, g.cy, g.w - 30, g.h - 30, Math.max(8, g.r - 15)), top, top - 4, "Juice groove (4 mm)"));
   if (d.type === "charcuterie" && d.extra.includes("handles"))
     [-1, 1].forEach(s => P.e14.push(rasterRR(S.e14, g.cx + s * (g.w / 2 - 28), g.cy, 22, 90, 10.9, top, -0.3, "Handle slot (through)")));
@@ -183,11 +198,14 @@ function planBoard(o) {
   const fine = maskRaster(S.d18, g, (x, W, H) => {
     if (d.type === "game" && d.game === "cribbage" && d.tier === "specific") for (let t = 0; t < 3; t++) for (let i = 0; i < 60; i++) { x.beginPath(); x.arc(30 + i * ((W - 60) / 59) + Math.floor(i / 5) * 0.6, H / 2 - 18 + t * 18, 1.8, 0, 7); x.fill(); }
     if (d.type === "game" && d.game === "backgammon" && d.tier === "specific") { const pw = (W - 40) / 13; for (let i = 0; i < 12; i++) { const bx = 20 + pw * i + (i > 5 ? pw : 0); [[20, 1], [H - 20, -1]].forEach(([y, s], k) => { if ((i + k) % 2) { x.beginPath(); x.moveTo(bx, y); x.lineTo(bx + pw, y); x.lineTo(bx + pw / 2, y + s * (H - 40) * 0.42); x.fill(); } }); } }
-    if (txt) { x.save(); x.scale(1, -1); const fs = Math.min(W / (txt.length * 0.62), d.type === "tray" ? 26 : 22);
-      x.font = `${d.font === "script" ? "italic " : ""}700 ${fs}px ${d.font === "sans" ? "Arial" : "Georgia"}`; x.textAlign = "center"; x.textBaseline = "middle";
-      const ty = d.type === "tray" ? H / 2 : d.type === "game" ? 10 : H / 2; x.fillText(txt, W / 2, -ty); x.restore(); }
+
   }, 1.0, d.type === "tray" ? "Engrave text on pocket floor (1 mm)" : "Engrave text / detail (1 mm)", d.type === "tray" ? top - pkDepth : top);
   if (fine) P.d18.push(fine);
+  if (txt && EF) {                                     // single-stroke lettering, one V-bit pass per line: crisp at any size, no small bit
+    const game = d.type === "game", hmm = game ? 8 : 14, zf = d.type === "tray" ? top - pkDepth : top, cy = d.type === "tray" || !game ? g.cy : g.cy - g.h / 2 + 10;
+    const { lines, h } = EF.engraveLines(txt, { serif: "classic", sans: "modern", script: "script", italic: "italic" }[d.font] || "classic", g.cx, cy, hmm, g.w - (carved && g.h < 240 ? 240 : 60));
+    P.v90.push({ tool: S.v90, label: `Engrave "${txt}" · ${({ serif: "Classic", sans: "Modern", script: "Script", italic: "Italic" })[d.font] || "Classic"} · ${h.toFixed(0)} mm letters, 0.6 mm deep`, passes: lines.map(l => ({ pts: l.pts, z: zf - 0.6 })) });
+  }
   return { g, P: Object.fromEntries(Object.entries(P).map(([k, v]) => [k, v.filter(Boolean)])) };
 }
 
@@ -262,7 +280,7 @@ function renderStoreOrder(o) {
   $("#detail").innerHTML = `
     <div class="dhead"><h2>${esc(o.id)} <small>${esc(o.name)} · ${esc(o.date)}</small></h2>
       <select data-status aria-label="Status">${["new", "cutting", "finishing", "shipped"].map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-    <p class="muted" style="margin:.2rem 0 1rem">Ready-to-ship order from the store. Nothing to cut: pull it from the shelf.</p>
+    ${shipBox(o)}<p class="muted" style="margin:.2rem 0 1rem">Ready-to-ship order from the store. Nothing to cut: pull it from the shelf.</p>
     <div class="passes">${it.map((l, i) => `<div class="pass" style="--c:#3f5a40"><span class="n">${i + 1}</span><div class="pbody" style="display:flex;gap:1rem;align-items:center">
       <img src="img/store/${esc(l.id)}.jpg" alt="" style="width:64px;aspect-ratio:4/5;object-fit:cover;border-radius:8px" onerror="this.remove()"><div><b>${l.qty} × ${esc(l.name)}</b><small>${esc(l.wood || "")}</small></div></div>
       <div class="pend"><span>$${(+l.price * l.qty).toFixed(2).replace(/\.00$/, "")}</span></div></div>`).join("")}</div>
@@ -305,7 +323,20 @@ function drawPreview(cv, o) {
   if (!PATHS) return;
   ["d18", "e14", "round"].forEach(k => P[k].forEach(op => { x.strokeStyle = op.tool.color; x.globalAlpha = 0.8; x.lineWidth = 1.4 / s;
     const p = op.passes[op.passes.length - 1]; (p.segs || [p.pts]).forEach(pts => { poly(pts); x.stroke(); }); }));
+  P.v90.forEach(op => { x.strokeStyle = op.tool.color; x.globalAlpha = 0.9; x.lineWidth = 1.2 / s; op.passes.forEach(p => { x.beginPath(); p.pts.forEach((q, i) => i ? x.lineTo(...q) : x.moveTo(...q)); x.stroke(); }); });
   x.globalAlpha = 1;
+}
+// matching coaster sets (charcuterie add-on): N rounds, 4" across, from 3/8" stock in the board's wood
+const PACK_X = { knife: "cheese knife", knives: "cheese knife set of 3", slicer: "cheese slicer", opener: "bottle opener", pizza: "pizza wheel", coasters4: "4 matching coasters", coasters6: "6 matching coasters", coasters8: "8 matching coasters" };
+const COASTER = { d: 101.6, T: 9.525, gap: 12, m: 12 };
+function coasterPlan(n) { const cols = Math.min(4, n), rows = Math.ceil(n / cols), p = COASTER.d + COASTER.gap;
+  return { cols, rows, bw: cols * p - COASTER.gap + COASTER.m * 2, bh: rows * p - COASTER.gap + COASTER.m * 2, at: i => [COASTER.m + COASTER.d / 2 + (i % cols) * p, COASTER.m + COASTER.d / 2 + Math.floor(i / cols) * p] }; }
+function coasterFile(o, n) {
+  const pl = coasterPlan(n), S = TOOLS, T = COASTER.T, ops = [];
+  for (let i = 0; i < n; i++) { const [cx, cy] = pl.at(i); ops.push(contour(S.e14, rr(cx, cy, COASTER.d, COASTER.d, COASTER.d / 2, S.e14.dia / 2, 24), T, -0.3, `Coaster ${i + 1} of ${n}: cut out (3 tabs)`, { z: 2.5, w: 7, n: 3 })); }
+  const l = header(S.e14, `${o.id} · ${n} matching coasters · cut out`);
+  l.push(`; Blank ${Math.ceil(pl.bw)} x ${Math.ceil(pl.bh)} mm · 3/8" (${T} mm) stock, same wood as the board, already surfaced · roundover by hand or with the 1/8" roundover bit`);
+  gcodeOps(ops, T, l); return [...l, ...footer(T)].join("\n");
 }
 
 /* ---------- UI ---------- */
@@ -327,6 +358,8 @@ function renderList() {
     <span class="pill ${esc(o.status)}">${esc(o.status)}</span></li>`).join("") || `<li class="empty">No orders yet.</li>`;
   const counts = ORDERS.reduce((a, o) => (a[o.status] = (a[o.status] || 0) + 1, a), {});
   $("#counts").innerHTML = ["new", "cutting", "finishing", "shipped"].map(s => `<span class="pill ${s}">${counts[s] || 0} ${s}</span>`).join("");
+  const rt = [...RETURNS, ...(C.api ? [] : store.get("hg_returns", []))], rb = $("#returns");
+  if (rb) rb.innerHTML = rt.length ? `<h3>Returns &amp; claims <small>${rt.length}</small></h3>` + rt.map(r => `<details><summary><b>${esc(r.rma)}</b> · ${esc({ return: "Return", damaged: "Damaged", guarantee: "Guarantee", wrong: "Wrong item" }[r.type] || r.type)} · ${esc(r.id)}</summary><p>${esc(r.date)} · wants ${esc(r.want)}<br>${esc(r.email)}<br>${esc(r.details || "")}</p></details>`).join("") : "";
 }
 function specRows(o, g) {
   if (o.kind === "topo") { const s = o.summary || {}, f = String(o.code).split("_"), r = topoRes(o);
@@ -337,8 +370,8 @@ function specRows(o, g) {
   if (o.kind === "tray") { const s = o.summary;
     return [["Board", "Custom-fit rolling tray"], ["Size", s.size + ` (${Math.round(g.w)}×${Math.round(g.h)} mm)`], ["Wood", s.wood], ["Style", s.style], ["Engraving", s.engrave ? `${s.engrave} (${s.font})` : "—"]]; }
   const d = o.d, [a, b] = C.sizeIn[d.size];
-  return [["Board", TYPE[d.type] + (d.type === "game" ? " · " + d.game : "")], ["Style", d.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}" (${Math.round(g.w)}×${Math.round(g.h)} mm)`],
-    ["Wood", (C.woods.find(w => w.id === d.wood) || {}).name || d.wood], ["Corners", d.corner], ["Text", d.text || "—"], ["Extras", (d.extra || []).join(", ") || "—"]];
+  return [["Board", TYPE[d.type] + (d.type === "game" ? " · " + d.game : "")], ["Style", d.type === "charcuterie" ? (d.tier === "specific" ? "Carved serving board (dip well, channel, groove)" : "Classic slab") : d.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}" (${Math.round(g.w)}×${Math.round(g.h)} mm)`],
+    ["Wood", (C.woods.find(w => w.id === d.wood) || {}).name || d.wood], ["Corners", d.corner], ["Text", d.text ? `${d.text} (${({ serif: "Classic", sans: "Modern", script: "Script", italic: "Italic" })[d.font] || "Classic"})` : "—"], ["Extras", (d.extra || []).map(e => PACK_X[e] || ({ groove: "juice groove", handles: "handles", pocket: "paper pocket", magnet: "magnetic lid" })[e] || e).join(", ") || "—"]];
 }
 async function renderDetail() {
   await brandMod().catch(() => {});
@@ -353,6 +386,7 @@ async function renderDetail() {
   $("#detail").innerHTML = `
     <div class="dhead"><h2>${esc(o.id)} <small>${esc(o.name)} · ${esc(o.date)}</small></h2>
       <select data-status aria-label="Status">${["new", "cutting", "finishing", "shipped"].map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+    ${shipBox(o)}
     ${tabs}
     <div class="grid2">
       <div class="prev">${o.kind === "topo" ? `<div class="svgwrap" id="topoPv">${topoRes(o) ? "" : TOPO_R[topoKey(o)]?.error ? `<p class="warn">${esc(TOPO_R[topoKey(o)].error)}</p>` : '<p class="muted">Building the cut files from the order code… (3–10 s)</p>'}</div>` : isJobs(o) ? `<div class="svgwrap"><img alt="Tray layout" src="${svgSrc(o.svg)}"></div>` : `<canvas id="pv"></canvas><label class="tog"><input type="checkbox" id="paths" ${PATHS ? "checked" : ""}> Show toolpaths</label>`}</div>
@@ -372,7 +406,11 @@ async function renderDetail() {
       <div class="pass" style="--c:${TOOLS[k].color}">
         <span class="n">${i + 1}</span><div class="pbody"><b>${PASS_NAME[k]}</b><small>${TOOLS[k].name} · DeWalt ${TOOLS[k].rpm}</small>
         <ul>${ps[k].labels.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>
-        <div class="pend"><span>~${ps[k].min} min</span><button class="btn" data-dl="${k}">⬇ .nc</button></div></div>`).join("")}${TX && o.x?.eng?.where === "rim" && o.code ? `
+        <div class="pend"><span>~${ps[k].min} min</span><button class="btn" data-dl="${k}">⬇ .nc</button></div></div>`).join("")}${o.kind === "board" && (o.d.extra || []).some(e => e.startsWith("coasters")) ? (() => { const n = +(o.d.extra.find(e => e.startsWith("coasters")).slice(8)), pl = coasterPlan(n); return `
+      <div class="pass" style="--c:${TOOLS.e14.color}">
+        <span class="n">+</span><div class="pbody"><b>${n} matching coasters</b><small>${TOOLS.e14.name} · separate blank · 3/8" stock</small>
+        <ul><li>Blank ${Math.ceil(pl.bw)} × ${Math.ceil(pl.bh)} mm in the same wood, surfaced to 9.5 mm</li><li>${n} rounds, 4" across, 3 tabs each. Sand, ease the edges, oil.</li></ul></div>
+        <div class="pend"><span>~${n * 3} min</span><button class="btn" data-coasters="${n}">⬇ .nc</button></div></div>`; })() : ""}${TX && o.x?.eng?.where === "rim" && o.code ? `
       <div class="pass" style="--c:${TOOLS.v90.color}">
         <span class="n">★</span><div class="pbody"><b>Engrave the frame</b><small>${TOOLS.v90.name} · DeWalt ${TOOLS.v90.rpm} · same zero · run before the cut out</small>
         <ul>${[o.x.eng.l1 && "Bottom: " + o.x.eng.l1, (o.x.eng.l2 || o.x.eng.coords) && "Top: " + [o.x.eng.l2, o.x.eng.coords ? TX.coordsText(o.code) : ""].filter(Boolean).join(" · ")].filter(Boolean).map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
@@ -394,7 +432,7 @@ async function renderDetail() {
       <details class="setup" open><summary>Finish &amp; pack</summary><ol class="checks">
         <li>Break tabs, sand flush</li><li>Sand 120 → 180 → 220, ease edges</li><li>${o.kind === "board" && o.d.type === "game" ? "Fill dark squares (stain/epoxy), level" : isGame(o) && o.summary?.fill && o.summary.fill !== "Natural" ? esc(o.summary.fill) + ": fill pockets, cure, sand flush" : o.kind === "topo" ? (String(o.code).split("_")[10] ? "Paint by the paint guide (colors by elevation)" : "Soft-pad sand the relief, 220 only") : "Blow out pockets"}</li>
         ${TX ? TX.finishSteps(o.x, { paint: String(o.code).split("_")[10] }, o.summary?.lakes).map(t => `<li>${esc(t)}</li>`).join("") : ""}${bi ? `<li>Brand the back (step ${keys.length + 1}) before oiling</li>` : ""}<li>Food-safe oil, wipe off, 2 coats</li><li>Photo for the customer</li>
-        ${pack.map(p => `<li>Pack: ${esc(p)}</li>`).join("")}${o.kind === "board" && (o.d.extra || []).some(e => e === "knife" || e === "knives") ? `<li>Pack: ${o.d.extra.includes("knives") ? "cheese knife set of 3" : "cheese knife"}, handles in ${esc((C.woods.find(w => w.id === o.d.wood) || {}).name || o.d.wood)}</li>` : ""}<li>Care card + thank-you note <button class="btn ghost sm" data-card>Print card</button></li></ol></details>
+        ${pack.map(p => `<li>Pack: ${esc(p)}</li>`).join("")}${o.kind === "board" ? (o.d.extra || []).filter(e => PACK_X[e]).map(e => `<li>Pack: ${PACK_X[e]}${e.startsWith("coasters") ? "" : ", handle in " + esc((C.woods.find(w => w.id === o.d.wood) || {}).name || o.d.wood)}</li>`).join("") : ""}<li>Care card + thank-you note <button class="btn ghost sm" data-card>Print card</button></li></ol></details>
     </div>`;
   requestAnimationFrame(() => !isJobs(o) && o.kind !== "topo" && drawPreview($("#pv"), o));
   if (o.kind === "topo" && topoRes(o)) { const r = topoRes(o); import("./topo/browser.mjs").then(B => { const c = B.shadedCanvas(r.sim, r.T, r.relief.depthMm); c.style.cssText = "max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 10px 18px rgba(60,40,20,.25)"; const el = $("#topoPv"); if (el) { el.innerHTML = ""; el.appendChild(c); } }); }
@@ -416,6 +454,7 @@ document.addEventListener("click", e => {
   if (e.target.id === "setupSheet") { const r = topoRes(cur()); if (r) download(cur().id + "_setup.txt", r.setup); }
   if (e.target.id === "paintGuide") { const o = cur(); import("./topo/core.mjs").then(async Cm => { const B = await import("./topo/browser.mjs"), ord = Cm.decodeOrder(o.code), prep = await Cm.previewHeights(ord, B.getTile, { cells: 400 });
     B.paintGuideCanvas(prep, ord, `${o.id} · ${o.summary?.place || "Topo"} · paint guide`).toBlob(b => download(o.id + "_paint-guide.png", b)); }); }
+  const cb = e.target.closest("[data-coasters]"); if (cb) { const o = cur(); download(`${o.id}_coasters.nc`, coasterFile(o, +cb.dataset.coasters)); return; }
   if (e.target.closest("[data-rim]")) { const o = normalize({ ...cur(), ...(FULL[CUR] || {}) }); import("./topoextras.mjs").then(T2 => download(`${o.id}_frame-text.nc`, T2.rimFile({ id: o.id, code: o.code, eng: o.x.eng, thick: o.thick, tool: TOOLS.v90 }))); return; }
   if (e.target.closest("[data-card]")) { window.open("card.html#" + encodeURIComponent(JSON.stringify(cardData(cur()))), "_blank"); return; }
   const bdg = e.target.closest("[data-brand]"); if (bdg) { const o = cur(); brandMod().then(B => download(`${o.id}${PART && o.kind === "game" ? "_p" + (PART + 1) : ""}_brand.nc`, B.brandFile({ id: o.id, title: o.name, width: +bdg.dataset.brand, text: brandInfo(normalize(o), geom(normalize(o)))?.text || [] }))); return; }
@@ -425,6 +464,7 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => {
   if (e.target.dataset.sel) { e.target.checked ? SEL.add(e.target.dataset.sel) : SEL.delete(e.target.dataset.sel); renderList(); renderBatch(); }
   if (e.target.matches("[data-status]")) setStatus(CUR, e.target.value);
+  if (e.target.matches("[data-carrier],[data-tracking]")) { const b = e.target.closest(".shipbox"); setShip(CUR, b.querySelector("[data-carrier]").value, b.querySelector("[data-tracking]").value.trim()); }
   if (e.target.matches("[data-rough]")) setRough(CUR, Math.max(+e.target.value || 25.4, 5));
   if (e.target.id === "splitBig") { SPLIT = e.target.checked; try { localStorage.setItem("hg_split", JSON.stringify(SPLIT)); } catch {} render(); }
   if (e.target.id === "paths") { PATHS = e.target.checked; drawPreview($("#pv"), cur()); }

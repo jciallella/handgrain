@@ -1,7 +1,7 @@
 // Admin API for shop.html.  Authorization: Bearer <ADMIN_PASSWORD>
 // GET  /api/orders          → { orders: [summary…] }   (paid orders, newest first)
 // GET  /api/orders?id=HG-…  → { order }                 (full order incl. cut files)
-// PATCH /api/orders {id, status}
+// PATCH /api/orders {id, status?, tracking?, carrier?}
 import { json, isAdmin, loadOrder, saveOrder } from "./_lib.js";
 
 const STATUSES = ["new", "cutting", "finishing", "shipped"];
@@ -22,9 +22,12 @@ export async function onRequestGet({ request, env }) {
 
 export async function onRequestPatch({ request, env }) {
   if (!isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
-  const { id, status } = await request.json().catch(() => ({}));
-  if (!STATUSES.includes(status)) return json({ error: "Bad status" }, 400);
+  const { id, status, tracking, carrier } = await request.json().catch(() => ({}));
+  if (status !== undefined && !STATUSES.includes(status)) return json({ error: "Bad status" }, 400);
   const o = await loadOrder(env, id); if (!o) return json({ error: "Not found" }, 404);
-  o.status = status; await saveOrder(env, o);
+  if (status) { if (status === "shipped" && o.status !== "shipped") o.shippedAt = new Date().toISOString().slice(0, 10); o.status = status; }
+  if (tracking !== undefined) o.tracking = String(tracking).replace(/[^A-Za-z0-9 -]/g, "").slice(0, 40);
+  if (carrier !== undefined) o.carrier = ["USPS", "UPS", "FedEx", ""].includes(carrier) ? carrier : "";
+  await saveOrder(env, o);
   return json({ ok: true });
 }

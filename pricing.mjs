@@ -13,7 +13,8 @@ export const BOARD = {
   sizeAdd:  { s: 0, m: 20, l: 45 },
   thickAdd: { "0.5": -5, "0.75": 0, "0.875": 8 },
   woodAdd:  { maple: 0, oak: 10, cherry: 10, walnut: 20, spalted: 30, purple: 30, shedua: 35, burl: 90 },
-  extras:   { pocket: 8, magnet: 20, groove: 6, handles: 10, knife: 59, knives: 149 },   // knife = handmade cheese knife, knives = set of 3 (Jack makes them; handle scales cut from the board wood)
+  // knife/knives/slicer/opener/pizza: stainless hardware, handles cut from the board's wood. coastersN: N round 4" coasters in the board's wood.
+  extras:   { pocket: 8, magnet: 20, groove: 6, handles: 10, knife: 59, knives: 149, slicer: 39, opener: 35, pizza: 45, coasters4: 39, coasters6: 55, coasters8: 69 },
   textAdd: 10
 };
 export function priceBoard(d) {
@@ -46,7 +47,7 @@ export const TRAY = {
     pokers: ["Bamboo pokers, 3 pack", 1.49], scissors: ["Stainless steel scissors", 12.99], wick: ["Hemp wick spool", 4.99], chika: ["Large stainless shears", 19.99]
   },
   photoGear: { lighter: "bic", grinder: "g25", container: "cvs", scissors: "scissors", poker: "pokers" },
-  extras: { cardEng: ["Engraved steel scraper card", 14.99], card: ["Stainless steel scraper card", 4.99], chika: ["Large stainless shears", 19.99], scissors: ["Stainless steel scissors", 12.99], pok3: ["Bamboo pokers, 3 pack", 1.49], cones32: ["RAW Classic King cones, 32 pack", 11.99], raw3: ["RAW Classic 1¼, 3 booklets", 5.99], zz3: ["Zig-Zag 1¼, 3 booklets", 5.49], tips3: ["RAW tips, 3 booklets", 3.99], wick20: ["Hemp wick, 20 ft", 4.99], oil: ["Board care oil", 8.99] }
+  extras: { stash: ["Matching stash box, stainless-lined", 69], grinderWood: ["Stainless grinder, matching wood cap", 59], cardEng: ["Engraved steel scraper card", 14.99], card: ["Stainless steel scraper card", 4.99], chika: ["Large stainless shears", 19.99], scissors: ["Stainless steel scissors", 12.99], pok3: ["Bamboo pokers, 3 pack", 1.49], cones32: ["RAW Classic King cones, 32 pack", 11.99], raw3: ["RAW Classic 1¼, 3 booklets", 5.99], zz3: ["Zig-Zag 1¼, 3 booklets", 5.49], tips3: ["RAW tips, 3 booklets", 3.99], wick20: ["Hemp wick, 20 ft", 4.99], oil: ["Board care oil", 8.99] }
 };
 // input: { size, wood, thick, style, river, engrave, items:[{kind:'cat'|'photo', cat?, type?, buy}], extras:{id:qty} }
 export function quoteTray(d) {

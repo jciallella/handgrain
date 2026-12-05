@@ -26,7 +26,7 @@
 </head>
 <body data-step="0">
 <header class="hgnav"><a class="hglogo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a>
-  <nav><a href="store.html">Store</a><a href="tray.html">Rolling trays</a><a href="games.html">Games</a><a href="index.html#faq">FAQ</a></nav></header>
+  <nav data-hglinks></nav></header>
 
 <div class="tintro"><h1 id="tTitle">Your place, carved in wood.</h1><p id="tSub">Frame any spot on Earth. We carve its mountains into solid hardwood.</p></div>
 <nav class="tsteps" aria-label="Steps">
@@ -56,9 +56,11 @@
         <button class="btn small">Go</button>
       </form>
       <p class="note">Drag and zoom the map until your spot fills the frame. The little board in the corner is your carving.</p>
+      <h4>Map view</h4>
       <div class="opts" data-field="basemap">
-        <button type="button" data-v="street">Street map</button>
-        <button type="button" data-v="topo">Contour map</button>
+        <button type="button" data-v="topo" data-tip="Contour lines and shading. Best for finding peaks, ridges and valleys.">Terrain</button>
+        <button type="button" data-v="sat" data-tip="Aerial photos. Best for finding a lake, a coastline or your own backyard.">Satellite</button>
+        <button type="button" data-v="street" data-tip="Roads and town names. Best for finding a city or an address.">Streets</button>
       </div>
       <dl class="facts">
         <div><dt>Covers</dt><dd id="f-area">—</dd></div>
@@ -166,7 +168,7 @@
       <button class="btn ghost" data-back>← Back</button>
       <button class="btn" data-next>Next →</button>
     </div>
-    <p class="credits">Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Contours © <a href="https://opentopomap.org">OpenTopoMap</a> · Elevation: <a href="https://registry.opendata.aws/terrain-tiles">Terrain Tiles</a> (Mapzen, AWS)</p>
+    <p class="credits">Imagery © Esri · Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Contours © <a href="https://opentopomap.org">OpenTopoMap</a> · Elevation: <a href="https://registry.opendata.aws/terrain-tiles">Terrain Tiles</a> (Mapzen, AWS)</p>
   </section>
 </div>
 
@@ -174,7 +176,9 @@
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<footer data-hgfoot></footer>
 <script src="config.js"></script>
+<script src="site.js"></script>
 <script src="hgcheckout.js"></script>
 <script type="module" src="topo.js"></script>
 </body>

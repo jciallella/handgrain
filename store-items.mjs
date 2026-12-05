@@ -47,6 +47,10 @@ export const STORE = [
     photos: ["pen-purpleheart.jpg"], blurb: "A violet pen that turns heads at every signing." },
   { id: "coasters-mixed-4", cat: "small", name: "Coaster set of four", wood: "Mixed woods", size: '4" rounds', price: 39, stock: 6,
     photos: ["coasters-mixed-4.jpg"], blurb: "Four woods, four colors, one set. Oiled and waxed so rings wipe right off." },
+  { id: "stash-box-walnut", cat: "small", name: "Stash box · stainless-lined", wood: "Black walnut", size: '3.5" square, holds about 7 g', price: 69, stock: 3,
+    photos: ["stash-box-walnut.jpg"], blurb: "A walnut box with a removable stainless cup inside, so what you store only touches steel. The lid snaps shut on hidden magnets." },
+  { id: "grinder-walnut-cap", cat: "small", name: "Grinder · walnut cap", wood: "Black walnut & stainless", size: '2.2" 4-piece', price: 59, stock: 3,
+    photos: ["grinder-walnut-cap.jpg"], blurb: "A stainless 4-piece grinder wearing a cap we cut from walnut. Steel does the work, wood does the looking good." },
   { id: "scraper-card", cat: "small", name: "Stainless scraper card", wood: "Stainless steel", size: "Credit-card size", price: 14.99, stock: 20,
     photos: ["scraper-card.jpg"], blurb: "Brushed stainless with the Handgrain mark. The tool every tray owner reaches for." }
 ];

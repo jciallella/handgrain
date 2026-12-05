@@ -86,7 +86,7 @@ function mountCo() {
       if (q.error) throw new Error(q.error);
       if (C.api) { const r = await fetch(C.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "store", items, email: info.email, name: info.name, embedded: !!info.embedded }) });
         const j = await r.json(); if (j.clientSecret || j.url) return j; throw new Error(j.error || "Checkout failed"); }
-      const id = "HG-" + Date.now().toString(36).toUpperCase().slice(-6);
+      const id = HGSite.orderId();
       const order = { id, kind: "store", name: info.name, email: info.email, address: [info.addr, info.city, info.zip].filter(Boolean).join(", "), date: new Date().toLocaleDateString("en-CA"), status: "new",
         total: q.total, items: q.lines, summary: { items: q.lines.map(l => `${l.qty} × ${l.name}`).join(", ") } };
       const list = store.get("hg_orders", []); list.unshift(order); store.set("hg_orders", list.slice(0, 30));

@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { priceBoard, BOARD, ship } from "./pricing.mjs";
+import { drawEngrave } from "./engrave-fonts.mjs";
+const FONT_MAP = { serif: "classic", sans: "modern", script: "script", italic: "italic" };
 
 const C = window.HG_CONFIG;
 const $ = (s, el = document) => el.querySelector(s);
@@ -82,15 +84,18 @@ function topCanvas() {
   if (S.type === "charcuterie" && S.extra.includes("groove")) {
     g.strokeStyle = "rgba(30,15,5,.55)"; g.lineWidth = 14; g.beginPath(); g.roundRect(46, 46, W - 92, H - 92, 50); g.stroke();
   }
-  if (S.type === "charcuterie" && S.tier === "specific") {
-    g.strokeStyle = burn; g.lineWidth = 2.5;
-    for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(W - 150, 150, 40 + i * 18, Math.PI * .55, Math.PI * 1.05); g.stroke(); }
+  const carved = S.type === "charcuterie" && S.tier === "specific", [bwIn] = C.sizeIn[S.size], k = W / (bwIn * 25.4);   // canvas px per mm
+  if (carved) {                                          // same shapes the shop cuts: juice groove, dip well, cracker channel
+    const well = (x, y, w, h, r) => { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, "rgba(20,10,4,.62)"); gr.addColorStop(.35, "rgba(30,15,6,.32)"); gr.addColorStop(1, "rgba(255,235,205,.10)");
+      g.fillStyle = gr; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.strokeStyle = "rgba(20,10,4,.5)"; g.lineWidth = 2; g.stroke(); };
+    if (!S.extra.includes("groove")) { g.strokeStyle = "rgba(30,15,5,.55)"; g.lineWidth = 14; g.beginPath(); g.roundRect(46, 46, W - 92, H - 92, 50); g.stroke(); }
+    const D = 80 * k, m = 34 * k; well(W - m - D, m, D, D, D / 2);
+    const cw = Math.min(W * 0.5, 190 * k), chh = 34 * k; well(m, H - m - chh, cw, chh, chh / 2);
   }
   if (S.text.trim()) {
-    g.font = fonts[S.font]; g.fillStyle = burn; g.textAlign = "center"; g.textBaseline = "middle";
-    const y = S.type === "game" && S.tier === "specific" ? H - 34 : S.type === "tray" ? H - 140 : H / 2;
-    if (S.type === "game" && S.tier === "specific") g.font = g.font.replace(/\d+px/, "30px");
-    g.fillText(S.text.trim(), W / 2, y);
+    const game = S.type === "game" && S.tier === "specific", hmm = game ? 8 : 14;
+    const y = game ? H - 34 : S.type === "tray" ? H - 140 : H / 2;
+    drawEngrave(g, S.text.trim(), FONT_MAP[S.font] || "classic", W / 2, y, hmm * k, { maxW: W - (carved && S.size === "s" ? 240 : 60) * k, color: burn });
   }
   return c;
 }
@@ -194,10 +199,10 @@ function close() { wiz.hidden = true; document.body.style.overflow = ""; history
 function sync() {
   steps.forEach((el, i) => el.classList.toggle("on", i === step));
   $(".progress i").style.width = `${(step / (steps.length - 1)) * 100}%`;
-  $$(".opts[data-field], .woods").forEach(box => { const f = box.dataset.field;
+  $$(".opts[data-field], .woods, .addon-grid[data-field]").forEach(box => { const f = box.dataset.field;
     $$("button", box).forEach(b => b.classList.toggle("sel", Array.isArray(S[f]) ? S[f].includes(b.dataset.v) : S[f] === b.dataset.v)); });
   $$(".sub[data-show]").forEach(el => el.classList.toggle("on", el.dataset.show === S.type && (S.type !== "game" || true)));
-  $("[data-upcharge]").textContent = BOARD.upcharge[S.type];
+  $("[data-upcharge]").textContent = "+$" + BOARD.upcharge[S.type];
   $("[data-field=text]").value = S.text;
   $$(".price-live").forEach(el => el.textContent = "$" + price());
   $("[data-back]").style.visibility = step ? "visible" : "hidden";
@@ -205,11 +210,12 @@ function sync() {
   if (step === steps.length - 1) { summary(); mountCheckout(); }
   if (location.hash.startsWith("#d=") || !wiz.hidden) history.replaceState(null, "", "#d=" + encode());
 }
+const EXTRA_NAMES = { groove: "Juice groove", handles: "Handles", knife: "Handmade cheese knife", knives: "Cheese knife set of 3", slicer: "Cheese slicer", opener: "Bottle opener", pizza: "Pizza wheel", coasters4: "4 matching coasters", coasters6: "6 matching coasters", coasters8: "8 matching coasters", pocket: "Paper pocket", magnet: "Magnetic lid" };
 function summary() {
   const w = C.woods.find(x => x.id === S.wood), [a, b] = C.sizeIn[S.size];
   const rows = [["Board", { tray: "Rolling Tray", charcuterie: "Charcuterie", game: "Game Board" }[S.type] + (S.type === "game" && S.tier === "specific" ? ` · ${S.game}` : "")],
-    ["Style", S.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}" · ${C.thick[S.thick].n} thick`], ["Wood", w.name],
-    ["Text", S.text || "—"], ["Extras", S.extra.map(e => ({ groove: "Juice groove", handles: "Handles", knife: "Handmade cheese knife", knives: "Cheese knife set of 3", pocket: "Paper pocket", magnet: "Magnetic lid" }[e] || e)).join(", ") || "—"], ["Grain #", S.seed]];
+    ["Style", S.type === "charcuterie" ? (S.tier === "specific" ? "Carved serving board" : "Classic slab") : S.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}" · ${C.thick[S.thick].n} thick`], ["Wood", w.name],
+    ["Text", S.text ? `${S.text} (${{ serif: "Classic", sans: "Modern", script: "Script", italic: "Italic" }[S.font] || "Classic"})` : "—"], ["Extras", S.extra.map(e => EXTRA_NAMES[e] || e).join(", ") || "—"], ["Grain #", S.seed]];
   $(".summary").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
 }
 
@@ -218,7 +224,8 @@ wiz.addEventListener("click", e => {
   const box = b.closest("[data-field]");
   if (box && b.dataset.v) {
     const f = box.dataset.field;
-    if (box.hasAttribute("data-multi")) S[f] = S[f].includes(b.dataset.v) ? S[f].filter(x => x !== b.dataset.v) : [...S[f], b.dataset.v];
+    if (box.hasAttribute("data-multi")) { const one = box.dataset.one, had = S[f].includes(b.dataset.v);
+      S[f] = (one ? S[f].filter(x => !x.startsWith(one)) : S[f].filter(x => x !== b.dataset.v)); if (!had) S[f] = [...S[f], b.dataset.v]; }
     else { if (f === "type" && b.dataset.v === "tray") { location.href = "tray.html"; return; } if (f === "type" && b.dataset.v === "game") { location.href = "games.html"; return; } if (f === "type" && b.dataset.v === "topo") { location.href = "topo.html"; return; } S[f] = b.dataset.v; if (f === "type") S.extra = []; }
     if (f === "game") S.tier = "specific";
     sync(); view.refresh(); return;
@@ -243,6 +250,7 @@ async function snapBlob() {
   g.fillStyle = "#2b241d"; g.font = "600 52px Fraunces, Georgia"; g.textAlign = "center";
   g.fillText("I designed this.", 540, 1220); g.font = "500 30px Inter, sans-serif"; g.fillStyle = "#7a6d5f";
   g.fillText(`Make yours at ${C.siteUrl.replace(/^https?:\/\//, "")}`, 540, 1275);
+  HGSite.stamp(g, 1080, 1350);
   return new Promise(r => c.toBlob(r, "image/png"));
 }
 async function share() {
@@ -262,7 +270,7 @@ function mountCheckout() {
   HGCheckout.mount(box, { state: CO, total: () => { const p = price(); return p + ship(p); }, needs21: () => false, purchase: async info => {
     if (C.api) { const r = await fetch(C.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "board", design: S, email: info.email, name: info.name, embedded: !!info.embedded }) });
       const j = await r.json(); if (j.clientSecret || j.url) return j; throw new Error(j.error || "Checkout failed"); }
-    const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"), id = "HG-" + Date.now().toString(36).toUpperCase().slice(-6);
+    const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"), id = HGSite.orderId();
     list.unshift({ id, kind: "board", name: info.name, email: info.email, address: [info.addr, info.city, info.zip].join(", "), date: new Date().toLocaleDateString("en-CA"), status: "new", thick: C.thick[S.thick].mm, rough: 25.4, d: { ...S } });
     localStorage.setItem("hg_orders", JSON.stringify(list.slice(0, 30))); return { demo: true, id };
   } });

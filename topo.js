@@ -42,9 +42,10 @@ const price = (o = T, x = X) => P.priceTopo({ ...o, x });
 const map = L.map("map", { zoomSnap: 0, zoomDelta: .5, worldCopyJump: true }).setView(TC.start.center, TC.start.zoom);
 const layers = {
   street: L.tileLayer(TC.streetTiles, { maxZoom: 19, attribution: "© OpenStreetMap" }),
-  topo: L.tileLayer(TC.contourTiles, { maxZoom: 17, attribution: "© OpenStreetMap, SRTM | © OpenTopoMap" })
+  topo: L.tileLayer(TC.contourTiles, { maxZoom: 17, attribution: "© OpenStreetMap, SRTM | © OpenTopoMap" }),
+  sat: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, attribution: "Imagery © Esri, Maxar, Earthstar Geographics" })
 };
-let basemap = "street"; layers.street.addTo(map);
+let basemap = "topo"; layers.topo.addTo(map);          // contours first: it shows the mountains you are about to carve
 let programmatic = false;
 const quiet = fn => { programmatic = true; try { fn(); } finally { programmatic = false; } };
 
@@ -350,6 +351,7 @@ function snapBlob() {
   g.drawImage(canvas, (1080 - dw) / 2, 80 + (1080 - dh) / 2, dw, dh);
   g.fillStyle = "#2b241d"; g.font = "600 52px Fraunces, Georgia"; g.textAlign = "center"; g.fillText("My place, carved in wood.", 540, 1220);
   g.font = "500 30px Inter, sans-serif"; g.fillStyle = "#7a6d5f"; g.fillText(`Make yours at ${C.siteUrl.replace(/^https?:\/\//, "")}`, 540, 1275);
+  HGSite.stamp(g, 1080, 1350);
   return new Promise(r => c.toBlob(r, "image/png"));
 }
 function save(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
@@ -371,7 +373,7 @@ function mountCheckout() {
     const code = encode(), place = placeLabel();
     if (C.api) { const r = await fetch(C.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "topo", order: { code, place, x: P.cleanTopoX(X, T) }, email: info.email, name: info.name, embedded: !!info.embedded }) });
       const j = await r.json(); if (j.clientSecret || j.url) return j; throw new Error(j.error || "Checkout failed"); }
-    const id = "HG-" + Date.now().toString(36).toUpperCase().slice(-6), w = C.woods.find(x => x.id === T.wood), [a, b] = boardIn();
+    const id = HGSite.orderId(), w = C.woods.find(x => x.id === T.wood), [a, b] = boardIn();
     const order = { id, kind: "topo", code, name: info.name, email: info.email, address: [info.addr, info.city, info.zip].filter(Boolean).join(", "), date: new Date().toLocaleDateString("en-CA"), status: "new", thick: thickOf().mm, rough: +(thickOf().mm + 6.35).toFixed(2), total: price(), x: P.cleanTopoX(X, T),
       summary: { ...P.topoSummary({ ...T, x: X }, place), size: `${a}×${b}"` } };
     const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"); list.unshift(order); localStorage.setItem("hg_orders", JSON.stringify(list.slice(0, 30)));

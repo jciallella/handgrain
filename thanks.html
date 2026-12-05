@@ -11,7 +11,7 @@
 .ty ol{text-align:left;display:grid;gap:.8rem;margin:2.4rem auto;max-width:420px;padding-left:1.2rem}.ty code{background:#fff;border:1px solid var(--line);padding:.15rem .5rem;border-radius:8px}.hgmark{display:inline-block;vertical-align:-6px;margin-right:6px;height:1.3em;width:auto}</style>
 </head>
 <body>
-<header class="nav"><a class="logo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a></header>
+<header class="nav"><a class="logo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a><nav data-hglinks></nav></header>
 <main class="ty">
   <p class="eyebrow">Order received</p>
   <h1>Thank you.</h1>
@@ -22,8 +22,12 @@
     <li><b>Sanded &amp; oiled by hand</b> — then we send you a photo.</li>
     <li><b>Shipped</b> — usually 7–10 days from today.</li>
   </ol>
-  <a class="btn" href="index.html">Back to Handgrain</a>
+  <p style="font-size:.95rem">Save your order number. You can check on it any time.</p>
+  <div class="row" style="justify-content:center"><a class="btn go-arrow" id="trk" href="track.html">Track this order</a><a class="btn ghost" href="index.html">Back to Handgrain</a></div>
 </main>
-<script>document.getElementById('oid').textContent=new URLSearchParams(location.search).get('o')||'—';</script>
+<script>const o=new URLSearchParams(location.search).get('o')||'';document.getElementById('oid').textContent=o||'—';if(o)document.getElementById('trk').href='track.html#o='+encodeURIComponent(o);</script>
+<footer data-hgfoot></footer>
+<script src="config.js"></script>
+<script src="site.js"></script>
 </body>
 </html>

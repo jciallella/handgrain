@@ -26,16 +26,7 @@
 
 <header class="nav">
   <a class="logo" href="#top"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a>
-  <nav>
-    <a href="#boards">Boards</a>
-    <a href="store.html" class="keep">Store</a>
-    <a href="games.html">Games</a>
-    <a href="#wood">Our wood</a>
-    <a href="#how">How it works</a>
-    <a href="#gallery">Gallery</a>
-    <a href="#faq">FAQ</a>
-    <button class="btn small" data-start>Design yours</button>
-  </nav>
+  <nav data-hglinks='<button class="btn small go-arrow" data-start>Design Yours</button>'></nav>
 </header>
 
 <!-- HERO -->
@@ -46,8 +37,8 @@
     <h1>No two boards<br>are the same.</h1>
     <p class="lede">Design yours in about three minutes. We pick the wood, carve it, sand it, oil it and ship it, with grain that only your piece has.</p>
     <div class="row">
-      <a class="btn light" href="tray.html">Build a rolling tray</a>
-      <button class="btn ghost light" data-start>Design another board</button>
+      <a class="btn light go-arrow" href="tray.html">Build a rolling tray</a>
+      <button class="btn ghost light go-arrow" data-start>Design another board</button>
     </div>
     <p class="hero-fine">As little as 3 minutes from idea to order · Free shipping · Ships in 7–10 days</p>
   </div>
@@ -61,25 +52,25 @@
       <div class="swatch photo"><img src="img/photos/tray-walnut.jpg" alt="Black walnut rolling tray with gear in its pockets" loading="lazy"></div>
       <h3>Rolling Tray</h3>
       <p>Pockets cut to fit your gear, with a rolling station built in.</p>
-      <span class="price">from $65 · kits from $89</span>
+      <span class="price">from $65 · kits from $89</span><span class="cta go-arrow">Build yours</span>
     </a>
     <article class="card" data-start="charcuterie">
       <div class="swatch photo"><img src="img/photos/life-charcuterie.jpg" alt="Cherry charcuterie board with cheese and grapes" loading="lazy"></div>
       <h3>Charcuterie</h3>
-      <p>Juice groove, handles, a board for the table.</p>
-      <span class="price">from $59</span>
+      <p>A serving board for the table, with matching coasters and knives if you like.</p>
+      <span class="price">from $59</span><span class="cta go-arrow">Design yours</span>
     </article>
     <a class="card" href="games.html">
       <div class="swatch photo"><img src="img/photos/life-chess.jpg" alt="Walnut and maple chess board" loading="lazy"></div>
       <h3>Game Boards</h3>
       <p>Meeples, island hex sets, word games, dice trays, plus chess, cribbage and the classics.</p>
-      <span class="price">from $28</span>
+      <span class="price">from $28</span><span class="cta go-arrow">Pick a game</span>
     </a>
     <a class="card" href="topo.html">
       <div class="swatch photo"><img src="img/gallery/g-topo.jpg" alt="Carved topographic map board" loading="lazy"></div>
       <h3>Topo Map</h3>
       <p>Pick any spot on Earth. We carve the mountains into solid hardwood.</p>
-      <span class="price">from $149</span>
+      <span class="price">from $149</span><span class="cta go-arrow">Find your place</span>
     </a>
   </div>
 </section>
@@ -106,7 +97,7 @@
     <li><figure><img src="img/photos/step-cut.jpg" alt="The empty walnut tray, freshly carved" loading="lazy"><span class="pn">3</span></figure><h4>We carve it</h4><p>Cut on our CNC, then sanded and oiled by hand.</p></li>
     <li><figure><img src="img/photos/step-loaded.jpg" alt="The same tray with all the gear sitting in its pockets" loading="lazy"><span class="pn">4</span></figure><h4>Everything just fits</h4><p>Each piece drops into its own pocket. Nothing rattles.</p></li>
   </ol>
-  <div class="row center"><a class="btn" href="tray.html">Build your tray</a></div>
+  <div class="row center"><a class="btn go-arrow" href="tray.html">Build your tray</a></div>
 </section>
 
 <!-- GALLERY -->
@@ -171,7 +162,7 @@
 
 <!-- PROMISE -->
 <section id="ready" class="section ready">
-  <div class="ready-head"><div><p class="eyebrow">Ready to ship</p><h2>Already made, ready today.</h2></div><a class="btn ghost" href="store.html">Shop the store</a></div>
+  <div class="ready-head"><div><p class="eyebrow">Ready to ship</p><h2>Already made, ready today.</h2></div><a class="btn ghost go-arrow" href="store.html">Shop the store</a></div>
   <div class="ready-grid" id="readyGrid"></div>
 </section>
 <script type="module">
@@ -200,7 +191,7 @@ document.getElementById("readyGrid").innerHTML = pick.map(p => `<a class="rcard"
     <div><b>30-day returns</b><span>Not in love with it? Send it back.</span></div>
     <div><b>Free shipping</b><span>Every order, packed by hand.</span></div>
   </div>
-  <a class="btn ghost" href="guarantee.html">Read our promise</a>
+  <a class="btn ghost go-arrow" href="guarantee.html">Read our promise</a>
 </section>
 
 <!-- FAQ -->
@@ -232,10 +223,7 @@ document.getElementById("readyGrid").innerHTML = pick.map(p => `<a class="rcard"
   </ol>
 </section>
 
-<footer class="foot">
-  <div><b><img class="hgmark" src="img/logo-mark.svg" alt="" width="22" height="23">Handgrain</b><br><span>Handmade in the USA, one board at a time.</span></div>
-  <div class="foot-links"><a href="store.html">Store</a><a href="tray.html">Rolling trays</a><a href="games.html">Games</a><a href="topo.html">Topo maps</a><a href="guarantee.html">Lifetime guarantee</a><a href="#boards">All boards</a><a href="#faq">FAQ</a><a href="#care">Care</a><span class="mail" data-mail></span></div>
-</footer>
+<footer class="foot" data-hgfoot></footer>
 
 <!-- WIZARD -->
 <div id="wizard" class="wizard" hidden>
@@ -261,11 +249,12 @@ document.getElementById("readyGrid").innerHTML = pick.map(p => `<a class="rcard"
       </div>
 
       <div class="step" data-step="1">
-        <h3>Blank or designed?</h3>
+        <h3>Classic or carved?</h3>
         <div class="opts big" data-field="tier">
-          <button data-v="generic"><b>Simple</b><span>A clean board, your size and wood.</span></button>
-          <button data-v="specific"><b>Designed</b><span>Full layout, inlays and details.</span><em>+$<span data-upcharge></span></em></button>
+          <button data-v="generic"><b>Classic slab</b><span>One clean, flat board. Your size, your wood.</span></button>
+          <button data-v="specific"><b>Carved serving board</b><span>A dip well, a cracker channel and a juice groove, carved right in.</span><em data-upcharge></em></button>
         </div>
+        <p class="note">Tap either one and watch the board change.</p>
         <div class="sub" data-show="game">
           <h4>Which game?</h4>
           <div class="opts" data-field="game">
@@ -286,15 +275,15 @@ document.getElementById("readyGrid").innerHTML = pick.map(p => `<a class="rcard"
         </div>
         <h4>Thickness</h4>
         <div class="opts" data-field="thick">
-          <button data-v="0.5">1/2"<span>light, −$5</span></button>
-          <button data-v="0.75">3/4"<span>classic</span></button>
-          <button data-v="0.875">7/8"<span>heavy, +$8</span></button>
+          <button data-v="0.5" data-tip="Light and easy to carry. Best for small boards.">1/2"<span>light, −$5</span></button>
+          <button data-v="0.75" data-tip="The standard. Sturdy without being heavy.">3/4"<span>classic</span></button>
+          <button data-v="0.875" data-tip="A hefty slab that stays put on the counter.">7/8"<span>heavy, +$8</span></button>
         </div>
         <h4>Corners</h4>
         <div class="opts" data-field="corner">
-          <button data-v="soft">Soft</button>
-          <button data-v="round">Round</button>
-          <button data-v="square">Square</button>
+          <button data-v="soft" data-tip="Corners eased just enough to feel good in the hand.">Soft</button>
+          <button data-v="round" data-tip="Big, sweeping corners for a softer shape.">Round</button>
+          <button data-v="square" data-tip="Crisp, modern corners.">Square</button>
         </div>
       </div>
 
@@ -306,14 +295,15 @@ document.getElementById("readyGrid").innerHTML = pick.map(p => `<a class="rcard"
 
       <div class="step" data-step="4">
         <h3>Make it yours</h3>
-        <label>Burned-in text <small>(optional)</small>
+        <label>Engraved text <small>(optional)</small>
           <input type="text" maxlength="24" data-field="text" placeholder="e.g. The Hendersons">
         </label>
-        <h4>Font</h4>
+        <h4>Lettering <i class="tipdot" tabindex="0" data-tip="Every style is carved with a V-shaped bit that follows each line of the letter, so it comes out crisp at any size." aria-label="More info">?</i></h4>
         <div class="opts" data-field="font">
           <button data-v="serif">Classic</button>
           <button data-v="sans">Modern</button>
           <button data-v="script">Script</button>
+          <button data-v="italic">Italic</button>
         </div>
         <div class="sub" data-show="tray">
           <h4>Extras</h4>
@@ -325,14 +315,24 @@ document.getElementById("readyGrid").innerHTML = pick.map(p => `<a class="rcard"
         <div class="sub" data-show="charcuterie">
           <h4>Extras</h4>
           <div class="opts" data-field="extra" data-multi>
-            <button data-v="groove">Juice groove +$6</button>
-            <button data-v="handles">Handles +$10</button>
+            <button data-v="groove" data-tip="A shallow channel around the edge that catches juices before they reach the table.">Juice groove +$6</button>
+            <button data-v="handles" data-tip="Two finger slots cut through the ends, so it lifts off the table easily.">Handles +$10</button>
           </div>
-          <h4>Handmade knives</h4>
-          <div class="opts big" data-field="extra" data-multi>
-            <button data-v="knife"><b>Cheese knife</b><span>Made by hand in our shop. Stainless blade, handle cut from the same wood as your board.</span><em>+$59</em></button>
-            <button data-v="knives"><b>Cheese knife set of 3</b><span>Soft cheese, hard cheese and a spreader, with matching wood handles.</span><em>+$149</em></button>
+          <h4>Matching coasters <i class="tipdot" tabindex="0" data-tip="Round 4-inch coasters cut from the same wood as your board, oiled and waxed, each signed on the back." data-tip-img="img/addons/coasters.jpg" aria-label="More info">?</i></h4>
+          <div class="opts" data-field="extra" data-multi data-one="coasters">
+            <button data-v="coasters4">Set of 4<span>+$39</span></button>
+            <button data-v="coasters6">Set of 6<span>+$55</span></button>
+            <button data-v="coasters8">Set of 8<span>+$69</span></button>
           </div>
+          <h4>Handmade knives &amp; tools</h4>
+          <div class="addon-grid" data-field="extra" data-multi>
+            <button data-v="knife"><img src="img/addons/knife.jpg" alt="" loading="lazy"><b>Cheese knife</b><span>Stainless blade, handle from your board's wood.</span><em>+$59</em></button>
+            <button data-v="knives"><img src="img/addons/knives.jpg" alt="" loading="lazy"><b>Knife set of 3</b><span>Soft cheese, hard cheese and a spreader.</span><em>+$149</em></button>
+            <button data-v="slicer"><img src="img/addons/slicer.jpg" alt="" loading="lazy"><b>Cheese slicer</b><span>Stainless plane, matching handle.</span><em>+$39</em></button>
+            <button data-v="opener"><img src="img/addons/opener.jpg" alt="" loading="lazy"><b>Bottle opener</b><span>Stainless, with a matching handle.</span><em>+$35</em></button>
+            <button data-v="pizza"><img src="img/addons/pizza.jpg" alt="" loading="lazy"><b>Pizza wheel</b><span>Stainless wheel, matching handle.</span><em>+$45</em></button>
+          </div>
+          <p class="note">Handles are cut from the same wood as your board, so the set matches.</p>
         </div>
       </div>
 
@@ -356,6 +356,7 @@ document.getElementById("readyGrid").innerHTML = pick.map(p => `<a class="rcard"
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="config.js"></script>
+<script src="site.js"></script>
 <script src="hgcheckout.js"></script>
 <script type="module" src="app.js"></script>
 </body>

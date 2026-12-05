@@ -20,8 +20,9 @@ function cleanBoard(d = {}) {
     corner: pick(d.corner, ["soft", "round", "square"], "soft"),
     wood: pick(d.wood, Object.keys(BOARD.woodAdd), "maple"),
     text: String(d.text || "").replace(/[^\p{L}\p{N} .,'&!?:-]/gu, "").slice(0, 24),
-    font: pick(d.font, ["serif", "sans", "script"], "serif"),
-    extra: (Array.isArray(d.extra) ? d.extra : []).filter(e => ["groove", "handles", "knife", "knives"].includes(e)),
+    font: pick(d.font, ["serif", "sans", "script", "italic"], "serif"),
+    extra: (Array.isArray(d.extra) ? d.extra : []).filter((e, i, a) => ["groove", "handles", "knife", "knives", "slicer", "opener", "pizza", "coasters4", "coasters6", "coasters8"].includes(e) && a.indexOf(e) === i)
+      .filter((e, i, a) => !e.startsWith("coasters") || a.findIndex(x => x.startsWith("coasters")) === i),
     seed: Math.abs(parseInt(d.seed) || 0) % 1e6
   };
 }
