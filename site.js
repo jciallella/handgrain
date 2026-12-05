@@ -64,6 +64,7 @@
   .hgfoot b img{height:1.3em;width:auto}
   .hgfoot nav{display:flex;gap:.5rem 1.4rem;flex-wrap:wrap;max-width:640px}
   .hgfoot a{color:inherit;text-decoration:none}.hgfoot a:hover{color:#2b241d;text-decoration:underline}
+  .nav,.hgnav,.hgfoot{padding-left:max(5vw,calc((100vw - 1240px)/2))!important;padding-right:max(5vw,calc((100vw - 1240px)/2))!important}
   [data-hglinks] a.on{font-weight:600}
   .hgmenu{display:none;background:none;border:1.5px solid #2b241d;border-radius:999px;padding:.45rem .95rem;font:500 14px Inter,system-ui,sans-serif;color:#2b241d}
   @media(max-width:860px){
@@ -78,6 +79,7 @@
   @media(min-width:861px){[data-hglinks] .hgdrop{display:none}}`;
   document.head.appendChild(fcss);
   function chrome() {
+    document.querySelectorAll("[data-mail-href]").forEach(a => { const m = window.HG_CONFIG?.contactEmail; if (m) a.href = "mailto:" + m; });
     document.querySelectorAll("[data-hglinks]:not([data-done])").forEach(n => { n.dataset.done = 1; const links = LINKS.map(([h, t]) => `<a href="${h}"${h === here ? ' class="on" aria-current="page"' : ""}>${t}</a>`).join("");
       n.innerHTML = links + (n.dataset.hglinks || "") + `<button class="hgmenu" aria-expanded="false" aria-label="Menu">Menu</button><div class="hgdrop">${links}</div>`;
       const mb = n.querySelector(".hgmenu"); mb.addEventListener("click", e => { e.stopPropagation(); const o = n.classList.toggle("open"); mb.setAttribute("aria-expanded", o); });

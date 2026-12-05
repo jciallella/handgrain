@@ -239,3 +239,20 @@ button,input,select,textarea{color:inherit}.opts button{color:var(--ink)}.opts b
 .addon-grid em{display:block;margin:.4rem .8rem 0;font-style:normal;font-weight:600;font-size:.9rem}
 .foot-links a:hover{text-decoration:underline}
 .nav .btn.small{white-space:nowrap}
+
+/* --- one content column for every section (same left and right edge everywhere) --- */
+.section,.st-custom{padding-left:max(5vw,calc((100vw - 1240px)/2));padding-right:max(5vw,calc((100vw - 1240px)/2))}
+.nav,.foot,.hgfoot{padding-left:max(5vw,calc((100vw - 1240px)/2))!important;padding-right:max(5vw,calc((100vw - 1240px)/2))!important}
+.hero-in{padding-left:max(5vw,calc((100vw - 1240px)/2))}
+.promise,.signed,.ready,.gallery{max-width:none;margin-left:0;margin-right:0}
+.section.promise,.section.signed,.section.ready{margin:0}
+.signed p+p{margin-top:.9rem}
+.faq-wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:3rem;align-items:start}
+.faq{max-width:none}
+.faq-side{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.6rem;position:sticky;top:96px}
+.faq-side h3{font-size:1.3rem;margin-bottom:.4rem}.faq-side p{color:var(--muted);font-size:.95rem;margin-bottom:1rem}
+.faq-side a{display:flex;justify-content:space-between;align-items:center;padding:.8rem 0;border-top:1px solid var(--line);font-weight:500}
+.faq-side a::after{content:"→";transition:transform .2s}.faq-side a:hover::after{transform:translateX(4px)}
+@media(max-width:860px){.faq-wrap{grid-template-columns:1fr}.faq-side{position:static}}
+.kit .start{font-weight:600;font-size:.92rem;margin-top:.3rem}
+.kit:hover .start::after{transform:translateX(4px)}
