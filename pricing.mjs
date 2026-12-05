@@ -26,12 +26,12 @@ export function priceBoard(d) {
 
 /* ---------- custom-fit rolling trays (tray.html) ---------- */
 export const TRAY = {
-  sizes:  { pocket: ["Pocket 9×6\"", 69], small: ["Small 12×8\"", 95], medium: ["Medium 16×10\"", 119], large: ["Large 18×12\"", 149], xl: ["XL 18×15\"", 179] },
-  woods:  { maple: ["Hard maple", 1], oak: ["White oak", 1], cherry: ["Cherry", 1.15], walnut: ["Black walnut", 1.3], spalted: ["Spalted maple", 1.45], purple: ["Purpleheart", 1.5], shedua: ["Shedua", 1.55], burl: ["Burl", 2.6] },
+  sizes:  { pocket: ["Pocket 9×6\"", 65], small: ["Small 12×8\"", 89], medium: ["Medium 16×10\"", 110], large: ["Large 18×12\"", 139], xl: ["XL 18×15\"", 169] },
+  woods:  { maple: ["Hard maple", 1], oak: ["White oak", 1], cherry: ["Cherry", 1.15], walnut: ["Black walnut", 1.35], spalted: ["Spalted maple", 1.45], purple: ["Purpleheart", 1.5], shedua: ["Shedua", 1.55], burl: ["Burl", 2.56] },
   thick:  { "0.5": ["1/2\"", 0.9], "0.75": ["3/4\"", 1], "0.875": ["7/8\"", 1.08] },
   styles: { classic: ["Classic", 0], butcher: ["Butcher block", 25], river: ["Resin river", 45] },
   rivers: { teal: "Ocean", purple: "Galaxy", green: "Moss" },
-  freePockets: 4, pocketAdd: 5, tracedAdd: 3, engrave: 15,
+  freePockets: 6, pocketAdd: 5, tracedAdd: 3, engrave: 15,
   gear: {   // catalog id -> [product, price]  (placeholder prices: set your real ones)
     bic: ["BIC Classic lighter", 2.49], bicmini: ["BIC Mini lighter", 1.99], clipper: ["Clipper lighter", 2.99],
     rawsw: ["RAW Classic Single Wide", 1.99], raw114: ["RAW Classic 1¼", 2.29], rawkss: ["RAW Classic King Size Slim", 2.79],

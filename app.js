@@ -289,3 +289,7 @@ if (lb) {
   addEventListener("keydown", e => { if (e.key === "Escape") lb.hidden = true; });
 }
 $$(".section").forEach(el => { el.classList.add("reveal"); new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { el.classList.add("in"); ob.disconnect(); } }, { threshold: 0.06 }).observe(el); });
+// compact gallery: first 12, rest behind "Show more"
+{ const figs = $$("#masonry figure"), more = $("#galMore");
+  figs.forEach((f, i) => i >= 12 && f.classList.add("more"));
+  if (more) { more.hidden = figs.length <= 12; more.onclick = () => { const all = $("#masonry").classList.toggle("all"); more.textContent = all ? "Show less" : "Show more"; }; } }

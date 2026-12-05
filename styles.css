@@ -185,3 +185,11 @@ a.card{display:block;color:inherit}
 .lightbox button{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;border:0;background:#f6f1e9;font-size:16px;cursor:pointer}
 .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s}.reveal.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+
+/* compact examples gallery */
+.gallery{max-width:1000px;margin-left:auto;margin-right:auto}
+.gallery h2{font-size:clamp(1.5rem,2.6vw,2rem)}
+.masonry{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.masonry figure{aspect-ratio:1;border-radius:10px}
+.masonry figure.more{display:none}.masonry.all figure.more{display:block}
+@media(max-width:860px){.masonry{grid-template-columns:repeat(3,minmax(0,1fr))}}
