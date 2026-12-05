@@ -30,7 +30,7 @@
 
 <div class="tintro"><h1 id="tTitle">Your place, carved in wood.</h1><p id="tSub">Frame any spot on Earth. We carve its mountains into solid hardwood.</p></div>
 <nav class="tsteps" aria-label="Steps">
-  <button data-go="0"><i>1</i><span>Where</span></button><button data-go="1"><i>2</i><span>Size</span></button><button data-go="2"><i>3</i><span>Wood</span></button><button data-go="3"><i>4</i><span>Finish</span></button><button data-go="4"><i>5</i><span>Review</span></button>
+  <button data-go="0"><i>1</i><span>Where</span></button><button data-go="1"><i>2</i><span>Size</span></button><button data-go="2"><i>3</i><span>Wood</span></button><button data-go="3"><i>4</i><span>Finish</span></button><button data-go="4"><i>5</i><span>Personalize</span></button><button data-go="5"><i>6</i><span>Review</span></button>
 </nav>
 <div class="progress" aria-hidden="true"><i></i></div>
 
@@ -96,28 +96,66 @@
         <button type="button" data-v="sm"><b>Smooth</b><span>Flowing ridgelines, sanded by hand.</span></button>
         <button type="button" data-v="st"><b>Stepped</b><span>Stacked contour layers, like a trail map.</span></button>
       </div>
+      <h4>Thickness</h4>
+      <div class="opts big" data-xfield="thick">
+        <button type="button" data-v="t19"><b>3/4″</b><span>Classic. Mountains up to 1/2″ deep.</span><em class="tag" data-xp="thick:t19"></em></button>
+        <button type="button" data-v="t25"><b>1″</b><span>Deeper valleys, bolder peaks (up to 3/4″).</span><em class="tag" data-xp="thick:t25"></em></button>
+        <button type="button" data-v="t38"><b>1-1/2″</b><span>A chunky slab. The most dramatic relief (up to 1″).</span><em class="tag" data-xp="thick:t38"></em></button>
+      </div>
       <h4>Edge</h4>
       <div class="opts big" data-field="edge">
         <button type="button" data-v="e"><b>Natural edge</b><span>Terrain runs right to the edge. The sides show the land's profile.</span></button>
-        <button type="button" data-v="f"><b>Framed rim</b><span>A flat rounded rim around the map, like a tray.</span><em class="tag" data-tp="framed"></em></button>
+        <button type="button" data-v="f"><b>Framed rim</b><span>A flat rounded rim around the map. Room to engrave the name.</span><em class="tag" data-tp="framed"></em></button>
       </div>
       <h4>Color</h4>
-      <div class="opts" data-field="paint">
-        <button type="button" data-v="">Natural wood</button>
-        <button type="button" data-v="atlas">Classic atlas</button>
-        <button type="button" data-v="forest">Forest</button>
-        <button type="button" data-v="desert">Desert</button>
-        <button type="button" data-v="ink">Blue ink</button>
+      <div class="opts big" data-xfield="finish">
+        <button type="button" data-v="natural"><b>Natural wood</b><span>Oiled, nothing else. The grain and shadows do the work.</span></button>
+        <button type="button" data-v="shaded"><b>Shaded</b><span>Valleys darkened, peaks sanded bright. Depth you can see from across the room.</span><em class="tag" data-xp="finish:shaded"></em></button>
+        <button type="button" data-v="painted"><b>Hand-painted</b><span>Painted by elevation, band by band, by hand. A true heirloom.</span><em class="tag" data-xp="finish:painted"></em></button>
       </div>
-      <p class="note" data-tp="painted"></p>
-      <div id="paintbox" hidden>
-        <p class="note">Hand-painted by elevation. Tap a swatch to change it.</p>
-        <label class="range">Colors: <b id="bandsv">5</b><input type="range" id="bands" min="2" max="8" value="5"></label>
-        <div id="legend"></div>
+      <div id="palettes" hidden>
+        <div class="opts" data-field="paint">
+          <button type="button" data-v="atlas">Classic atlas</button>
+          <button type="button" data-v="forest">Forest</button>
+          <button type="button" data-v="desert">Desert</button>
+          <button type="button" data-v="ink">Blue ink</button>
+        </div>
+        <div id="paintbox" hidden>
+          <p class="note">Tap a swatch to change it.</p>
+          <label class="range">Colors: <b id="bandsv">5</b><input type="range" id="bands" min="2" max="8" value="5"></label>
+          <div id="legend"></div>
+        </div>
       </div>
+      <h4>Lakes &amp; water</h4>
+      <div class="opts resin" data-xfield="resin">
+        <button type="button" data-v=""><i style="background:linear-gradient(135deg,#c9b394,#8a6a48)"></i>Wood</button>
+        <button type="button" data-v="blue"><i style="background:radial-gradient(circle at 35% 30%,#7fb2e0,#1f4f86 70%)"></i>Deep blue</button>
+        <button type="button" data-v="green"><i style="background:radial-gradient(circle at 35% 30%,#a8e0c8,#2e7d62 70%)"></i>Glacier green</button>
+        <button type="button" data-v="teal"><i style="background:radial-gradient(circle at 35% 30%,#8fe3e0,#1b7f86 70%)"></i>Lagoon teal</button>
+        <button type="button" data-v="smoke"><i style="background:radial-gradient(circle at 35% 30%,#d9d6cf,#5c5a55 70%)"></i>Smoked clear</button>
+      </div>
+      <p class="note" id="resinNote">Lakes, rivers and ocean get poured with tinted resin: glassy, deep, and flush with the shore.</p>
     </div>
 
     <div class="step" data-step="4">
+      <h3>Personalize</h3>
+      <p class="note" style="margin-top:0">Carve words into it: the place, the climbs you did, your names, the date.</p>
+      <h4>Where</h4>
+      <div class="opts big" data-xfield="where">
+        <button type="button" data-v=""><b>No words</b><span>Just the land.</span></button>
+        <button type="button" data-v="rim" id="engRim"><b>On the frame</b><span>Carved into the flat rim, framing the map.</span><em class="tag" data-xp="eng:rim"></em></button>
+        <button type="button" data-v="back"><b>On the back</b><span>A private note under our mark. Great for gifts.</span><em class="tag" data-xp="eng:back"></em></button>
+      </div>
+      <p class="note" id="rimHint" hidden>The frame needs the Framed rim edge (Finish step).</p>
+      <div id="engFields" hidden>
+        <label class="fld">Line 1 <small id="l1hint">bottom of the frame</small><input id="engL1" maxlength="34" placeholder="YOSEMITE VALLEY"></label>
+        <label class="fld">Line 2 <small id="l2hint">top of the frame</small><input id="engL2" maxlength="34" placeholder="HALF DOME · JUNE 2026"></label>
+        <label class="chk"><input type="checkbox" id="engCoords"> Add the coordinates</label>
+        <p class="note">Carved in clean capitals. Letters, numbers and . , ' &amp; / : # ! ° · -</p>
+      </div>
+    </div>
+
+    <div class="step" data-step="5">
       <h3>Ready for the bench.</h3>
       <dl class="summary"></dl>
       <div id="topoCo"></div>

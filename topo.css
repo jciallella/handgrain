@@ -73,3 +73,13 @@ body:not([data-step="0"]) #mapwrap{visibility:hidden}
 @media(max-width:920px){.wizard.tw{grid-template-columns:minmax(0,1fr)}.tw .viewer{height:56vh}.tw .panel{position:static;min-height:0}.woods{grid-template-columns:repeat(4,1fr)}}
 
 .hgmark{display:inline-block;vertical-align:-6px;margin-right:6px;height:1.3em;width:auto}
+
+.opts.resin{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:.5rem}
+.opts.resin button{display:flex;flex-direction:column;align-items:center;gap:.35rem;font-size:.8rem;padding:.6rem .3rem}
+.opts.resin i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.fld{display:block;margin:.7rem 0 0;font-size:.85rem;font-weight:600}
+.fld small{font-weight:400;color:var(--muted);margin-left:.4rem}
+.fld input{display:block;width:100%;margin-top:.3rem;padding:.65rem .75rem;border:1px solid var(--line);border-radius:10px;font:600 .95rem Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:#fff}
+.chk{display:flex;gap:.5rem;align-items:center;margin:.8rem 0 0;font-size:.9rem}
+.opts button.dis{opacity:.45}
+.opts button.sel .tag{background:rgba(255,255,255,.16);color:#f6f1e9}

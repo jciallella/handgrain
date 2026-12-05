@@ -26,10 +26,17 @@ const IN = 25.4, FT = 3.28084;
 /* ---------- order ---------- */
 const T = { b: null, size: "m", orient: "l", wood: "walnut", style: "sm", edge: "e", paint: "", bands: 5, colors: [], water: "#3f7fa6", place: "" };
 const encode = () => encodeOrder(T);
-const shareUrl = () => `${location.origin}${location.pathname}#t=${encode()}`;
+// site-side extras (thickness, finish, lakes, engraving) ride next to the engine code as &x=<base64 json>
+const X = { thick: "t19", finish: "natural", resin: "", eng: { where: "", l1: "", l2: "", coords: false } };
+const xDefault = () => X.thick === "t19" && X.finish !== "shaded" && !X.resin && !X.eng.where;
+const xEnc = () => xDefault() ? "" : "&x=" + btoa(unescape(encodeURIComponent(JSON.stringify(P.cleanTopoX(X, T))))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+function xDec(str) { try { return JSON.parse(decodeURIComponent(escape(atob(str.replace(/-/g, "+").replace(/_/g, "/"))))); } catch { return null; } }
+const hashOf = () => "#t=" + encode() + xEnc();
+const shareUrl = () => `${location.origin}${location.pathname}${hashOf()}`;
+const thickOf = () => P.TOPO.thick[X.thick] || P.TOPO.thick.t19;
 function boardIn() { const [a, b] = TC.sizeIn[T.size]; return T.orient === "p" ? [b, a] : [a, b]; }
 // Topo prices belong in pricing.mjs (shared with checkout). Until priceTopo() exists there, this placeholder keeps the page working.
-const price = (o = T) => P.priceTopo ? P.priceTopo(o) : 95;
+const price = (o = T, x = X) => P.priceTopo({ ...o, x });
 
 /* ---------- map ---------- */
 const map = L.map("map", { zoomSnap: 0, zoomDelta: .5, worldCopyJump: true }).setView(TC.start.center, TC.start.zoom);
@@ -163,12 +170,18 @@ function buildSolid(Z, nx, ny, g) {
   return { pos, cell, top: 2 * (nx - 1) * (ny - 1) * 3 };
 }
 let mesh = null, camFor = "";
+const RESIN = { blue: "#1f5a96", green: "#2f8a6c", teal: "#1f8a90", smoke: "#5f5b55" };
 function showMesh() {
-  const { Z, nx, ny, g, t, sea, rim, L: Lb } = G.prep, S = buildSolid(Z, nx, ny, g), geo = new THREE.BufferGeometry(), painted = !!T.paint;
+  const { Z, nx, ny, g, t, sea, rim, L: Lb } = G.prep, S = buildSolid(Z, nx, ny, g), geo = new THREE.BufferGeometry();
+  const shaded = X.finish === "shaded" && !T.paint, painted = !!T.paint || shaded || !!X.resin;
   geo.setAttribute("position", new THREE.BufferAttribute(S.pos, 3));
   if (painted) {
-    const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, cols = T.colors.map(lin), wc = lin(T.water), col = new Float32Array(S.pos.length);
-    for (let q = 0; q < S.cell.length; q++) { const k = S.cell[q], c = k < 0 || rim[k] ? [-1, 0, 0] : sea[k] ? wc : cols[bandOf(t[k], T.bands)]; col[q * 3] = c[0]; col[q * 3 + 1] = c[1]; col[q * 3 + 2] = c[2]; }
+    const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, cols = T.colors.map(lin), col = new Float32Array(S.pos.length);
+    const wd0 = C.woods.find(x => x.id === T.wood) || C.woods[0], lo = lin(wd0.dark).map(v => v * 0.45), hi = lin(wd0.base).map(v => Math.min(1, v * 1.08));
+    const wc = X.resin ? lin(RESIN[X.resin]) : lin(T.water), NO = [-1, 0, 0];
+    for (let q = 0; q < S.cell.length; q++) { const k = S.cell[q];
+      let c = k < 0 || rim[k] ? NO : sea[k] && (X.resin || T.paint) ? wc : T.paint ? cols[bandOf(t[k], T.bands)] : shaded ? (() => { const u = Math.pow(Math.min(1, Math.max(0, t[k])), 0.8); return [0, 1, 2].map(i => lo[i] + (hi[i] - lo[i]) * u); })() : NO;
+      col[q * 3] = c[0]; col[q * 3 + 1] = c[1]; col[q * 3 + 2] = c[2]; }
     geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
   }
   if (woodMat.vertexColors !== painted) { woodMat.vertexColors = painted; woodMat.needsUpdate = true; }
@@ -217,7 +230,7 @@ async function rebuild() {
   if (!T.b) return;
   const seq = ++G.seq, order = { ...T, b: { ...T.b } };
   status("Reading the terrain…");
-  try { const prep = await previewHeights(order, getTile, { sizeIn: TC.sizeIn, cells: TC.previewCells }); if (seq !== G.seq) return; G.prep = prep; process(); status(""); }
+  try { const prep = await previewHeights(order, getTile, { sizeIn: TC.sizeIn, cells: TC.previewCells, thickMm: thickOf().mm, maxReliefMm: thickOf().relief }); if (seq !== G.seq) return; G.prep = prep; process(); status(""); }
   catch (e) { console.error(e); if (seq === G.seq) status("Couldn't load the terrain here. Check your connection, then nudge the map.", true); }
 }
 let timer = 0; const later = () => { clearTimeout(timer); timer = setTimeout(rebuild, 400); };
@@ -250,7 +263,7 @@ function renderWoods() {
 renderWoods();
 const WHY = { maple: "Pale and tight-grained. Shadows in the valleys read beautifully.", oak: "Warm and open-grained, a classic cabin look.", cherry: "Starts pink and deepens to red-brown over the years.", walnut: "Deep chocolate brown. The one most people pick.", spalted: "Natural dark lines run through the maple, like rivers on a map.", purple: "Turns deep purple in the light. A conversation piece.", shedua: "Golden-brown with a ribbon grain.", burl: "Rare, swirling grain. No two alike." };
 const SIZE_WHY = { s: "A desk or shelf piece. Great for a favorite trail or a lake.", m: "The most popular. Room for a whole mountain range or a national park.", l: "A wall or coffee-table statement with the most detail." };
-const STEP_TXT = [["Your place, carved in wood.", "Frame any spot on Earth. We carve its mountains into solid hardwood."], ["Pick a size", "Same place, bigger board, more detail."], ["Pick your wood", "Every piece has its own grain."], ["Finish it", "Smooth or stepped, natural or hand-painted."], ["Ready for the bench.", "Check it over. Cut, sanded and finished by hand."]];
+const STEP_TXT = [["Your place, carved in wood.", "Frame any spot on Earth. We carve its mountains into solid hardwood."], ["Pick a size", "Same place, bigger board, more detail."], ["Pick your wood", "Every piece has its own grain."], ["Finish it", "Thickness, color and water. Make it really yours."], ["Make it yours", "Carve the place, the climbs you did, your names or a date."], ["Ready for the bench.", "Check it over. Cut, sanded and finished by hand."]];
 $$("[data-size]").forEach(el => { const [a, b] = TC.sizeIn[el.dataset.size]; el.textContent = `${a}×${b}"`; });
 
 function sync() {
@@ -264,12 +277,21 @@ function sync() {
   $("#tTitle").textContent = STEP_TXT[step][0]; $("#tSub").textContent = STEP_TXT[step][1];
   $("#sizeWhy").textContent = SIZE_WHY[T.size] || ""; $("#woodWhy").textContent = WHY[T.wood] || "";
   const fr = price({ ...T, edge: "f" }) - price({ ...T, edge: "e" }), pa = price({ ...T, paint: "atlas" }) - price({ ...T, paint: "" });
+  if (X.eng.where === "rim" && T.edge !== "f") { X.eng.where = "back"; toast("Moved your words to the back (the frame needs the Framed rim edge)"); }
+  $$("[data-xfield]").forEach(box => { const f = box.dataset.xfield, cur = f === "where" ? X.eng.where : X[f]; $$("button", box).forEach(b => b.classList.toggle("sel", cur === b.dataset.v)); });
+  const dx = (patch, xp) => price(T, { ...X, ...patch, eng: { ...X.eng, ...(xp || {}) } }) - price(T, { ...X, ...Object.fromEntries(Object.keys(patch).map(k => [k, k === "thick" ? "t19" : k === "finish" ? "natural" : ""])), eng: { ...X.eng, ...(xp ? { where: "" } : {}) } });
+  $$("[data-xp]").forEach(el => { const [k, v] = el.dataset.xp.split(":"); const d = k === "eng" ? price({ ...T, edge: "f" }, { ...X, eng: { ...X.eng, where: v, l1: X.eng.l1 || "X" } }) - price({ ...T, edge: "f" }, { ...X, eng: { ...X.eng, where: "" } }) : k === "finish" && v === "painted" ? price({ ...T, paint: T.paint || "atlas" }, { ...X, finish: "painted" }) - price({ ...T, paint: "" }, { ...X, finish: "natural" }) : dx({ [k]: v }); el.textContent = d > 0 ? "+$" + d : k === "thick" && v === "t19" ? "included" : ""; });
+  $("#palettes").hidden = X.finish !== "painted";
+  const ra = price(T, { ...X, resin: "blue" }) - price(T, { ...X, resin: "" }); $("#resinNote").textContent = `Lakes, rivers and ocean get poured with tinted resin: glassy, deep, and flush with the shore. +$${ra}`;
+  $("#engFields").hidden = !X.eng.where; $("#rimHint").hidden = T.edge === "f";
+  $("#l1hint").textContent = X.eng.where === "rim" ? "bottom of the frame" : "first line"; $("#l2hint").textContent = X.eng.where === "rim" ? "top of the frame" : "second line";
+  if (!$("#engL1").value && T.b) $("#engL1").placeholder = P.cleanTopoText(T.place || "Your place") || "YOUR PLACE";
   $$("[data-tp=framed]").forEach(el => el.textContent = "+$" + fr); $$("[data-tp=painted]").forEach(el => el.textContent = `Hand-painting adds $${pa}.`);
   if (step === 2) renderWoods(); if (step >= 1) { if (!ground.visible && surface !== "studio" && !ground.material.map) setSurface(surface); }
   $("[data-back]").style.visibility = step ? "visible" : "hidden";
   $("[data-next]").style.display = step === steps.length - 1 ? "none" : "";
   if (step === steps.length - 1) { summary(); mountCheckout(); }
-  if (T.b) history.replaceState(null, "", location.pathname + location.search + "#t=" + encode());
+  if (T.b) history.replaceState(null, "", location.pathname + location.search + hashOf());
 }
 function placeLabel() {
   if (T.place) return T.place;
@@ -278,8 +300,9 @@ function placeLabel() {
 }
 function summary() {
   const w = C.woods.find(x => x.id === T.wood), [a, b] = boardIn();
-  const rows = [["Board", "Topo Map"], ["Place", placeLabel()], ["Covers", G.area || "—"], ["Size", `${a}×${b}" · ${+(TC.thickMm / IN).toFixed(2)}" thick`], ["Wood", w.name],
-    ["Carve", T.style === "st" ? "Stepped" : "Smooth"], ["Edge", T.edge === "f" ? "Framed rim" : "Natural edge"], ["Color", T.paint ? `Hand-painted, ${T.bands} colors` : "Natural wood"]];
+  const rows = [["Board", "Topo Map"], ["Place", placeLabel()], ["Covers", G.area || "—"], ["Size", `${a}×${b}" · ${thickOf().n} thick`], ["Wood", w.name],
+    ["Carve", T.style === "st" ? "Stepped" : "Smooth"], ["Edge", T.edge === "f" ? "Framed rim" : "Natural edge"], ["Color", T.paint ? `Hand-painted, ${T.bands} colors` : P.TOPO.finish[X.finish].n],
+    ...(X.resin ? [["Water", P.TOPO.resin[X.resin]]] : []), ...(X.eng.where ? [["Words", P.topoSummary({ ...T, x: X }).engrave]] : [])];
   const esc = v => String(v).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   $(".summary").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
 }
@@ -300,9 +323,22 @@ $(".wizard").addEventListener("click", e => {
     if (f === "style" || f === "edge") { rebuild(); sync(); return; }      // these change the carved heights
     process(); return;
   }
+  const xb = b.closest("[data-xfield]");
+  if (xb && b.dataset.v !== undefined) {
+    const f = xb.dataset.xfield, v = b.dataset.v;
+    if (f === "thick") { X.thick = v; rebuild(); sync(); return; }
+    if (f === "finish") { X.finish = v; if (v === "painted") { if (!T.paint) { T.paint = "atlas"; T.colors = samplePalette("atlas", T.bands); } } else T.paint = ""; process(); return; }
+    if (f === "resin") { X.resin = v; process(); return; }
+    if (f === "where") { X.eng.where = v; if (v === "rim" && T.edge !== "f") { T.edge = "f"; toast("Switched to the Framed rim so the words have a home (+$" + P.TOPO.framed + ")"); rebuild(); } sync(); if (v) setTimeout(() => $("#engL1").focus(), 50); return; }
+  }
   if (b.matches("[data-next]")) go(step + 1);
   if (b.matches("[data-back]")) go(step - 1);
 });
+
+["engL1", "engL2"].forEach(id => $("#" + id).addEventListener("input", e => { const el = e.target, at = el.selectionStart, v = el.value.toUpperCase().replace(/[‘’]/g, "'").replace(P.TOPO_CHARS, "").slice(0, 34);
+  if (v !== el.value) { el.value = v; try { el.setSelectionRange(at, at); } catch {} }
+  X.eng[id === "engL1" ? "l1" : "l2"] = P.cleanTopoText(v); sync(); }));
+$("#engCoords").addEventListener("change", e => { X.eng.coords = e.target.checked; sync(); });
 
 /* ---------- share ---------- */
 function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 2200); }
@@ -333,11 +369,11 @@ function mountCheckout() {
   const box = $("#topoCo"); if (!box || !window.HGCheckout) return;
   HGCheckout.mount(box, { state: CO, total: () => price(), needs21: () => false, purchase: async info => {
     const code = encode(), place = placeLabel();
-    if (C.api) { const r = await fetch(C.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "topo", order: { code, place }, email: info.email, name: info.name, embedded: !!info.embedded }) });
+    if (C.api) { const r = await fetch(C.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "topo", order: { code, place, x: P.cleanTopoX(X, T) }, email: info.email, name: info.name, embedded: !!info.embedded }) });
       const j = await r.json(); if (j.clientSecret || j.url) return j; throw new Error(j.error || "Checkout failed"); }
     const id = "HG-" + Date.now().toString(36).toUpperCase().slice(-6), w = C.woods.find(x => x.id === T.wood), [a, b] = boardIn();
-    const order = { id, kind: "topo", code, name: info.name, email: info.email, address: [info.addr, info.city, info.zip].filter(Boolean).join(", "), date: new Date().toLocaleDateString("en-CA"), status: "new", thick: 19.05, rough: 25.4, total: price(),
-      summary: { place, size: `${a}×${b}"`, wood: w ? w.name : T.wood, style: T.style === "st" ? "Stepped" : "Smooth", edge: T.edge === "f" ? "Framed rim" : "Natural edge", paint: T.paint ? `Hand-painted (${T.paint}, ${T.bands} colors)` : "Natural wood" } };
+    const order = { id, kind: "topo", code, name: info.name, email: info.email, address: [info.addr, info.city, info.zip].filter(Boolean).join(", "), date: new Date().toLocaleDateString("en-CA"), status: "new", thick: thickOf().mm, rough: +(thickOf().mm + 6.35).toFixed(2), total: price(), x: P.cleanTopoX(X, T),
+      summary: { ...P.topoSummary({ ...T, x: X }, place), size: `${a}×${b}"` } };
     const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"); list.unshift(order); localStorage.setItem("hg_orders", JSON.stringify(list.slice(0, 30)));
     return { demo: true, id };
   } });
@@ -345,8 +381,10 @@ function mountCheckout() {
 }
 
 /* ---------- start ---------- */
-const shared = location.hash.startsWith("#t=") ? decodeOrder(location.hash.slice(3)) : null;
-if (shared) Object.assign(T, shared);
+const [hCode, hX] = location.hash.startsWith("#t=") ? location.hash.slice(3).split("&x=") : [];
+const shared = hCode ? decodeOrder(hCode) : null;
+if (shared) { Object.assign(T, shared); const x = P.cleanTopoX(hX ? xDec(hX) : null, shared); Object.assign(X, x); X.eng = { ...x.eng };
+  $("#engL1").value = X.eng.l1; $("#engL2").value = X.eng.l2; $("#engCoords").checked = X.eng.coords; }
 quiet(() => map.invalidateSize({ animate: false }));
 layoutFrame();
 if (T.b) showBounds(T.b); else T.b = frameBounds();
@@ -354,4 +392,4 @@ new ResizeObserver(() => { if (document.body.dataset.step !== "0") return; quiet
 new ResizeObserver(sizeView).observe($(".pv3d"));
 sizeView(); sync(); rebuild();
 if (shared) go(steps.length - 1);
-window.__topo = { T, G, encode, price };
+window.__topo = { T, X, G, encode, price, hashOf };

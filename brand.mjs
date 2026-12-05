@@ -1,6 +1,7 @@
 // Handgrain brand stamp: the thumbprint-rings mark over the "Handgrain" wordmark (Fraunces, same as the logo),
 // V-carved on the back of every board. Pure JS, no DOM. Units: mm. Y up. Origin = center of the stamp.
 import { WORD } from "./brand-text.mjs";
+import { strokeText } from "./gamekit.mjs";
 
 const TAU = Math.PI * 2;
 // one growth ring of the mark, same curve as img/logo-mark.svg (100-unit design space, y down)
@@ -21,7 +22,7 @@ const MAXZ = 0.6;
 
 // The stamp, `width` mm wide (= wordmark width). Mark is 80% of that, centered above.
 // Returns cut lines {pts, depth, closed, kind}, the wordmark outline (for previews), and size.
-export function brandPaths({ width = 22 } = {}) {
+export function brandPaths({ width = 22, text = [] } = {}) {
   const W = width, mw = W * 0.8, sc = mw / (BOX.x1 - BOX.x0), mh = (BOX.y1 - BOX.y0) * sc;
   const th = WORD.h * W, gap = W * 0.13, H = mh + gap + th, top = H / 2;
   const mark = ([x, y]) => [(x - (BOX.x0 + BOX.x1) / 2) * sc, top - (y - BOX.y0) * sc];
@@ -37,7 +38,13 @@ export function brandPaths({ width = 22 } = {}) {
   const tx = ([x, y]) => [(x - 0.5) * W, top - mh - gap - th + y * W];
   for (const [z, loops] of WORD.levels) for (const L of loops) lines.push({ pts: unpack(L).map(tx), depth: Math.min(MAXZ, z / 1e5 * W), closed: true, kind: "text" });
   const outline = WORD.outline.map(L => unpack(L).map(tx));
-  return { lines, outline, markDepth: md, core: { c: cc, rx: crx, ry: cry }, w: W, h: H };
+  // optional customer lines under the stamp (gift notes on the back), single-stroke capitals
+  const tl = (text || []).filter(Boolean); let H2 = H;
+  if (tl.length) { const lh = Math.max(3, Math.min(4.5, W * 0.15)); let y = -H / 2 - lh * 1.2;
+    tl.forEach(t => { strokeText(t, 0, y - lh / 2, lh, 0.5).forEach(l => lines.push({ pts: l.pts, depth: 0.5, closed: false, kind: "note" })); y -= lh * 1.7; });
+    H2 = H + (tl.length * 1.7 + 0.6) * lh;
+    lines.forEach(l => l.pts = l.pts.map(p => [p[0], p[1] + (H2 - H) / 2])); outline.forEach(L => L.forEach(p => p[1] += (H2 - H) / 2)); cc[1] += (H2 - H) / 2; }
+  return { lines, outline, markDepth: md, core: { c: cc, rx: crx, ry: cry }, w: Math.max(W, ...lines.filter(l => l.kind === "note").flatMap(l => l.pts.map(p => Math.abs(p[0]) * 2))), h: H2 };
 }
 
 // sized to the board: ~10% of the short side, 16–25 mm wide (5/8"–1")
@@ -70,8 +77,8 @@ export function brandMinutes(opts = {}) {
   lines.forEach(l => { for (let i = 1; i < l.pts.length; i++) mm += Math.hypot(l.pts[i][0] - l.pts[i - 1][0], l.pts[i][1] - l.pts[i - 1][1]); });
   return Math.max(2, Math.round(mm / BRAND_TOOL.feed + lines.length * 0.03 + 1));
 }
-export function brandFile({ id = "", title = "", width = 22 } = {}) {
-  const p = brandPaths({ width }), tz = Math.max(...p.lines.filter(l => l.kind === "text").map(l => l.depth));
+export function brandFile({ id = "", title = "", width = 22, text = [] } = {}) {
+  const p = brandPaths({ width, text }), tz = Math.max(...p.lines.filter(l => l.kind === "text").map(l => l.depth));
   return [
     `; Handgrain — ${id}${title ? " · " + title : ""} · Brand the back`,
     `; TOOL: ${BRAND_TOOL.name}, sharp tip (DeWalt ${BRAND_TOOL.rpm})`,
@@ -79,16 +86,17 @@ export function brandFile({ id = "", title = "", width = 22 } = {}) {
     "; ZERO: X/Y = CENTER of the board's back. Z = TOP OF THE WOOD (back face), not the spoilboard",
     `; Stamp ${f(p.w)} x ${f(p.h)} mm · mark ${f(p.markDepth)} mm deep · wordmark V-carved (Fraunces), max ${f(tz)} mm`,
     "G21 G90 G17", "M3 S18000 ; router ON (manual on X-Carve)", "G4 P3",
-    ...brandBody({ width }),
+    ...brandBody({ width, text }),
     "G0 Z10", "M5", "G0 X0 Y0", "M30"
   ].join("\n");
 }
 // SVG preview: mark as strokes (V width = 2 × depth), core and wordmark filled
-export function brandSVG({ width = 22, ink = "#2b241d", pad = 1.2 } = {}) {
-  const { lines, outline, markDepth, core, w, h } = brandPaths({ width }), W = w + pad * 2, H = h + pad * 2;
+export function brandSVG({ width = 22, ink = "#2b241d", pad = 1.2, text = [] } = {}) {
+  const { lines, outline, markDepth, core, w, h } = brandPaths({ width, text }), W = w + pad * 2, H = h + pad * 2;
   const P = p => `${f(p[0] + W / 2)} ${f(H / 2 - p[1])}`;
   const rings = lines.filter(l => l.kind === "mark").map(l => "M" + l.pts.map(P).join(" L")).join(" ");
   const txt = outline.map(L => "M" + L.map(P).join(" L") + "Z").join(" ");
+  const notes = lines.filter(l => l.kind === "note").map(l => "M" + l.pts.map(P).join(" L")).join(" ");
   const [cx, cy] = P(core.c).split(" ");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(W)} ${f(H)}"><path d="${rings}" fill="none" stroke="${ink}" stroke-width="${f(markDepth * 2)}" stroke-linecap="round"/><ellipse cx="${cx}" cy="${cy}" rx="${f(core.rx)}" ry="${f(core.ry)}" fill="${ink}"/><path d="${txt}" fill="${ink}" fill-rule="evenodd"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(W)} ${f(H)}"><path d="${rings}" fill="none" stroke="${ink}" stroke-width="${f(markDepth * 2)}" stroke-linecap="round"/><ellipse cx="${cx}" cy="${cy}" rx="${f(core.rx)}" ry="${f(core.ry)}" fill="${ink}"/><path d="${txt}" fill="${ink}" fill-rule="evenodd"/>${notes ? `<path d="${notes}" fill="none" stroke="${ink}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>` : ""}</svg>`;
 }

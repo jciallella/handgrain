@@ -36,8 +36,12 @@ const TOPO_SAMPLES = [
   ["HG-T103", "Grand Canyon · M stepped", "t2_3614414_-11223115_3601581_-11200885_m_l_cherry_st_e"],
   ["HG-T104", "Big Sur · M tall", "t2_3635799_-12188799_3618192_-12173201_m_p_walnut_sm_e"]
 ].map(([id, place, code]) => ({ id, name: "Topo sample", date: "2026-12-05", status: "new", kind: "topo", thick: 19.05, code, summary: { place } }));
+TOPO_SAMPLES.push({ id: "HG-T105", name: "Topo sample", date: "2026-12-05", status: "new", kind: "topo", thick: 25.4, rough: 31.75, code: "t2_4299500_-12219000_4288500_-12201000_m_l_walnut_sm_f",
+  x: { thick: "t25", finish: "shaded", resin: "teal", eng: { where: "rim", l1: "CRATER LAKE", l2: "OREGON", coords: true } },
+  summary: { place: "Crater Lake · 1\" framed, shaded, teal resin, frame words", finish: "Shaded (stained valleys, bright peaks)", lakes: "Lagoon teal resin", engrave: "On the frame: CRATER LAKE / OREGON / + coordinates" } });
 SAMPLE.push(...TOPO_SAMPLES);
 const TOPO_R = {}, TOPO_PENDING = {}; let SPLIT = (() => { try { return JSON.parse(localStorage.getItem("hg_split")) || false; } catch { return false; } })();
+const TOPO_RELIEF = { 19.05: 12.7, 25.4: 19.05, 38.1: 25.4 };   // finished thickness → deepest carve; > 12.7 needs a long-reach ball nose
 const topoKey = o => `${o.id}|${o.thick}|${o.rough}|${SPLIT ? 1 : 0}`;
 const topoRes = o => { const r = TOPO_R[topoKey(o)]; return r && r.ok ? r : null; };
 function topoRun(o) {
@@ -46,7 +50,7 @@ function topoRun(o) {
   const w = new Worker("topo/worker.mjs", { type: "module" }), tools = Object.fromEntries(Object.entries(TOOLS).map(([k, t]) => [k, { ...t }]));
   w.onmessage = e => { TOPO_R[key] = e.data; delete TOPO_PENDING[key]; w.terminate(); render(); };
   w.onerror = e => { TOPO_R[key] = { error: e.message || "Cut job failed" }; delete TOPO_PENDING[key]; w.terminate(); render(); };
-  w.postMessage({ id: o.id, code: o.code, opt: { thickMm: o.thick, roughStockMm: o.rough, tools, maxLines: SPLIT ? 200000 : 0 } });
+  w.postMessage({ id: o.id, code: o.code, opt: { thickMm: o.thick, roughStockMm: o.rough, maxReliefMm: TOPO_RELIEF[o.thick] || Math.min(12.7, o.thick - 6.35), tools, maxLines: SPLIT ? 200000 : 0 } });
 }
 const topoSize = o => { const f = String(o.code || "").split("_"), [a, b] = C.sizeIn[f[5]] || C.sizeIn.m; return f[6] === "p" ? [b, a] : [a, b]; };
 let REMOTE = [], FULL = {}, TOKEN = sessionStorage.getItem("hg_admin") || "";
@@ -251,13 +255,15 @@ function batchFor(orders, k) {
 function estOps(ops) { let t = 0, n = 0; ops.forEach(op => op.passes.forEach(p => (p.segs || [p.pts]).forEach(pts => { n++; for (let i = 1; i < pts.length; i++) t += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) / op.tool.feed; }))); return Math.max(1, Math.round(t + n * 0.05)); }
 // back brand: the Handgrain mark V-carved on the back of each board (flip setup, own zero)
 let BR = null; const brandMod = () => BR ? Promise.resolve(BR) : import("./brand.mjs").then(m => (BR = m));
+const coordsOf = code => { const f = String(code).split("_"), n = +f[1] / 1e5, w = +f[2] / 1e5, s2 = +f[3] / 1e5, e = +f[4] / 1e5, la = (n + s2) / 2, lo = (w + e) / 2; return `${Math.abs(la).toFixed(3)}°${la >= 0 ? "N" : "S"} ${Math.abs(lo).toFixed(3)}°${lo >= 0 ? "E" : "W"}`; };
 function brandInfo(o, g) {
   if (!BR) return null;
   if (o.kind === "part" && !(o.thick >= 12)) return null;        // 3/8" piece stock: meeples, tiles, tokens
   const w = (g.bw || 0) - 2 * MARGIN, h = (g.bh || 0) - 2 * MARGIN;
   if (!BR.brandable(w, h)) return null;
   const width = Math.round(BR.brandWidth(w, h));
-  return { width, min: BR.brandMinutes({ width }), svg: BR.brandSVG({ width, sw: 1.1 }) };
+  const e = o.x?.eng, text = e?.where === "back" ? [e.l1, e.l2, e.coords && o.code ? coordsOf(o.code) : ""].filter(Boolean) : [];
+  return { width, text, min: BR.brandMinutes({ width, text }), svg: BR.brandSVG({ width, text }) };
 }
 function cardData(o) {
   const s = o.summary || {}, wid = o.d?.wood || o.wood || s.wood, w = (C.woods || []).find(x => x.id === wid);
@@ -289,7 +295,7 @@ function drawPreview(cv, o) {
 const svgSrc = svg => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(String(svg || "").replace(/^<svg(?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg"'));
 const TYPE = { tray: "Rolling Tray", charcuterie: "Charcuterie", game: "Game Board" };
 const isGame = o => o.kind === "game" || o.parentKind === "game";
-const thickName = mm => ({ 9.525: '3/8"', 12.7: '1/2"', 19.05: '3/4"', 22.225: '7/8"' }[+mm] || f(mm) + " mm");
+const thickName = mm => ({ 9.525: '3/8"', 12.7: '1/2"', 19.05: '3/4"', 22.225: '7/8"', 25.4: '1"', 38.1: '1-1/2"' }[+mm] || f(mm) + " mm");
 function line(o) {
   if (o.kind === "tray") return `Custom tray · ${esc(o.summary.size)} · ${esc(o.summary.wood)}`;
   if (o.kind === "topo") { const [a, b] = topoSize(o); return `Topo map · ${esc(o.summary?.place || "")} · ${a}×${b}"`; }
@@ -307,7 +313,7 @@ function renderList() {
 function specRows(o, g) {
   if (o.kind === "topo") { const s = o.summary || {}, f = String(o.code).split("_"), r = topoRes(o);
     return [["Board", "Topo map"], ["Place", s.place || "—"], ["Size", `${topoSize(o).join("×")}" (${Math.round(g.w)}×${Math.round(g.h)} mm)`], ["Wood", s.wood || f[7]], ["Carve", f[8] === "st" ? "Stepped" : "Smooth"],
-      ["Edge", f[9] === "f" ? "Framed rim" : "Natural edge"], ["Color", f[10] ? `Hand-painted (${f[10]}, ${f[11]} colors)` : "Natural wood"], ["Relief", r ? `${r.relief.depthMm.toFixed(1)} mm deep` : "…"]]; }
+      ["Edge", f[9] === "f" ? "Framed rim" : "Natural edge"], ["Color", f[10] ? `Hand-painted (${f[10]}, ${f[11]} colors)` : (s.finish || "Natural wood")], ...(s.lakes && s.lakes !== "No lakes" ? [["Water", s.lakes]] : []), ...(s.engrave && s.engrave !== "None" ? [["Words", s.engrave]] : []), ["Relief", r ? `${r.relief.depthMm.toFixed(1)} mm deep` : "…"]]; }
   if (isGame(o)) { const s = o.summary;
     return [["Game", s.game], ["Size", s.size], ["Wood", s.wood + " · " + (s.thick || "")], ["Finish", s.fill || "Natural"], ["Engraving", s.engrave || "—"], ["This blank", `${o.partLabel} (${Math.round(g.w)}×${Math.round(g.h)} mm)`]]; }
   if (o.kind === "tray") { const s = o.summary;
@@ -318,6 +324,7 @@ function specRows(o, g) {
 }
 async function renderDetail() {
   await brandMod().catch(() => {});
+  const TX = cur()?.kind === "topo" ? await import("./topoextras.mjs").catch(() => null) : null;
   let o = cur(); if (!o) { $("#detail").innerHTML = ""; return; }
   try { o = await full(o); if (o.kind === "topo") { topoRun(o); } if (o.kind === "game") { PART = Math.min(PART, o.parts.length - 1); o = view(o, PART); } } catch (e) { $("#detail").innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
   const g = geom(o), ps = passesOf(o), keys = PASS_ORDER.filter(k => ps[k]), total = keys.reduce((a, k) => a + ps[k].min, 0);
@@ -337,6 +344,7 @@ async function renderDetail() {
         <label class="rough">Rough stock (measure it) <span><input type="number" step="0.1" min="${f(g.T)}" value="${g.rough}" data-rough> mm</span></label>
       </div>
     </div>
+    ${o.kind === "topo" && (TOPO_RELIEF[o.thick] || 0) > 12.7 ? `<p class="warn">⚠ ${thickName(o.thick)} board: relief up to ${(TOPO_RELIEF[o.thick] / 25.4).toFixed(2).replace(/0$/, "")}″ deep. Needs a 1/8″ ball nose and 1/4″ end mill with at least ${Math.ceil(TOPO_RELIEF[o.thick] + 3)} mm of cutting length.</p>` : ""}
     ${big ? `<p class="warn">⚠ Blank is ${Math.ceil(g.bw)}×${Math.ceil(g.bh)} mm — bigger than your ${WORK} mm work area. Cut it in a tiling setup or downsize.</p>` : ""}
     ${thin ? `<p class="warn">⚠ Rough stock is thinner than the finished thickness.</p>` : ""}
     ${o.kind === "topo" ? `<div class="row" style="gap:10px;margin:10px 0"><label class="splitTog" style="display:inline-flex;gap:6px;align-items:center;font-size:.9rem"><input type="checkbox" id="splitBig" ${SPLIT ? "checked" : ""}> Split big files (200k lines)</label>${String(o.code).split("_")[10] ? '<button class="btn ghost" id="paintGuide">Paint guide</button>' : ""}${topoRes(o) ? '<button class="btn ghost" id="setupSheet">Setup sheet</button>' : ""}</div>${(topoRes(o)?.warnings || []).map(w => `<p class="warn">⚠ ${esc(w)}</p>`).join("")}` : ""}
@@ -345,10 +353,15 @@ async function renderDetail() {
       <div class="pass" style="--c:${TOOLS[k].color}">
         <span class="n">${i + 1}</span><div class="pbody"><b>${PASS_NAME[k]}</b><small>${TOOLS[k].name} · DeWalt ${TOOLS[k].rpm}</small>
         <ul>${ps[k].labels.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>
-        <div class="pend"><span>~${ps[k].min} min</span><button class="btn" data-dl="${k}">⬇ .nc</button></div></div>`).join("")}${bi ? `
+        <div class="pend"><span>~${ps[k].min} min</span><button class="btn" data-dl="${k}">⬇ .nc</button></div></div>`).join("")}${TX && o.x?.eng?.where === "rim" && o.code ? `
+      <div class="pass" style="--c:${TOOLS.v90.color}">
+        <span class="n">★</span><div class="pbody"><b>Engrave the frame</b><small>${TOOLS.v90.name} · DeWalt ${TOOLS.v90.rpm} · same zero · run before the cut out</small>
+        <ul>${[o.x.eng.l1 && "Bottom: " + o.x.eng.l1, (o.x.eng.l2 || o.x.eng.coords) && "Top: " + [o.x.eng.l2, o.x.eng.coords ? TX.coordsText(o.code) : ""].filter(Boolean).join(" · ")].filter(Boolean).map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
+        <div class="brandPv" style="width:110px">${TX.rimSVG({ code: o.code, eng: o.x.eng, thick: o.thick })}</div>
+        <div class="pend"><span>~4 min</span><button class="btn" data-rim>⬇ .nc</button></div></div>` : ""}${bi ? `
       <div class="pass brandp" style="--c:#2b241d">
         <span class="n">${keys.length + 1}</span><div class="pbody"><b>Brand the back <em class="flipTag">flip</em></b><small>90° V-bit · DeWalt dial 4–5 · after sanding</small>
-        <ul><li>Board face down. Zero X/Y at the <b>center of the back</b>, Z on the <b>wood</b></li><li>Handgrain mark, ${bi.width} mm wide, 0.6 mm deep</li></ul></div>
+        <ul><li>Board face down. Zero X/Y at the <b>center of the back</b>, Z on the <b>wood</b></li><li>Handgrain mark, ${bi.width} mm wide${bi.text.length ? ` + note: ${esc(bi.text.join(" / "))}` : ""}</li></ul></div>
         <div class="brandPv">${bi.svg}</div>
         <div class="pend"><span>~${bi.min} min</span><button class="btn" data-brand="${bi.width}">⬇ .nc</button></div></div>` : ""}</div>
     ${o.kind === "tray" && o.pockets ? `<h3>Pocket depths</h3><div class="depths">${o.pockets.map(p => `<span>${esc(p.n)} <b>${esc(p.d)} mm</b> <em>${esc(p.bit)}</em></span>`).join("")}</div>` : ""}
@@ -361,7 +374,7 @@ async function renderDetail() {
         <li>New file? Air-cut it first.</li></ol></details>
       <details class="setup" open><summary>Finish &amp; pack</summary><ol class="checks">
         <li>Break tabs, sand flush</li><li>Sand 120 → 180 → 220, ease edges</li><li>${o.kind === "board" && o.d.type === "game" ? "Fill dark squares (stain/epoxy), level" : isGame(o) && o.summary?.fill && o.summary.fill !== "Natural" ? esc(o.summary.fill) + ": fill pockets, cure, sand flush" : o.kind === "topo" ? (String(o.code).split("_")[10] ? "Paint by the paint guide (colors by elevation)" : "Soft-pad sand the relief, 220 only") : "Blow out pockets"}</li>
-        ${bi ? `<li>Brand the back (step ${keys.length + 1}) before oiling</li>` : ""}<li>Food-safe oil, wipe off, 2 coats</li><li>Photo for the customer</li>
+        ${TX ? TX.finishSteps(o.x, { paint: String(o.code).split("_")[10] }, o.summary?.lakes).map(t => `<li>${esc(t)}</li>`).join("") : ""}${bi ? `<li>Brand the back (step ${keys.length + 1}) before oiling</li>` : ""}<li>Food-safe oil, wipe off, 2 coats</li><li>Photo for the customer</li>
         ${pack.map(p => `<li>Pack: ${esc(p)}</li>`).join("")}${o.kind === "board" && (o.d.extra || []).some(e => e === "knife" || e === "knives") ? `<li>Pack: ${o.d.extra.includes("knives") ? "cheese knife set of 3" : "cheese knife"}, handles in ${esc((C.woods.find(w => w.id === o.d.wood) || {}).name || o.d.wood)}</li>` : ""}<li>Care card + thank-you note <button class="btn ghost sm" data-card>Print card</button></li></ol></details>
     </div>`;
   requestAnimationFrame(() => !isJobs(o) && o.kind !== "topo" && drawPreview($("#pv"), o));
@@ -384,8 +397,9 @@ document.addEventListener("click", e => {
   if (e.target.id === "setupSheet") { const r = topoRes(cur()); if (r) download(cur().id + "_setup.txt", r.setup); }
   if (e.target.id === "paintGuide") { const o = cur(); import("./topo/core.mjs").then(async Cm => { const B = await import("./topo/browser.mjs"), ord = Cm.decodeOrder(o.code), prep = await Cm.previewHeights(ord, B.getTile, { cells: 400 });
     B.paintGuideCanvas(prep, ord, `${o.id} · ${o.summary?.place || "Topo"} · paint guide`).toBlob(b => download(o.id + "_paint-guide.png", b)); }); }
+  if (e.target.closest("[data-rim]")) { const o = normalize({ ...cur(), ...(FULL[CUR] || {}) }); import("./topoextras.mjs").then(T2 => download(`${o.id}_frame-text.nc`, T2.rimFile({ id: o.id, code: o.code, eng: o.x.eng, thick: o.thick, tool: TOOLS.v90 }))); return; }
   if (e.target.closest("[data-card]")) { window.open("card.html#" + encodeURIComponent(JSON.stringify(cardData(cur()))), "_blank"); return; }
-  const bdg = e.target.closest("[data-brand]"); if (bdg) { const o = cur(); brandMod().then(B => download(`${o.id}${PART && o.kind === "game" ? "_p" + (PART + 1) : ""}_brand.nc`, B.brandFile({ id: o.id, title: o.name, width: +bdg.dataset.brand }))); return; }
+  const bdg = e.target.closest("[data-brand]"); if (bdg) { const o = cur(); brandMod().then(B => download(`${o.id}${PART && o.kind === "game" ? "_p" + (PART + 1) : ""}_brand.nc`, B.brandFile({ id: o.id, title: o.name, width: +bdg.dataset.brand, text: brandInfo(normalize(o), geom(normalize(o)))?.text || [] }))); return; }
   const dl = e.target.closest("[data-dl]"); if (dl) { const o = view(normalize({ ...cur(), ...(FULL[CUR] || {}) }), PART), k = dl.dataset.dl; download(`${o.id}${o.partKey ? "_" + o.partKey : ""}_${PASS_ORDER.indexOf(k) + 1}_${k}.nc`, fileFor(o, k)); }
   const bd = e.target.closest("[data-bdl]"); if (bd) { const sel = ORDERS.filter(x => SEL.has(x.id)).flatMap(o => viewsOf(normalize({ ...o, ...(FULL[o.id] || {}) }))); download(`batch_${PASS_ORDER.indexOf(bd.dataset.bdl) + 1}_${bd.dataset.bdl}.nc`, batchFor(sel, bd.dataset.bdl)); }
 });

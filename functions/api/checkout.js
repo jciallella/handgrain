@@ -1,6 +1,6 @@
 // POST /api/checkout  → { url } of a Stripe Checkout page.
 // The price is ALWAYS recomputed here from pricing.mjs; whatever price the page shows is ignored.
-import { priceBoard, quoteTray, quoteGame, priceTopo, TOPO, BOARD, TRAY, GAME, ship } from "../../pricing.mjs";
+import { priceBoard, quoteTray, quoteGame, priceTopo, TOPO, BOARD, TRAY, GAME, ship, cleanTopoX, topoSummary } from "../../pricing.mjs";
 import { decodeOrder } from "../../topo/core.mjs";
 import { json, newId, stripe, saveOrder, checkGcode } from "./_lib.js";
 
@@ -90,12 +90,12 @@ export async function onRequestPost({ request, env }) {
     // Only the order code travels. The shop rebuilds the cut files from it, so no G-code is uploaded here.
     const code = String(body.order?.code || "").trim().slice(0, 160), ord = decodeOrder(code);
     if (!ord || !/^[A-Za-z0-9_-]+$/.test(code)) return json({ error: "That topo design didn't come through. Please go back and try again." }, 400);
-    const price = priceTopo(ord); if (!price) return json({ error: "Unknown topo option" }, 400);
+    const x = cleanTopoX(body.order?.x, ord), price = priceTopo({ ...ord, x }); if (!price) return json({ error: "Unknown topo option" }, 400);
     const place = String(body.order?.place || "").replace(/[<>]/g, "").slice(0, 80), woodName = TRAY.woods[ord.wood][0];
-    const summary = { place, size: TOPO.sizes[ord.size], wood: woodName, style: ord.style === "st" ? "Stepped" : "Smooth", edge: ord.edge === "f" ? "Framed rim" : "Natural edge", paint: ord.paint ? `Hand-painted (${ord.paint}, ${ord.bands} colors)` : "Natural wood" };
-    lines = [{ name: `Topo map · ${place || "custom area"} · ${summary.size} · ${woodName}`.slice(0, 120), amount: price, qty: 1 }];
+    const summary = topoSummary({ ...ord, x }, place), th = TOPO.thick[x.thick];
+    lines = [{ name: `Topo map · ${place || "custom area"} · ${summary.size} · ${th.n} ${woodName}`.slice(0, 120), amount: price, qty: 1 }];
     shipping = 0;
-    order = { id, kind: "topo", status: "pending", date, code, thick: 19.05, rough: 25.4, total: price, summary };
+    order = { id, kind: "topo", status: "pending", date, code, x, thick: th.mm, rough: +(th.mm + 6.35).toFixed(2), total: price, summary };
   } else return json({ error: "Unknown order type" }, 400);
 
   const email = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,24}$/i.test(String(body.email || "")) ? String(body.email) : undefined;
@@ -104,7 +104,7 @@ export async function onRequestPost({ request, env }) {
   const params = {
     mode: "checkout",
     ...(embedded ? { ui_mode: "embedded", return_url: `${origin}/thanks.html?o=${id}&session_id={CHECKOUT_SESSION_ID}` }
-      : { success_url: `${origin}/thanks.html?o=${id}`, cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : body.kind === "game" ? "games.html" : body.kind === "topo" ? "topo.html#t=" + order.code : ""}` }),
+      : { success_url: `${origin}/thanks.html?o=${id}`, cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : body.kind === "game" ? "games.html" : body.kind === "topo" ? "topo.html#t=" + order.code + "&x=" + btoa(unescape(encodeURIComponent(JSON.stringify(order.x)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_") : ""}` }),
     customer_email: email,
     client_reference_id: id,
     metadata: { order_id: id },

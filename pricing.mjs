@@ -124,13 +124,49 @@ export function quoteGame(d) {
 /* ---------- topo maps (topo.html) ---------- */
 // Machine time (Topo lane): S ~2 h, M ~5.4 h, L framed + painted ~8 h. Prices: Jack's call (these are a starting point).
 export const TOPO = {
-  base: { s: 149, m: 249, l: 349 },            // hard maple, smooth carve, natural edge, unpainted
+  base: { s: 149, m: 249, l: 349 },            // hard maple, smooth carve, natural edge, 3/4", unpainted
   sizes: { s: 'Small 10×7"', m: 'Medium 14×10"', l: 'Large 18×12"' },
   woodShare: 0.35,                              // wood upcharge applies to this share of the price
-  framed: 25, painted: 69, stepped: 0
+  framed: 25, stepped: 0,
+  // thickness: finished mm, deepest carve mm, price add by size
+  thick: { t19: { n: '3/4"', mm: 19.05, relief: 12.7, add: { s: 0, m: 0, l: 0 } },
+           t25: { n: '1"', mm: 25.4, relief: 19.05, add: { s: 25, m: 40, l: 55 } },
+           t38: { n: '1-1/2"', mm: 38.1, relief: 25.4, add: { s: 65, m: 95, l: 125 } } },
+  finish: { natural: { n: "Natural wood", add: { s: 0, m: 0, l: 0 } },
+            shaded: { n: "Shaded (stained valleys, bright peaks)", add: { s: 35, m: 45, l: 55 } },
+            painted: { n: "Hand-painted by elevation", add: { s: 149, m: 199, l: 249 } } },
+  resin: { "": "No lakes", blue: "Deep blue resin", green: "Glacier green resin", teal: "Lagoon teal resin", smoke: "Smoked clear resin" },
+  resinAdd: { s: 59, m: 79, l: 99 },
+  engrave: { "": 0, rim: 29, back: 19 },
+  painted: 199                                  // legacy (older codes with a palette and no extras): medium hand-paint
 };
+// engraving text: the single-stroke V-carve font has capitals, digits and a few marks
+export const TOPO_CHARS = /[^A-Z0-9 .,'&\/:#!°·-]/g;
+export const cleanTopoText = t => String(t || "").toUpperCase().replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(TOPO_CHARS, "").replace(/\s+/g, " ").trim().slice(0, 34);
+// site-side extras that ride next to the engine's order code: thickness, finish, lakes, engraving
+export function cleanTopoX(x, ord) {
+  x = x && typeof x === "object" ? x : {};
+  const out = { thick: TOPO.thick[x.thick] ? x.thick : "t19", finish: TOPO.finish[x.finish] ? x.finish : (ord?.paint ? "painted" : "natural"),
+    resin: TOPO.resin[x.resin] !== undefined ? x.resin : "", eng: { where: "", l1: "", l2: "", coords: false } };
+  if (out.finish === "painted" && ord && !ord.paint) out.finish = "natural";   // painting needs a palette in the code
+  if (out.finish !== "painted" && ord?.paint) out.finish = "painted";
+  const e = x.eng || {}, where = e.where === "rim" || e.where === "back" ? e.where : "";
+  if (where === "rim" && ord && ord.edge !== "f") out.eng.where = "back"; else out.eng.where = where;
+  if (out.eng.where) { out.eng.l1 = cleanTopoText(e.l1); out.eng.l2 = cleanTopoText(e.l2); out.eng.coords = !!e.coords; }
+  if (out.eng.where && !out.eng.l1 && !out.eng.l2 && !out.eng.coords) out.eng.where = "";
+  return out;
+}
 export function priceTopo(o) {
   const b = TOPO.base[o?.size], w = TRAY.woods[o?.wood];
   if (!b || !w) return null;
-  return Math.round(b + b * TOPO.woodShare * (w[1] - 1) + (o.edge === "f" ? TOPO.framed : 0) + (o.paint ? TOPO.painted : 0) + (o.style === "st" ? TOPO.stepped : 0));
+  const x = cleanTopoX(o.x, o), sz = o.size;
+  return Math.round(b + b * TOPO.woodShare * (w[1] - 1) + (o.edge === "f" ? TOPO.framed : 0) + (o.style === "st" ? TOPO.stepped : 0)
+    + TOPO.thick[x.thick].add[sz] + TOPO.finish[x.finish].add[sz] + (x.resin ? TOPO.resinAdd[sz] : 0) + TOPO.engrave[x.eng.where]);
+}
+export function topoSummary(o, place = "") {
+  const x = cleanTopoX(o.x, o), w = TRAY.woods[o.wood];
+  const eng = x.eng.where ? `${x.eng.where === "rim" ? "On the frame" : "On the back"}: ${[x.eng.l1, x.eng.l2, x.eng.coords ? "+ coordinates" : ""].filter(Boolean).join(" / ")}` : "None";
+  return { place, size: TOPO.sizes[o.size], thick: TOPO.thick[x.thick].n, wood: w ? w[0] : o.wood, style: o.style === "st" ? "Stepped" : "Smooth", edge: o.edge === "f" ? "Framed rim" : "Natural edge",
+    finish: TOPO.finish[x.finish].n + (x.finish === "painted" ? ` (${o.paint}, ${o.bands} colors)` : ""), paint: x.finish === "painted" ? `Hand-painted (${o.paint}, ${o.bands} colors)` : TOPO.finish[x.finish].n,
+    lakes: TOPO.resin[x.resin], engrave: eng };
 }
