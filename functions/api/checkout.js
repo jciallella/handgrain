@@ -2,6 +2,7 @@
 // The price is ALWAYS recomputed here from pricing.mjs; whatever price the page shows is ignored.
 import { priceBoard, quoteTray, quoteGame, priceTopo, TOPO, BOARD, TRAY, GAME, ship, cleanTopoX, topoSummary } from "../../pricing.mjs";
 import { decodeOrder } from "../../topo/core.mjs";
+import { quoteStore } from "../../store-items.mjs";
 import { json, newId, stripe, saveOrder, checkGcode } from "./_lib.js";
 
 const THICK_MM = { "0.5": 12.7, "0.75": 19.05, "0.875": 22.225 };
@@ -96,6 +97,12 @@ export async function onRequestPost({ request, env }) {
     lines = [{ name: `Topo map · ${place || "custom area"} · ${summary.size} · ${th.n} ${woodName}`.slice(0, 120), amount: price, qty: 1 }];
     shipping = 0;
     order = { id, kind: "topo", status: "pending", date, code, x, thick: th.mm, rough: +(th.mm + 6.35).toFixed(2), total: price, summary };
+  } else if (body.kind === "store") {
+    // ready-to-ship pieces: priced from the shared catalog, never from the client
+    const q = quoteStore(body.items); if (q.error) return json({ error: q.error }, 400);
+    lines = q.lines.map(l => ({ name: `${l.name} · ${l.wood}`.slice(0, 120), amount: l.price, qty: l.qty }));
+    shipping = 0;
+    order = { id, kind: "store", status: "pending", date, total: q.total, items: q.lines, summary: { items: q.lines.map(l => `${l.qty} × ${l.name}`).join(", ") } };
   } else return json({ error: "Unknown order type" }, 400);
 
   const email = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,24}$/i.test(String(body.email || "")) ? String(body.email) : undefined;
@@ -104,7 +111,7 @@ export async function onRequestPost({ request, env }) {
   const params = {
     mode: "checkout",
     ...(embedded ? { ui_mode: "embedded", return_url: `${origin}/thanks.html?o=${id}&session_id={CHECKOUT_SESSION_ID}` }
-      : { success_url: `${origin}/thanks.html?o=${id}`, cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : body.kind === "game" ? "games.html" : body.kind === "topo" ? "topo.html#t=" + order.code + "&x=" + btoa(unescape(encodeURIComponent(JSON.stringify(order.x)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_") : ""}` }),
+      : { success_url: `${origin}/thanks.html?o=${id}`, cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : body.kind === "game" ? "games.html" : body.kind === "store" ? "store.html" : body.kind === "topo" ? "topo.html#t=" + order.code + "&x=" + btoa(unescape(encodeURIComponent(JSON.stringify(order.x)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_") : ""}` }),
     customer_email: email,
     client_reference_id: id,
     metadata: { order_id: id },

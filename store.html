@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ready to Ship · Handgrain Store</title>
+<meta name="description" content="Handmade hardwood boards, rolling trays, game pieces and hand-turned pens, already finished and ready to ship. Free shipping, lifetime guarantee.">
+<link rel="canonical" href="https://handgrain.com/store.html">
+<meta property="og:title" content="Ready to Ship · Handgrain Store">
+<meta property="og:description" content="Finished pieces from the bench, one of a kind and ready to ship.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Handgrain"><meta property="og:url" content="https://handgrain.com/store.html">
+<meta property="og:image" content="https://handgrain.com/img/og/store.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://handgrain.com/img/og/store.jpg"><meta name="theme-color" content="#2b241d">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.nav .bagbtn{display:inline-flex;align-items:center;gap:.45rem;background:transparent;border:1.5px solid var(--ink);color:var(--ink);border-radius:999px;padding:.5rem 1rem;font-size:.9rem;font-weight:500}
+.nav .bagbtn b{background:var(--ink);color:var(--paper);border-radius:999px;min-width:1.4rem;height:1.4rem;display:inline-grid;place-items:center;font-size:.75rem;padding:0 .35rem}
+.nav a.on{font-weight:600;border-bottom:1.5px solid var(--ink);padding-bottom:2px}
+.st-hero{max-width:1240px;margin:0 auto;padding:7vh 5vw 3vh;display:grid;grid-template-columns:1.2fr 1fr;gap:3rem;align-items:end}
+.st-hero h1{font-size:clamp(2.4rem,5vw,4rem)}
+.st-hero .lede{margin-top:1rem}
+.st-trust{display:flex;flex-direction:column;gap:.55rem;font-size:.92rem;color:var(--muted);justify-self:end;padding-bottom:.4rem}
+.st-trust span::before{content:"✓";color:var(--accent);font-weight:700;margin-right:.55rem}
+.st-cats{max-width:1240px;margin:0 auto;padding:1rem 5vw 0;display:flex;gap:.5rem;flex-wrap:wrap;position:sticky;top:64px;z-index:3;background:linear-gradient(var(--paper) 75%,rgba(246,241,233,0))}
+.st-cats button{background:transparent;border:1.5px solid var(--line);border-radius:999px;padding:.55rem 1.1rem;font-size:.9rem;color:var(--ink);transition:.2s}
+.st-cats button:hover{border-color:var(--ink)}
+.st-cats button.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.st-grid{max-width:1240px;margin:0 auto;padding:2rem 5vw 10vh;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3.2rem 2rem}
+.pc{display:block;color:inherit;cursor:pointer}
+.pc .ph{position:relative;aspect-ratio:4/5;border-radius:16px;overflow:hidden;background:var(--paper2)}
+.pc .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .5s}
+.pc .ph img.alt{opacity:0}
+.pc:hover .ph img{transform:scale(1.035)}.pc:hover .ph img.alt{opacity:1}
+.pc .tag{position:absolute;left:14px;top:14px;background:rgba(246,241,233,.92);backdrop-filter:blur(6px);border-radius:999px;padding:.3rem .75rem;font-size:.75rem;font-weight:600;letter-spacing:.04em}
+.pc .tag.sold{background:var(--ink);color:var(--paper)}
+.pc .meta{display:flex;justify-content:space-between;gap:1rem;align-items:baseline;margin-top:1rem}
+.pc h3{font-size:1.2rem;line-height:1.2}
+.pc .price{font-family:var(--serif);font-size:1.15rem;font-weight:600;white-space:nowrap}
+.pc .sub{color:var(--muted);font-size:.9rem;margin-top:.2rem}
+.pc.soldout .ph img{filter:grayscale(.5) brightness(.95)}
+.st-item{max-width:1240px;margin:0 auto;padding:3vh 5vw 10vh}
+.st-back{display:inline-flex;gap:.4rem;color:var(--muted);font-size:.95rem;margin-bottom:1.6rem}
+.st-back:hover{color:var(--ink)}
+.pv{display:grid;grid-template-columns:1.15fr 1fr;gap:4rem;align-items:start}
+.pv .main{aspect-ratio:4/5;border-radius:18px;overflow:hidden;background:var(--paper2)}
+.pv .main img{width:100%;height:100%;object-fit:cover;display:block}
+.pv .thumbs{display:flex;gap:.7rem;margin-top:.8rem}
+.pv .thumbs button{width:84px;aspect-ratio:4/5;border-radius:10px;overflow:hidden;border:2px solid transparent;padding:0;background:none}
+.pv .thumbs button.on{border-color:var(--ink)}
+.pv .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.pv .info{position:sticky;top:96px}
+.pv .info h1{font-size:clamp(2rem,3.6vw,3rem);line-height:1.05}
+.pv .pp{font-family:var(--serif);font-size:1.7rem;font-weight:600;margin:1rem 0 .3rem}
+.pv .stock{color:var(--accent);font-weight:600;font-size:.92rem}
+.pv .stock.low{color:#9a5a1e}
+.pv .blurb{font-size:1.1rem;color:#4a4036;margin:1.4rem 0}
+.pv dl{display:grid;grid-template-columns:auto 1fr;gap:.55rem 1.4rem;border-top:1px solid var(--line);padding-top:1.2rem;margin:0 0 1.6rem;font-size:.95rem}
+.pv dt{color:var(--muted)}
+.qty{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;margin-right:.6rem}
+.qty button{background:none;border:0;width:2.6rem;height:2.9rem;font-size:1.1rem}
+.qty span{min-width:1.6rem;text-align:center;font-weight:600}
+.pv .acts{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+.pv .acts .btn{padding:1rem 1.8rem}
+.st-more{margin-top:8vh}
+.st-more .st-grid{padding:1.2rem 0 0}
+.st-custom{background:var(--paper2);padding:10vh 5vw;text-align:center}
+.st-custom p{color:var(--muted);max-width:34rem;margin:0 auto 1.6rem}
+.st-custom .row{justify-content:center}
+.scrim{position:fixed;inset:0;background:rgba(30,22,15,.35);opacity:0;pointer-events:none;transition:.3s;z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+.bag{position:fixed;right:0;top:0;bottom:0;width:min(440px,100%);background:var(--paper);z-index:21;transform:translateX(102%);transition:transform .45s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+.bag.on{transform:none;box-shadow:-30px 0 60px -30px rgba(40,25,10,.4)}
+.bag header{display:flex;justify-content:space-between;align-items:center;padding:1.3rem 1.5rem;border-bottom:1px solid var(--line)}
+.bag header h2{margin:0;font-size:1.5rem}
+.bag header button{background:none;border:0;font-size:1.5rem;line-height:1;width:2.6rem;height:2.6rem;border-radius:50%}
+.bag header button:hover{background:var(--paper2)}
+.bag .items{flex:1;overflow:auto;padding:1rem 1.5rem}
+.bag .it{display:grid;grid-template-columns:72px 1fr auto;gap:1rem;align-items:center;padding:.9rem 0;border-bottom:1px solid var(--line)}
+.bag .it img{width:72px;aspect-ratio:4/5;object-fit:cover;border-radius:8px}
+.bag .it b{font-family:var(--serif);font-weight:600;display:block;line-height:1.2}
+.bag .it small{color:var(--muted)}
+.bag .it .r{text-align:right;font-weight:600}
+.bag .it .r button{display:block;margin-top:.3rem;background:none;border:0;color:var(--muted);font-size:.8rem;text-decoration:underline;padding:0;margin-left:auto}
+.bag .empty{color:var(--muted);text-align:center;padding:3rem 1rem}
+.bag footer{padding:1.2rem 1.5rem 1.5rem;border-top:1px solid var(--line);background:#fff}
+.bag .tot{display:flex;justify-content:space-between;font-size:1.05rem;margin-bottom:.2rem}
+.bag .tot b{font-family:var(--serif);font-size:1.35rem}
+.bag .shipnote{color:var(--accent);font-size:.85rem;margin-bottom:.4rem}
+.toast2{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);border-radius:999px;padding:.8rem 1.3rem;font-size:.92rem;opacity:0;transition:.3s;z-index:30;pointer-events:none}
+.toast2.on{opacity:1;transform:translateX(-50%)}
+@media(max-width:980px){.st-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:2.4rem 1.2rem}.pv{grid-template-columns:1fr;gap:2rem}.pv .info{position:static}.st-hero{grid-template-columns:1fr;gap:1.2rem}.st-trust{justify-self:start;flex-direction:row;flex-wrap:wrap;gap:.4rem 1.2rem}}
+@media(max-width:700px){.nav nav a.keep{display:inline}.st-cats{top:58px;overflow-x:auto;flex-wrap:nowrap}.st-cats button{flex:none}.pc h3{font-size:1.02rem}.pc .meta{flex-direction:column;gap:.15rem}}
+</style>
+</head>
+<body>
+<header class="nav">
+  <a class="logo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a>
+  <nav>
+    <a href="index.html#boards">Design yours</a>
+    <a href="games.html">Games</a>
+    <a href="topo.html">Topo maps</a>
+    <a href="store.html" class="on keep">Store</a>
+    <button class="bagbtn" id="bagBtn" aria-controls="bag">Bag <b id="bagN">0</b></button>
+  </nav>
+</header>
+
+<div id="list">
+  <section class="st-hero">
+    <div>
+      <p class="eyebrow">Ready to ship</p>
+      <h1>Made, finished,<br>and waiting for you.</h1>
+      <p class="lede">Pieces straight from the bench: sanded, oiled and signed on the back. Most are one of a kind. When they're gone, they're gone.</p>
+    </div>
+    <div class="st-trust"><span>Ships in 1–2 days, free</span><span><a href="guarantee.html">Lifetime guarantee</a></span><span>30-day returns</span></div>
+  </section>
+  <nav class="st-cats" id="cats" aria-label="Categories"></nav>
+  <section class="st-grid" id="grid" aria-live="polite"></section>
+  <section class="st-custom">
+    <p class="eyebrow">Don't see the one?</p>
+    <h2>Design your own.</h2>
+    <p>Pick the wood, the size and every pocket. We cut it to order and ship it free.</p>
+    <div class="row"><a class="btn" href="tray.html">Rolling tray</a><a class="btn ghost" href="games.html">Game board</a><a class="btn ghost" href="topo.html">Topo map</a><a class="btn ghost" href="index.html#boards">Charcuterie</a></div>
+  </section>
+</div>
+
+<main class="st-item" id="item" hidden></main>
+
+<footer class="foot">
+  <div><b><img class="hgmark" src="img/logo-mark.svg" alt="" width="22" height="23">Handgrain</b><br><span>Handmade in the USA, one board at a time.</span></div>
+  <div class="foot-links"><a href="store.html">Store</a><a href="tray.html">Rolling trays</a><a href="games.html">Games</a><a href="topo.html">Topo maps</a><a href="guarantee.html">Lifetime guarantee</a><a href="index.html#faq">FAQ</a><a href="index.html#care">Care</a></div>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="bag" id="bag" aria-label="Your bag">
+  <header><h2>Your bag</h2><button id="bagX" aria-label="Close bag">×</button></header>
+  <div class="items" id="bagItems"></div>
+  <footer id="bagFoot">
+    <div class="tot"><span>Total</span><b id="bagTot">$0</b></div>
+    <p class="shipnote">Free shipping, always.</p>
+    <div id="bagCo"></div>
+  </footer>
+</aside>
+<div class="toast2" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="hgcheckout.js"></script>
+<script type="module" src="store.js"></script>
+</body>
+</html>

@@ -256,6 +256,22 @@ function estOps(ops) { let t = 0, n = 0; ops.forEach(op => op.passes.forEach(p =
 // back brand: the Handgrain mark V-carved on the back of each board (flip setup, own zero)
 let BR = null; const brandMod = () => BR ? Promise.resolve(BR) : import("./brand.mjs").then(m => (BR = m));
 const coordsOf = code => { const f = String(code).split("_"), n = +f[1] / 1e5, w = +f[2] / 1e5, s2 = +f[3] / 1e5, e = +f[4] / 1e5, la = (n + s2) / 2, lo = (w + e) / 2; return `${Math.abs(la).toFixed(3)}°${la >= 0 ? "N" : "S"} ${Math.abs(lo).toFixed(3)}°${lo >= 0 ? "E" : "W"}`; };
+// store orders: nothing to cut, just pick, pack and ship
+function renderStoreOrder(o) {
+  const it = o.items || [];
+  $("#detail").innerHTML = `
+    <div class="dhead"><h2>${esc(o.id)} <small>${esc(o.name)} · ${esc(o.date)}</small></h2>
+      <select data-status aria-label="Status">${["new", "cutting", "finishing", "shipped"].map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+    <p class="muted" style="margin:.2rem 0 1rem">Ready-to-ship order from the store. Nothing to cut: pull it from the shelf.</p>
+    <div class="passes">${it.map((l, i) => `<div class="pass" style="--c:#3f5a40"><span class="n">${i + 1}</span><div class="pbody" style="display:flex;gap:1rem;align-items:center">
+      <img src="img/store/${esc(l.id)}.jpg" alt="" style="width:64px;aspect-ratio:4/5;object-fit:cover;border-radius:8px" onerror="this.remove()"><div><b>${l.qty} × ${esc(l.name)}</b><small>${esc(l.wood || "")}</small></div></div>
+      <div class="pend"><span>$${(+l.price * l.qty).toFixed(2).replace(/\.00$/, "")}</span></div></div>`).join("")}</div>
+    <div class="cols"><details class="setup" open><summary>Pack &amp; ship</summary><ol class="checks">
+      <li>Pull each piece, check it over in good light</li><li>Fresh coat of oil/wax on wood pieces, buff dry</li>
+      <li>Care card + thank-you note <button class="btn ghost sm" data-card>Print card</button></li><li>Wrap in paper, box, ship (free shipping)</li>
+      <li>Mark the piece sold in store-items.mjs (stock − ${it.reduce((a, l) => a + l.qty, 0)})</li></ol></details>
+      <details class="setup" open><summary>Ship to</summary><p>${esc(o.name)}<br>${esc(o.address || "Address comes with the Stripe payment")}<br><small>${esc(o.email || "")}</small></p></details></div>`;
+}
 function brandInfo(o, g) {
   if (!BR) return null;
   if (o.kind === "part" && !(o.thick >= 12)) return null;        // 3/8" piece stock: meeples, tiles, tokens
@@ -267,6 +283,7 @@ function brandInfo(o, g) {
 }
 function cardData(o) {
   const s = o.summary || {}, wid = o.d?.wood || o.wood || s.wood, w = (C.woods || []).find(x => x.id === wid);
+  if (o.kind === "store") return { name: o.name, item: (o.items || []).map(l => (l.qty > 1 ? l.qty + " × " : "") + l.name).join(", ").slice(0, 60), wood: [...new Set((o.items || []).map(l => l.wood))].join(", ").slice(0, 40), id: o.id, kind: "board" };
   const item = o.kind === "tray" ? "Custom rolling tray" : o.kind === "topo" ? `${s.place || "Topo"} topo map` : o.kind === "board" ? (o.d?.type === "game" ? "Game board" : "Charcuterie board")
     : (o.kind === "game" || o.parentKind === "game") ? (s.game || "Game board") : "Hardwood board";
   const kind = o.kind === "board" ? (o.d?.type === "game" ? "game" : "board") : (o.kind === "game" || o.parentKind === "game") ? "game" : o.kind;
@@ -297,6 +314,7 @@ const TYPE = { tray: "Rolling Tray", charcuterie: "Charcuterie", game: "Game Boa
 const isGame = o => o.kind === "game" || o.parentKind === "game";
 const thickName = mm => ({ 9.525: '3/8"', 12.7: '1/2"', 19.05: '3/4"', 22.225: '7/8"', 25.4: '1"', 38.1: '1-1/2"' }[+mm] || f(mm) + " mm");
 function line(o) {
+  if (o.kind === "store") return `Store · ${esc(o.summary?.items || "")}`;
   if (o.kind === "tray") return `Custom tray · ${esc(o.summary.size)} · ${esc(o.summary.wood)}`;
   if (o.kind === "topo") { const [a, b] = topoSize(o); return `Topo map · ${esc(o.summary?.place || "")} · ${a}×${b}"`; }
   if (o.kind === "game") return `${esc(o.summary?.game)} · ${esc(o.summary?.size)} · ${esc(o.summary?.wood)}${(o.parts || []).length > 1 ? ` · ${o.parts.length} blanks` : ""}`;
@@ -305,7 +323,7 @@ function line(o) {
 function renderList() {
   $("#login").hidden = !(C.api && !TOKEN);
   $("#list").innerHTML = ORDERS.map(o => `<li class="${o.id === CUR ? "on" : ""}" data-id="${esc(o.id)}"><input type="checkbox" data-sel="${esc(o.id)}" ${SEL.has(o.id) ? "checked" : ""} aria-label="Batch ${esc(o.id)}">
-    <div><b>${esc(o.id)}</b> · ${esc(o.name)}${o.sample ? ' <em class="smp">sample</em>' : ""}<br><small>${line(o)} · ${thickName(o.thick)}</small></div>
+    <div><b>${esc(o.id)}</b> · ${esc(o.name)}${o.sample ? ' <em class="smp">sample</em>' : ""}<br><small>${line(o)}${o.kind === "store" ? "" : " · " + thickName(o.thick)}</small></div>
     <span class="pill ${esc(o.status)}">${esc(o.status)}</span></li>`).join("") || `<li class="empty">No orders yet.</li>`;
   const counts = ORDERS.reduce((a, o) => (a[o.status] = (a[o.status] || 0) + 1, a), {});
   $("#counts").innerHTML = ["new", "cutting", "finishing", "shipped"].map(s => `<span class="pill ${s}">${counts[s] || 0} ${s}</span>`).join("");
@@ -327,6 +345,7 @@ async function renderDetail() {
   const TX = cur()?.kind === "topo" ? await import("./topoextras.mjs").catch(() => null) : null;
   let o = cur(); if (!o) { $("#detail").innerHTML = ""; return; }
   try { o = await full(o); if (o.kind === "topo") { topoRun(o); } if (o.kind === "game") { PART = Math.min(PART, o.parts.length - 1); o = view(o, PART); } } catch (e) { $("#detail").innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
+  if (o.kind === "store") { renderStoreOrder(o); return; }
   const g = geom(o), ps = passesOf(o), keys = PASS_ORDER.filter(k => ps[k]), total = keys.reduce((a, k) => a + ps[k].min, 0);
   const big = g.bw > WORK || g.bh > WORK, thin = g.rough < g.T, bi = brandInfo(o, g);
   const pack = isJobs(o) ? (o.pack || []) : [];

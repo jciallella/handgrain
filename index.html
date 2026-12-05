@@ -28,6 +28,7 @@
   <a class="logo" href="#top"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a>
   <nav>
     <a href="#boards">Boards</a>
+    <a href="store.html" class="keep">Store</a>
     <a href="games.html">Games</a>
     <a href="#wood">Our wood</a>
     <a href="#how">How it works</a>
@@ -169,6 +170,16 @@
 </section>
 
 <!-- PROMISE -->
+<section id="ready" class="section ready">
+  <div class="ready-head"><div><p class="eyebrow">Ready to ship</p><h2>Already made, ready today.</h2></div><a class="btn ghost" href="store.html">Shop the store</a></div>
+  <div class="ready-grid" id="readyGrid"></div>
+</section>
+<script type="module">
+import { STORE } from "./store-items.mjs";
+const pick = ["boards", "trays", "games", "small"].map(c => STORE.find(p => p.cat === c && p.stock > 0)).filter(Boolean);
+const m = v => "$" + (+v).toFixed(2).replace(/\.00$/, "");
+document.getElementById("readyGrid").innerHTML = pick.map(p => `<a class="rcard" href="store.html#p=${p.id}"><span class="rph"><img src="img/store/${p.photos[0]}" alt="${p.name}" loading="lazy"></span><b>${p.name}</b><small>${p.wood} · ${m(p.price)}</small></a>`).join("");
+</script>
 <section id="signed" class="section signed">
   <img src="img/photos/brand-back.jpg" alt="The Handgrain mark and wordmark, carved small into the back of a walnut board" loading="lazy" width="1200" height="800">
   <div>
@@ -223,7 +234,7 @@
 
 <footer class="foot">
   <div><b><img class="hgmark" src="img/logo-mark.svg" alt="" width="22" height="23">Handgrain</b><br><span>Handmade in the USA, one board at a time.</span></div>
-  <div class="foot-links"><a href="tray.html">Rolling trays</a><a href="games.html">Games</a><a href="topo.html">Topo maps</a><a href="guarantee.html">Lifetime guarantee</a><a href="#boards">All boards</a><a href="#faq">FAQ</a><a href="#care">Care</a><span class="mail" data-mail></span></div>
+  <div class="foot-links"><a href="store.html">Store</a><a href="tray.html">Rolling trays</a><a href="games.html">Games</a><a href="topo.html">Topo maps</a><a href="guarantee.html">Lifetime guarantee</a><a href="#boards">All boards</a><a href="#faq">FAQ</a><a href="#care">Care</a><span class="mail" data-mail></span></div>
 </footer>
 
 <!-- WIZARD -->
