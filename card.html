@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Care card · Handgrain</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* 4×6 in card, printed both sides: page 1 = thank-you note, page 2 = care. Print at 100%, "actual size". */
+@page{size:4in 6in;margin:0}
+*{box-sizing:border-box}
+body{margin:0;background:#d9d0c2;font:11pt/1.45 Inter,system-ui,sans-serif;color:#2b241d}
+.bar{position:sticky;top:0;display:flex;gap:10px;align-items:center;justify-content:center;padding:12px;background:#2b241d;color:#f6f1e9;font-size:14px;z-index:2}
+.bar button{font:600 14px Inter,sans-serif;background:#f6f1e9;color:#2b241d;border:0;border-radius:999px;padding:10px 18px;cursor:pointer}
+.sheet{width:4in;height:6in;margin:24px auto;background:#f6f1e9;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(40,25,10,.25);padding:.42in .38in;display:flex;flex-direction:column}
+.mark{width:.62in;height:auto;display:block}
+.brand{display:flex;align-items:center;gap:.1in;font:600 17pt/1 Fraunces,Georgia,serif;letter-spacing:-.2pt}
+.brand img{width:.34in}
+h1{font:500 21pt/1.12 Fraunces,Georgia,serif;margin:.34in 0 .14in;letter-spacing:-.2pt}
+h1 em{font-style:italic}
+.note{font-size:10.5pt;color:#4a4036}
+.meta{margin-top:auto;border-top:1px solid #d8ccb9;padding-top:.12in;display:grid;grid-template-columns:auto 1fr;gap:2pt 10pt;font-size:8.5pt;color:#6b5f52}
+.meta b{color:#2b241d;font-weight:600}
+.sig{font:italic 500 15pt Fraunces,Georgia,serif;margin:.14in 0 .2in}
+h2{font:600 14pt Fraunces,Georgia,serif;margin:.22in 0 .1in}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:.1in}
+ol li{display:grid;grid-template-columns:.26in 1fr;gap:.06in;font-size:9.5pt}
+ol li i{font-style:normal;font:600 10pt Fraunces,serif;width:.22in;height:.22in;border-radius:50%;border:1px solid #2b241d;display:grid;place-items:center}
+ol li b{display:block;font-size:9.5pt}
+.extra{margin-top:.12in;font-size:9pt;background:#efe6d8;border-radius:6px;padding:.08in .1in}
+.promise{margin-top:auto;font-size:8.5pt;color:#4a4036;border-top:1px solid #d8ccb9;padding-top:.12in}
+.promise b{color:#2b241d}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:.1in;font-size:8.5pt;color:#6b5f52}
+.foot img{width:.22in}
+@media print{body{background:none}.bar{display:none}.sheet{margin:0;box-shadow:none;page-break-after:always}}
+</style>
+</head>
+<body>
+<div class="bar"><span>4×6 card · print both sides at actual size</span><button onclick="print()">Print</button></div>
+
+<section class="sheet">
+  <div class="brand"><img src="img/logo-mark.svg" alt="">Handgrain</div>
+  <h1>Made for <em id="who">you</em>.</h1>
+  <p class="note" id="msg">This board started as a tree that had already come down. I picked this piece for its grain, cut it, sanded it, and oiled it by hand. No two are alike, and this one is yours.</p>
+  <p class="sig">— Jack</p>
+  <div class="meta">
+    <span>Piece</span><b id="item">Hardwood board</b>
+    <span>Wood</span><b id="wood">—</b>
+    <span>Order</span><b id="oid">—</b>
+    <span>Made</span><b id="date">—</b>
+  </div>
+</section>
+
+<section class="sheet">
+  <div class="brand"><img src="img/logo-mark.svg" alt="">Handgrain</div>
+  <h2>Caring for your board</h2>
+  <ol id="care">
+    <li><i>1</i><span><b>Wipe</b>Warm water and a little soap. Dry it right away.</span></li>
+    <li><i>2</i><span><b>Never soak</b>No dishwasher, no sink soaks. Wood drinks water and warps.</span></li>
+    <li><i>3</i><span><b>Oil monthly</b>A thin coat of board oil, wait 20 minutes, wipe off the extra.</span></li>
+    <li><i>4</i><span><b>Store dry</b>Stand it on edge or lay it flat somewhere with airflow.</span></li>
+  </ol>
+  <p class="extra" id="extra" hidden></p>
+  <p class="promise"><b>Lifetime guarantee.</b> If it cracks or fails from normal use, send a photo to hello@handgrain.com and I'll replace it. Flip it over: our mark on the back means it's one of ours.</p>
+  <div class="foot"><span>handgrain.com</span><img src="img/logo-mark.svg" alt=""></div>
+</section>
+
+<script>
+// card.html#{"name":"Maya R.","item":"Rolling tray","wood":"Walnut","id":"HG-1001","date":"Dec 5, 2026","kind":"tray"}
+let d = {};
+try { d = JSON.parse(decodeURIComponent(location.hash.slice(1)) || "{}"); } catch (e) {}
+const set = (id, v) => { if (v) document.getElementById(id).textContent = v; };
+set("who", String(d.name || "").trim().split(/\s+/)[0]);
+set("item", d.item); set("wood", d.wood); set("oid", d.id);
+set("date", d.date || new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }));
+const EXTRA = {
+  tray: "Rolling tray: shake it out and wipe with a dry cloth. A drop of oil on a rag brings the grain back.",
+  topo: "Topo map: it's made to hang or display. Dust it with a soft brush; skip water on the carved side.",
+  painted: "Painted water: keep it dry. Dust only, no oil on the painted parts.",
+  game: "Game board: wipe dry after spills. Store pieces in their pockets so nothing rattles loose.",
+  knife: "Knife: hand wash, dry right away, and keep the edge off stone and glass."
+};
+const extra = [EXTRA[d.kind], d.paint ? EXTRA.painted : "", d.knife ? EXTRA.knife : ""].filter(Boolean).join(" ");
+if (extra) { const e = document.getElementById("extra"); e.textContent = extra; e.hidden = false; }
+if (d.kind === "topo") document.querySelector("#care li:nth-child(3) span").innerHTML = "<b>Oil once a year</b>A thin coat on the flat edges keeps the color rich. Wipe off the extra.";
+</script>
+</body>
+</html>

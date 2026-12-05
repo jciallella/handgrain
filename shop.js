@@ -259,6 +259,14 @@ function brandInfo(o, g) {
   const width = Math.round(BR.brandWidth(w, h));
   return { width, min: BR.brandMinutes({ width }), svg: BR.brandSVG({ width, sw: 1.1 }) };
 }
+function cardData(o) {
+  const s = o.summary || {}, wid = o.d?.wood || o.wood || s.wood, w = (C.woods || []).find(x => x.id === wid);
+  const item = o.kind === "tray" ? "Custom rolling tray" : o.kind === "topo" ? `${s.place || "Topo"} topo map` : o.kind === "board" ? (o.d?.type === "game" ? "Game board" : "Charcuterie board")
+    : (o.kind === "game" || o.parentKind === "game") ? (s.game || "Game board") : "Hardwood board";
+  const kind = o.kind === "board" ? (o.d?.type === "game" ? "game" : "board") : (o.kind === "game" || o.parentKind === "game") ? "game" : o.kind;
+  return { name: o.name, item, wood: (w && w.name) || s.wood || "", id: o.id, kind, paint: o.kind === "topo" && !!String(o.code || "").split("_")[10],
+    knife: (o.d?.extra || []).some(e => e === "knife" || e === "knives") };
+}
 function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = name; a.click(); }
 
 /* ---------- drawing ---------- */
@@ -354,7 +362,7 @@ async function renderDetail() {
       <details class="setup" open><summary>Finish &amp; pack</summary><ol class="checks">
         <li>Break tabs, sand flush</li><li>Sand 120 → 180 → 220, ease edges</li><li>${o.kind === "board" && o.d.type === "game" ? "Fill dark squares (stain/epoxy), level" : isGame(o) && o.summary?.fill && o.summary.fill !== "Natural" ? esc(o.summary.fill) + ": fill pockets, cure, sand flush" : o.kind === "topo" ? (String(o.code).split("_")[10] ? "Paint by the paint guide (colors by elevation)" : "Soft-pad sand the relief, 220 only") : "Blow out pockets"}</li>
         ${bi ? `<li>Brand the back (step ${keys.length + 1}) before oiling</li>` : ""}<li>Food-safe oil, wipe off, 2 coats</li><li>Photo for the customer</li>
-        ${pack.map(p => `<li>Pack: ${esc(p)}</li>`).join("")}${o.kind === "board" && (o.d.extra || []).some(e => e === "knife" || e === "knives") ? `<li>Pack: ${o.d.extra.includes("knives") ? "cheese knife set of 3" : "cheese knife"}, handles in ${esc((C.woods.find(w => w.id === o.d.wood) || {}).name || o.d.wood)}</li>` : ""}<li>Care card + thank-you note</li></ol></details>
+        ${pack.map(p => `<li>Pack: ${esc(p)}</li>`).join("")}${o.kind === "board" && (o.d.extra || []).some(e => e === "knife" || e === "knives") ? `<li>Pack: ${o.d.extra.includes("knives") ? "cheese knife set of 3" : "cheese knife"}, handles in ${esc((C.woods.find(w => w.id === o.d.wood) || {}).name || o.d.wood)}</li>` : ""}<li>Care card + thank-you note <button class="btn ghost sm" data-card>Print card</button></li></ol></details>
     </div>`;
   requestAnimationFrame(() => !isJobs(o) && o.kind !== "topo" && drawPreview($("#pv"), o));
   if (o.kind === "topo" && topoRes(o)) { const r = topoRes(o); import("./topo/browser.mjs").then(B => { const c = B.shadedCanvas(r.sim, r.T, r.relief.depthMm); c.style.cssText = "max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 10px 18px rgba(60,40,20,.25)"; const el = $("#topoPv"); if (el) { el.innerHTML = ""; el.appendChild(c); } }); }
@@ -376,6 +384,7 @@ document.addEventListener("click", e => {
   if (e.target.id === "setupSheet") { const r = topoRes(cur()); if (r) download(cur().id + "_setup.txt", r.setup); }
   if (e.target.id === "paintGuide") { const o = cur(); import("./topo/core.mjs").then(async Cm => { const B = await import("./topo/browser.mjs"), ord = Cm.decodeOrder(o.code), prep = await Cm.previewHeights(ord, B.getTile, { cells: 400 });
     B.paintGuideCanvas(prep, ord, `${o.id} · ${o.summary?.place || "Topo"} · paint guide`).toBlob(b => download(o.id + "_paint-guide.png", b)); }); }
+  if (e.target.closest("[data-card]")) { window.open("card.html#" + encodeURIComponent(JSON.stringify(cardData(cur()))), "_blank"); return; }
   const bdg = e.target.closest("[data-brand]"); if (bdg) { const o = cur(); brandMod().then(B => download(`${o.id}${PART && o.kind === "game" ? "_p" + (PART + 1) : ""}_brand.nc`, B.brandFile({ id: o.id, title: o.name, width: +bdg.dataset.brand }))); return; }
   const dl = e.target.closest("[data-dl]"); if (dl) { const o = view(normalize({ ...cur(), ...(FULL[CUR] || {}) }), PART), k = dl.dataset.dl; download(`${o.id}${o.partKey ? "_" + o.partKey : ""}_${PASS_ORDER.indexOf(k) + 1}_${k}.nc`, fileFor(o, k)); }
   const bd = e.target.closest("[data-bdl]"); if (bd) { const sel = ORDERS.filter(x => SEL.has(x.id)).flatMap(o => viewsOf(normalize({ ...o, ...(FULL[o.id] || {}) }))); download(`batch_${PASS_ORDER.indexOf(bd.dataset.bdl) + 1}_${bd.dataset.bdl}.nc`, batchFor(sel, bd.dataset.bdl)); }
