@@ -210,3 +210,8 @@ button,input,select,textarea{color:inherit}.opts button{color:var(--ink)}.opts b
 @media(max-width:860px){.promise{grid-template-columns:1fr}}
 
 .hgmark{display:inline-block;vertical-align:-6px;margin-right:6px;height:1.3em;width:auto}
+
+.signed{display:grid;grid-template-columns:1.2fr 1fr;gap:2.5rem;align-items:center;max-width:1100px;margin:0 auto}
+.signed img{width:100%;height:auto;border-radius:18px;box-shadow:0 18px 40px -18px rgba(40,25,10,.45)}
+.signed h2{margin:.3rem 0 .8rem}
+@media(max-width:860px){.signed{grid-template-columns:1fr}}

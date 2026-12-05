@@ -64,7 +64,7 @@
         <div class="row2"><input type="text" name="city" placeholder="City" autocomplete="address-level2" value="${esc(S.f.city)}"><input type="text" name="zip" placeholder="State + ZIP" autocomplete="postal-code" value="${esc(S.f.zip)}"></div>` : ""}
         ${n21 ? `<label class="hgco-21"><input type="checkbox" name="age21" ${S.f.age21 ? "checked" : ""}> I'm 21 or older</label>` : ""}
         <p class="hgco-fine">${ICON.lock}${demo ? "Secure checkout by Stripe. Demo mode until Stripe is connected." : "Next: shipping and card, right here. Secure checkout by Stripe."}</p>
-      </form><div class="hgco-msg"></div><div class="hgco-pay"></div></div></div><p class="hgco-trust">✓ Free shipping · ✓ <a href="guarantee.html" target="_blank">Lifetime guarantee</a> · ✓ 30-day returns</p><button type="button" class="hgco-go">${S.open ? "Purchase now · " + t : "Checkout · " + t}</button></div>`;
+      </form><div class="hgco-msg"></div><div class="hgco-pay"></div></div></div><p class="hgco-trust">✓ Free shipping · ✓ <a href="guarantee.html" target="_blank">Lifetime guarantee</a> · ✓ 30-day returns · ✓ Signed on the back</p><button type="button" class="hgco-go">${S.open ? "Purchase now · " + t : "Checkout · " + t}</button></div>`;
     const box = el.querySelector(".hgco"), btn = box.querySelector(".hgco-go"), form = box.querySelector("form"), msg = box.querySelector(".hgco-msg");
     requestAnimationFrame(() => box.classList.remove("noanim"));
     form.addEventListener("input", e => { const i = e.target; S.f[i.name] = i.type === "checkbox" ? i.checked : i.value; i.classList.remove("bad"); });

@@ -249,6 +249,16 @@ function batchFor(orders, k) {
   return [...l, ...footer(40)].join("\n");
 }
 function estOps(ops) { let t = 0, n = 0; ops.forEach(op => op.passes.forEach(p => (p.segs || [p.pts]).forEach(pts => { n++; for (let i = 1; i < pts.length; i++) t += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) / op.tool.feed; }))); return Math.max(1, Math.round(t + n * 0.05)); }
+// back brand: the Handgrain mark V-carved on the back of each board (flip setup, own zero)
+let BR = null; const brandMod = () => BR ? Promise.resolve(BR) : import("./brand.mjs").then(m => (BR = m));
+function brandInfo(o, g) {
+  if (!BR) return null;
+  if (o.kind === "part" && !(o.thick >= 12)) return null;        // 3/8" piece stock: meeples, tiles, tokens
+  const w = (g.bw || 0) - 2 * MARGIN, h = (g.bh || 0) - 2 * MARGIN;
+  if (!BR.brandable(w, h)) return null;
+  const width = Math.round(BR.brandWidth(w, h));
+  return { width, min: BR.brandMinutes({ width }), svg: BR.brandSVG({ width, sw: 1.1 }) };
+}
 function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = name; a.click(); }
 
 /* ---------- drawing ---------- */
@@ -299,10 +309,11 @@ function specRows(o, g) {
     ["Wood", (C.woods.find(w => w.id === d.wood) || {}).name || d.wood], ["Corners", d.corner], ["Text", d.text || "—"], ["Extras", (d.extra || []).join(", ") || "—"]];
 }
 async function renderDetail() {
+  await brandMod().catch(() => {});
   let o = cur(); if (!o) { $("#detail").innerHTML = ""; return; }
   try { o = await full(o); if (o.kind === "topo") { topoRun(o); } if (o.kind === "game") { PART = Math.min(PART, o.parts.length - 1); o = view(o, PART); } } catch (e) { $("#detail").innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
   const g = geom(o), ps = passesOf(o), keys = PASS_ORDER.filter(k => ps[k]), total = keys.reduce((a, k) => a + ps[k].min, 0);
-  const big = g.bw > WORK || g.bh > WORK, thin = g.rough < g.T;
+  const big = g.bw > WORK || g.bh > WORK, thin = g.rough < g.T, bi = brandInfo(o, g);
   const pack = isJobs(o) ? (o.pack || []) : [];
   const tabs = o.parentKind === "game" ? `<div class="ptabs">${(o.parts || []).map((p, i) => `<button class="btn ${i === PART ? "" : "ghost"} sm" data-part="${i}">${i + 1}. ${esc(p.label)} <small>${Math.round(p.W)}×${Math.round(p.H)}×${p.T}</small></button>`).join("")}</div><p class="muted" style="margin:6px 0 10px">Each blank is its own setup: surface it, run its files, swap to the next.</p>` : "";
   $("#detail").innerHTML = `
@@ -326,7 +337,12 @@ async function renderDetail() {
       <div class="pass" style="--c:${TOOLS[k].color}">
         <span class="n">${i + 1}</span><div class="pbody"><b>${PASS_NAME[k]}</b><small>${TOOLS[k].name} · DeWalt ${TOOLS[k].rpm}</small>
         <ul>${ps[k].labels.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>
-        <div class="pend"><span>~${ps[k].min} min</span><button class="btn" data-dl="${k}">⬇ .nc</button></div></div>`).join("")}</div>
+        <div class="pend"><span>~${ps[k].min} min</span><button class="btn" data-dl="${k}">⬇ .nc</button></div></div>`).join("")}${bi ? `
+      <div class="pass brandp" style="--c:#2b241d">
+        <span class="n">${keys.length + 1}</span><div class="pbody"><b>Brand the back <em class="flipTag">flip</em></b><small>90° V-bit · DeWalt dial 4–5 · after sanding</small>
+        <ul><li>Board face down. Zero X/Y at the <b>center of the back</b>, Z on the <b>wood</b></li><li>Handgrain mark, ${bi.width} mm wide, 0.6 mm deep</li></ul></div>
+        <div class="brandPv">${bi.svg}</div>
+        <div class="pend"><span>~${bi.min} min</span><button class="btn" data-brand="${bi.width}">⬇ .nc</button></div></div>` : ""}</div>
     ${o.kind === "tray" && o.pockets ? `<h3>Pocket depths</h3><div class="depths">${o.pockets.map(p => `<span>${esc(p.n)} <b>${esc(p.d)} mm</b> <em>${esc(p.bit)}</em></span>`).join("")}</div>` : ""}
     <div class="cols">
       <details class="setup" open><summary>Setup — every board</summary><ol>
@@ -337,7 +353,7 @@ async function renderDetail() {
         <li>New file? Air-cut it first.</li></ol></details>
       <details class="setup" open><summary>Finish &amp; pack</summary><ol class="checks">
         <li>Break tabs, sand flush</li><li>Sand 120 → 180 → 220, ease edges</li><li>${o.kind === "board" && o.d.type === "game" ? "Fill dark squares (stain/epoxy), level" : isGame(o) && o.summary?.fill && o.summary.fill !== "Natural" ? esc(o.summary.fill) + ": fill pockets, cure, sand flush" : o.kind === "topo" ? (String(o.code).split("_")[10] ? "Paint by the paint guide (colors by elevation)" : "Soft-pad sand the relief, 220 only") : "Blow out pockets"}</li>
-        <li>Food-safe oil, wipe off, 2 coats</li><li>Photo for the customer</li>
+        ${bi ? `<li>Brand the back (step ${keys.length + 1}) before oiling</li>` : ""}<li>Food-safe oil, wipe off, 2 coats</li><li>Photo for the customer</li>
         ${pack.map(p => `<li>Pack: ${esc(p)}</li>`).join("")}${o.kind === "board" && (o.d.extra || []).some(e => e === "knife" || e === "knives") ? `<li>Pack: ${o.d.extra.includes("knives") ? "cheese knife set of 3" : "cheese knife"}, handles in ${esc((C.woods.find(w => w.id === o.d.wood) || {}).name || o.d.wood)}</li>` : ""}<li>Care card + thank-you note</li></ol></details>
     </div>`;
   requestAnimationFrame(() => !isJobs(o) && o.kind !== "topo" && drawPreview($("#pv"), o));
@@ -360,6 +376,7 @@ document.addEventListener("click", e => {
   if (e.target.id === "setupSheet") { const r = topoRes(cur()); if (r) download(cur().id + "_setup.txt", r.setup); }
   if (e.target.id === "paintGuide") { const o = cur(); import("./topo/core.mjs").then(async Cm => { const B = await import("./topo/browser.mjs"), ord = Cm.decodeOrder(o.code), prep = await Cm.previewHeights(ord, B.getTile, { cells: 400 });
     B.paintGuideCanvas(prep, ord, `${o.id} · ${o.summary?.place || "Topo"} · paint guide`).toBlob(b => download(o.id + "_paint-guide.png", b)); }); }
+  const bdg = e.target.closest("[data-brand]"); if (bdg) { const o = cur(); brandMod().then(B => download(`${o.id}${PART && o.kind === "game" ? "_p" + (PART + 1) : ""}_brand.nc`, B.brandFile({ id: o.id, title: o.name, width: +bdg.dataset.brand }))); return; }
   const dl = e.target.closest("[data-dl]"); if (dl) { const o = view(normalize({ ...cur(), ...(FULL[CUR] || {}) }), PART), k = dl.dataset.dl; download(`${o.id}${o.partKey ? "_" + o.partKey : ""}_${PASS_ORDER.indexOf(k) + 1}_${k}.nc`, fileFor(o, k)); }
   const bd = e.target.closest("[data-bdl]"); if (bd) { const sel = ORDERS.filter(x => SEL.has(x.id)).flatMap(o => viewsOf(normalize({ ...o, ...(FULL[o.id] || {}) }))); download(`batch_${PASS_ORDER.indexOf(bd.dataset.bdl) + 1}_${bd.dataset.bdl}.nc`, batchFor(sel, bd.dataset.bdl)); }
 });
