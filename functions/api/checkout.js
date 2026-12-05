@@ -69,7 +69,7 @@ export async function onRequestPost({ request, env }) {
     for (const p of parts) {
       const W = +p.W, H = +p.H, T = +p.T;
       if (!(W > 20 && W < 480 && H > 20 && H < 480)) return json({ error: "Part too big for the machine" }, 400);
-      if (![12.7, 19.05, 22.225].includes(T)) return json({ error: "Bad stock thickness" }, 400);
+      if (![9.525, 12.7, 19.05, 22.225].includes(T)) return json({ error: "Bad stock thickness" }, 400);
       const jobs = (Array.isArray(p.jobs) ? p.jobs : []).slice(0, 4).filter(j => keys[j.k]);
       for (const j of jobs) { const bad = checkGcode(j.code, W, H, T); if (bad) return json({ error: "Cut file rejected: " + bad }, 400); }
       cleanParts.push({ key: String(p.key).slice(0, 24), label: String(p.label).slice(0, 60), wood: String(p.wood).slice(0, 12), W, H, T, svg: p.svg ? String(p.svg).slice(0, 200_000).replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\son\w+=/gi, " data-x=") : undefined,
@@ -86,10 +86,14 @@ export async function onRequestPost({ request, env }) {
       pack: [...q.pieces.map(p => p[0]), ...q.extras.map(e => e[1] + "× " + e[0])] };
   } else return json({ error: "Unknown order type" }, 400);
 
+  const email = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,24}$/i.test(String(body.email || "")) ? String(body.email) : undefined;
+  if (body.name) order.name = String(body.name).replace(/[<>]/g, "").slice(0, 80);
+  const embedded = body.embedded === true;
   const params = {
     mode: "checkout",
-    success_url: `${origin}/thanks.html?o=${id}`,
-    cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : body.kind === "game" ? "games.html" : ""}`,
+    ...(embedded ? { ui_mode: "embedded", return_url: `${origin}/thanks.html?o=${id}&session_id={CHECKOUT_SESSION_ID}` }
+      : { success_url: `${origin}/thanks.html?o=${id}`, cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : body.kind === "game" ? "games.html" : ""}` }),
+    customer_email: email,
     client_reference_id: id,
     metadata: { order_id: id },
     payment_intent_data: { metadata: { order_id: id } },
@@ -102,6 +106,6 @@ export async function onRequestPost({ request, env }) {
     const session = await stripe(env, "checkout/sessions", params);
     order.stripeSession = session.id;
     await saveOrder(env, order);
-    return json({ url: session.url, id });
+    return json(embedded ? { clientSecret: session.client_secret, id } : { url: session.url, id });
   } catch (e) { return json({ error: e.message }, 502); }
 }

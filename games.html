@@ -9,9 +9,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Pacifico&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
+<script src="hgcheckout.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <style>
-:root{--bg:#f6f1e9;--bg2:#fbf8f3;--card:#fff;--line:#e3d8c7;--fg:#2b241d;--mut:#7a6d5f;--oak:#c89b6a;--ok:#3f7a46;--warn:#b4432c;--r:16px;--serif:'Fraunces',Georgia,serif}
+:root{color-scheme:light;--bg:#f6f1e9;--bg2:#fbf8f3;--card:#fff;--line:#e3d8c7;--fg:#2b241d;--mut:#7a6d5f;--oak:#c89b6a;--ok:#3f7a46;--warn:#b4432c;--r:16px;--serif:'Fraunces',Georgia,serif}
 *{box-sizing:border-box}
+button,input,select,textarea{color:inherit}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .hgnav{position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;padding:14px 5vw;background:rgba(246,241,233,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .hgnav a{color:inherit;text-decoration:none}.hglogo{font-family:var(--serif);font-size:22px;font-weight:600}.hglogo span{color:var(--oak)}
@@ -93,6 +96,19 @@ aside{position:sticky;top:76px}
 
 .src{font-size:12.5px;color:#3f7a46;margin:10px 0 0}.src a{color:inherit}
 .foot{color:var(--mut);font-size:12px;margin-top:10px}
+
+/* modern + 3D */
+.cat-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:6px 0 12px}.cat-h h2{margin:0}.cat-h p{margin:0;color:var(--mut);font-size:13.5px}
+.cat-h.second{margin-top:34px}
+.vtog{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+.vtog button{border:0;background:none;font:inherit;font-size:13px;padding:7px 14px;cursor:pointer;color:var(--mut)}.vtog button.on{background:var(--fg);color:var(--bg);font-weight:700}
+.surf{display:inline-flex;gap:6px}.surf[hidden]{display:none}
+#terrRow h3,#woodRow h3,#thickRow h3,#pwoods h3{margin-top:20px}.surf button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer;background-size:cover}.surf button.on{box-shadow:0 0 0 2px var(--fg)}
+#v3{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;opacity:0;transition:opacity .5s}.pv-main.three #v3{opacity:1}.pv-main.three svg{opacity:0}
+.pv-main{aspect-ratio:16/11;min-height:0}.pv-main svg{max-height:100%;height:100%;transition:opacity .4s,transform .7s cubic-bezier(.2,.8,.2,1)}
+.pv-load{position:absolute;inset:auto 0 12px;text-align:center;font-size:12px;color:var(--mut)}
+.terr{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.terr div{display:flex;align-items:center;gap:8px;font-size:13px}.terr i{width:34px;height:26px;border-radius:7px;background:center/cover;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}.terr small{display:block;color:var(--mut);font-size:11px}
+.sw .ck{position:absolute;margin:-6px 0 0 48px;width:18px;height:18px;border-radius:50%;background:var(--ok);color:#fff;font-size:11px;display:none;place-items:center}.sw.on .ck{display:grid}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -105,26 +121,29 @@ aside{position:sticky;top:76px}
 </nav>
 <div class="wrap">
 <main>
-  <div class="step" data-s="1"><div class="games" id="games"></div>
-    <p class="muted" style="text-align:center;margin-top:18px">Previews are drawn from your exact cut file. Every board is cut, sanded and oiled by hand.</p></div>
+  <div class="step" data-s="1"><div id="games"></div>
+    <p class="muted" style="text-align:center;margin-top:18px">Previews are drawn from your exact cut file. Every piece is cut, sanded and oiled by hand.</p></div>
   <div class="step" data-s="2 3 4"><section class="card stage">
-    <div class="pv-main" id="pv"></div>
-    <div class="pvbar"><span class="muted" id="pvCap"></span><span class="sp"></span><button class="btn ghost sm" id="tilt">Angled view</button></div>
+    <div class="pv-main" id="pv"><div id="pvSvg" style="display:contents"></div><canvas id="v3"></canvas><span class="pv-load" id="pvLoad"></span></div>
+    <div class="pvbar"><div class="vtog" id="vtog"><button data-v="top" class="on">Top view</button><button data-v="3d">Real look</button></div>
+      <div class="surf" id="surf" hidden></div><span class="sp"></span><span class="muted" id="pvCap"></span></div>
     <div class="box" id="box"></div>
   </section></div>
   <div class="step" data-s="2"><section class="card">
     <h3>Size</h3><div class="chips" id="sizes"></div><p class="why" id="sizeWhy"></p>
-    <h3>Wood</h3><div class="swatches" id="woods"></div><p class="why" id="woodWhy"></p><p class="src">One solid slab from an American tree that had already come down. We never cut a healthy tree. <a href="index.html#wood">Our wood</a></p>
-    <h3>Thickness</h3><div class="chips" id="thicks"></div>
+    <div id="terrRow"><h3>Six woods, six terrains</h3><div class="terr" id="terr"></div><p class="muted" style="margin:8px 0 0">No paint, no stain. Every terrain is its own hardwood.</p></div>
+    <div id="woodRow"><h3 id="woodH">Wood</h3><div class="swatches" id="woods"></div><p class="why" id="woodWhy"></p>
+      <p class="src">One solid slab from an American tree that had already come down. We never cut a healthy tree. <a href="index.html#wood">Our wood</a></p></div>
+    <div id="thickRow"><h3>Thickness</h3><div class="chips" id="thicks"></div></div>
   </section></div>
   <div class="step" data-s="3">
-    <section class="card" id="piecesCard"><h3>Pieces</h3><div class="opts" id="pieces"></div>
-      <div id="pwoods"><h3>Light pieces</h3><div class="swatches" id="lightW"></div><h3>Dark pieces</h3><div class="swatches" id="darkW"></div></div></section>
+    <section class="card" id="piecesCard"><div id="pcsWrap"><h3>Pieces</h3><div class="opts" id="pieces"></div></div>
+      <div id="pwoods"><h3 id="pwL">Light pieces</h3><div class="swatches" id="lightW"></div><h3 id="pwD">Dark pieces</h3><div class="swatches" id="darkW"></div></div></section>
     <section class="card" id="fillCard"><h3>Finish</h3><div class="chips" id="fills"></div><p class="why" id="fillWhy"></p></section>
-    <section class="card"><h3>Engraving <span class="badge">+$15</span></h3>
+    <section class="card" id="engrCard"><h3>Engraving <span class="badge">+$15</span></h3>
       <div class="engr"><input type="text" id="engrave" maxlength="28" placeholder="A name, a date, a house rule…"><div class="chips" id="fonts"></div></div>
-      <p class="muted" style="margin:8px 0 0">V-carved into the board, so it lasts as long as the wood.</p></section>
-    <section class="card"><h3>Extras</h3><div class="opts" id="extras"></div></section>
+      <p class="muted" style="margin:8px 0 0">V-carved into the wood, so it lasts as long as the board.</p></section>
+    <section class="card" id="exCard"><h3>Extras</h3><div class="opts" id="extras"></div></section>
   </div>
   <div class="step" data-s="4"><section class="card"><h3>What we cut for you</h3><div id="cutList" class="muted"></div></section>
     <section class="card maker"><h3>Maker: cut files</h3><div id="makerOut"></div></section></div>
@@ -135,7 +154,7 @@ aside{position:sticky;top:76px}
 <div class="mbar"><span>Total <b id="mtotal">$0</b></span><button class="btn sm" id="mNext">Next</button></div>
 
 <script type="module">
-import { GAMES, PIECE_SETS, plan, jobsFor, partMinutes, THICK, TOOLS, JOBS } from "./gamekit.mjs";
+import { GAMES, PIECE_SETS, plan, jobsFor, partMinutes, THICK, TOOLS, JOBS, uiFor, TERRAIN, PIECE_T } from "./gamekit.mjs";
 import { GAME, TRAY, quoteGame } from "./pricing.mjs";
 const HG = window.HG_CONFIG, $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -145,10 +164,12 @@ const WHY = { maple: "Pale, tight grain. Makes dark pockets and lines really pop
 const FILLS = { none: "Clean natural wood. Pockets show as subtle shadows.", black: "Pockets filled flush with black epoxy and sanded smooth. High contrast.", brown: "A softer, walnut-toned fill for an antique look.", teal: "Teal mica epoxy that shimmers in the light." };
 const FILLC = { black: "#1d1a17", brown: "#3e2718", teal: "#1f6f6b" };
 const FONTS = { serif: { n: "Serif", f: "600 1px Fraunces, Georgia, serif" }, script: { n: "Script", f: "1px Pacifico, cursive" }, block: { n: "Block", f: "1px 'Bebas Neue', sans-serif" } };
-const POPULAR = "chess";
+const CARD = { crib: { wood: "cherry" }, chess: { wood: "maple", fill: "black" }, backgammon: { wood: "cherry", fill: "black" }, mancala: { wood: "oak" }, go: { wood: "maple" }, tafl: { wood: "walnut", fill: "teal" }, morris: { wood: "oak", fill: "black" },
+  meeple: { colors: ["maple", "walnut", "cherry", "purple", "shedua"] }, island: { size: "tiles" }, hexmap: {}, words: { wood: "maple", fill: "teal", lightWood: "maple" }, dice: { wood: "walnut" }, caddy: { wood: "cherry" } };
 
-let st = { game: "chess", size: "standard", thick: "0.75", wood: "walnut", pieces: ["chess"], lightWood: "maple", darkWood: "walnut", fill: "none", engrave: "", font: "serif", extras: {} };
-let STEP = 1, TILT = false, lastTot = null, strokes = [], PLAN = null;
+let st = { game: "chess", size: "standard", thick: "0.75", wood: "walnut", pieces: ["chess"], lightWood: "maple", darkWood: "walnut", fill: "none", engrave: "", font: "serif", extras: {}, colors: ["maple", "walnut", "cherry", "purple"] };
+let STEP = 1, VIEW = "top", SURF = "linen", lastTot = null, strokes = [], PLAN = null;
+const CO = {};   // inline checkout state (survives re-renders)
 
 /* ---------- text → V-carve centre lines (same method as the tray builder) ---------- */
 function distT(d, cw, ch) { const dt = new Float32Array(cw * ch); for (let i = 0; i < cw * ch; i++) dt[i] = d[i * 4 + 3] > 127 ? 1e9 : 0;
@@ -179,181 +200,331 @@ async function textStrokes(box, text, fontKey) {
     return [+(box.x + (px + 0.5) / sc).toFixed(2), +(box.y + box.h - (py + 0.5) / sc).toFixed(2), +Math.min(1.5, Math.max(0.2, dt[i] / sc)).toFixed(2)]; }));
 }
 
+
 /* ---------- drawing ---------- */
 const woodImg = id => WOODS[id]?.img ? `img/wood/${WOODS[id].img}.jpg` : null;
+const WDATA = {};   // wood photos as data URLs, so SVG → canvas (3D texture, saved image) keeps the grain
+async function preloadWoods() { await Promise.all(HG.woods.filter(w => w.img).map(async w => { try { const b = await (await fetch(woodImg(w.id))).blob(); WDATA[w.id] = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); } catch (e) {} })); }
 let uid = 0;
-function woodDefs(id, W, H, key) {
-  const w = WOODS[id] || WOODS.maple, img = woodImg(id), pid = "w" + key;
-  if (img) return [pid, `<pattern id="${pid}" patternUnits="userSpaceOnUse" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${w.base}"/><image href="${img}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/></pattern>`];
+function woodPattern(id, W, H, pid, embed) {
+  const w = WOODS[id] || WOODS.maple, img = embed ? WDATA[id] : woodImg(id);
+  if (img) return `<pattern id="${pid}" patternUnits="userSpaceOnUse" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${w.base}"/><image href="${img}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/></pattern>`;
   let g = ""; for (let i = 0; i < 26; i++) { const y = (i + 0.3) * H / 26, a = 2 + (i * 7 % 5); g += `<path d="M0 ${y.toFixed(1)} C ${W * .3} ${(y + a).toFixed(1)}, ${W * .6} ${(y - a).toFixed(1)}, ${W} ${(y + a / 2).toFixed(1)}" stroke="${w.dark}" stroke-opacity=".22" stroke-width="${(0.6 + i % 3 * 0.4).toFixed(1)}" fill="none"/>`; }
-  return [pid, `<pattern id="${pid}" patternUnits="userSpaceOnUse" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${w.base}"/>${g}</pattern>`];
+  return `<pattern id="${pid}" patternUnits="userSpaceOnUse" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${w.base}"/>${g}</pattern>`;
 }
 const pd = (P, close = true) => "M" + P.map(p => p[0].toFixed(2) + " " + p[1].toFixed(2)).join("L") + (close ? "Z" : "");
+// o: { pad, fill, fillLines, mm, embed (data-URL woods), flat (no shadows), only:'base'|'overlay' }
 function partSVG(p, o = {}) {
-  const k = "p" + (++uid), pad = o.pad ?? 8, [wid, wdef] = woodDefs(p.wood, p.W, p.H, k), fillC = FILLC[o.fill], burn = "rgba(28,14,4,.78)";
-  let b = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${p.W + 2 * pad} ${p.H + 2 * pad}"${o.mm ? ` width="${(p.W + 2 * pad).toFixed(1)}mm" height="${(p.H + 2 * pad).toFixed(1)}mm"` : ""}><defs>${wdef}
+  const k = "p" + (++uid), pad = o.pad ?? 8, fillC = FILLC[o.fill], burn = "rgba(28,14,4,.78)", pats = {};
+  const pat = id => { id = id || p.wood; if (!pats[id]) pats[id] = { pid: k + "w" + Object.keys(pats).length, def: "" }; return pats[id].pid; };
+  const shadow = o.flat ? "" : ` filter="url(#${k}s)"`;
+  let g = "";
+  if (o.only !== "overlay") {
+    p.outlines.forEach(ol => { g += `<path d="${pd(ol.poly)}" fill="url(#${pat(p.wood)})"${shadow}/><path d="${pd(ol.poly)}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="${Math.max(0.6, p.H * .004)}"/>`; });
+    p.pockets.forEach(pk => { const c = pk.fillable && fillC; g += `<path d="${pd(pk.poly)}" fill="${c || (pk.depth > 3 ? `url(#${k}c)` : "rgba(16,8,2,.42)")}" stroke="rgba(0,0,0,.35)" stroke-width=".6"/>`;
+      if (!c) g += `<path d="${pd(pk.poly)}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width=".7" transform="translate(0 -.8)"/>`; });
+    p.lines.forEach(l => { g += `<path d="${pd(l.pts, false)}" fill="none" stroke="${fillC && o.fillLines ? fillC : burn}" stroke-width="${Math.max(1, l.depth * 2).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`; });
+    p.dots.forEach(dt => { g += `<circle cx="${dt.x}" cy="${dt.y}" r="${Math.max(.7, dt.depth)}" fill="${fillC || burn}"/>`; });
+    p.holes.forEach(h => { g += `<circle cx="${h[0].toFixed(2)}" cy="${h[1].toFixed(2)}" r="1.6" fill="#1a110a"/>`; });
+    (p.text || []).forEach(s => { g += `<path d="${pd(s, false)}" fill="none" stroke="${burn}" stroke-width="${(Math.max(...s.map(q => q[2])) * 1.7).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`; });
+  }
+  if (o.only !== "base") (p.overlay || []).forEach(ov => {
+    g += `<path d="${pd(ov.poly)}" fill="url(#${pat(ov.wood)})"${o.flat ? "" : ` filter="url(#${k}o)"`} stroke="rgba(0,0,0,.28)" stroke-width=".5"/>`;
+    (ov.lines || []).forEach(l => { g += `<path d="${pd(l.pts, false)}" fill="none" stroke="${burn}" stroke-width="${Math.max(.7, l.depth * 2).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`; });
+    (ov.dots || []).forEach(dt => { g += `<circle cx="${dt.x}" cy="${dt.y}" r="${Math.max(.6, dt.depth)}" fill="${burn}"/>`; });
+  });
+  const defs = Object.entries(pats).map(([id, v]) => woodPattern(id, p.W, p.H, v.pid, o.embed)).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${p.W + 2 * pad} ${p.H + 2 * pad}"${o.mm ? ` width="${(p.W + 2 * pad).toFixed(1)}mm" height="${(p.H + 2 * pad).toFixed(1)}mm"` : ""}${o.px ? ` width="${o.px[0]}" height="${o.px[1]}"` : ""}><defs>${defs}
     <filter id="${k}s" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="${(p.H * .012).toFixed(1)}" stdDeviation="${(p.H * .012 + 1).toFixed(1)}" flood-color="#3c2814" flood-opacity=".35"/></filter>
-    <filter id="${k}i"><feOffset dy="0.8"/><feGaussianBlur stdDeviation="0.9" result="o"/><feComposite in="SourceGraphic" in2="o" operator="arithmetic" k2="-1" k3="1"/></filter>
+    <filter id="${k}o" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#2a1a0c" flood-opacity=".45"/></filter>
     <radialGradient id="${k}c" cx=".5" cy=".42"><stop offset="0" stop-color="#140a03" stop-opacity=".62"/><stop offset=".8" stop-color="#140a03" stop-opacity=".4"/><stop offset="1" stop-color="#140a03" stop-opacity=".22"/></radialGradient></defs>
-    <g transform="translate(0 ${p.H}) scale(1 -1)">`;
-  p.outlines.forEach(ol => { b += `<path d="${pd(ol.poly)}" fill="url(#${wid})" filter="url(#${k}s)"/><path d="${pd(ol.poly)}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="${Math.max(0.6, p.H * .004)}"/>`; });
-  p.pockets.forEach(pk => { const c = pk.fillable && fillC; b += `<path d="${pd(pk.poly)}" fill="${c || (pk.depth > 3 ? `url(#${k}c)` : "rgba(16,8,2,.42)")}" stroke="rgba(0,0,0,.35)" stroke-width=".6"/>`;
-    if (!c) b += `<path d="${pd(pk.poly)}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width=".7" transform="translate(0 -.8)"/>`; });
-  p.lines.forEach(l => { b += `<path d="${pd(l.pts, false)}" fill="none" stroke="${fillC && o.fillLines ? fillC : burn}" stroke-width="${Math.max(1, l.depth * 2).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`; });
-  p.dots.forEach(dt => { b += `<circle cx="${dt.x}" cy="${dt.y}" r="${dt.depth}" fill="${fillC || burn}"/>`; });
-  p.holes.forEach(h => { b += `<circle cx="${h[0].toFixed(2)}" cy="${h[1].toFixed(2)}" r="1.6" fill="#1a110a"/>`; });
-  (p.text || []).forEach(s => { b += `<path d="${pd(s, false)}" fill="none" stroke="${burn}" stroke-width="${(Math.max(...s.map(q => q[2])) * 1.7).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`; });
-  return b + "</g></svg>";
+    <g transform="translate(0 ${p.H}) scale(1 -1)">${g}</g></svg>`;
 }
-// a little "in the box" lineup: one of each piece shape, light then dark
 function boxSVG(parts) {
-  const pcs = []; parts.filter(p => p.key !== "board").forEach(p => { const seen = new Set(); p.pieces.forEach((pc, i) => { if (seen.has(pc.label)) return; seen.add(pc.label); pcs.push({ p, pc, n: p.pieces.filter(q => q.label === pc.label).length }); }); });
+  const pcs = []; parts.filter(p => p.key !== "board").forEach(p => { const seen = new Set(); p.pieces.forEach(pc => { if (seen.has(pc.label)) return; seen.add(pc.label); pcs.push({ p, pc, n: p.pieces.filter(q => q.label === pc.label).length }); }); });
   if (!pcs.length) return "";
-  let x = 0, out = "", defs = "", H = 0; const gap = 10; const woodsUsed = {};
-  pcs.forEach(({ p, pc }) => { const xs = pc.poly.map(q => q[0]), ys = pc.poly.map(q => q[1]); H = Math.max(H, Math.max(...ys) - Math.min(...ys)); });
+  let x = 0, out = "", defs = "", H = 0; const gap = 10, used = {};
+  pcs.forEach(({ pc }) => { const ys = pc.poly.map(q => q[1]); H = Math.max(H, Math.max(...ys) - Math.min(...ys)); });
   pcs.forEach(({ p, pc, n }) => {
-    if (!woodsUsed[p.wood]) { const [id, d] = woodDefs(p.wood, 120, 120, "b" + p.wood + (++uid)); woodsUsed[p.wood] = id; defs += d.replace('patternUnits="userSpaceOnUse"', 'patternUnits="userSpaceOnUse" patternTransform="scale(.6)"'); }
+    if (!used[p.wood]) { used[p.wood] = "bx" + (++uid); defs += woodPattern(p.wood, 120, 120, used[p.wood]).replace('patternUnits="userSpaceOnUse"', 'patternUnits="userSpaceOnUse" patternTransform="scale(.6)"'); }
     const xs = pc.poly.map(q => q[0]), ys = pc.poly.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
-    const tr = `translate(${(x - x0).toFixed(1)} ${(H + 6 - (h < H * 0.5 ? (H - h) / 2 : 0) + y0).toFixed(1)}) scale(1 -1)`;
-    out += `<g transform="${tr}"><path d="${pd(pc.poly)}" fill="url(#${woodsUsed[p.wood]})" stroke="rgba(0,0,0,.35)" stroke-width=".6" filter="url(#bxs)"/>${pc.lines.map(l => `<path d="${pd(l, false)}" stroke="rgba(28,14,4,.7)" stroke-width="1.4" fill="none" stroke-linecap="round"/>`).join("")}</g>`;
+    out += `<g transform="translate(${(x - x0).toFixed(1)} ${(H + 6 - (h < H * 0.5 ? (H - h) / 2 : 0) + y0).toFixed(1)}) scale(1 -1)"><path d="${pd(pc.poly)}" fill="url(#${used[p.wood]})" stroke="rgba(0,0,0,.35)" stroke-width=".6" filter="url(#bxs)"/>${(pc.pockets || []).map(k => `<path d="${pd(k)}" fill="rgba(16,8,2,.55)"/>`).join("")}${pc.lines.map(l => `<path d="${pd(l, false)}" stroke="rgba(28,14,4,.7)" stroke-width="1.1" fill="none" stroke-linecap="round"/>`).join("")}</g>`;
     out += `<text x="${(x + w / 2).toFixed(1)}" y="${H + 18}" font-size="6.5" text-anchor="middle" fill="#7a6d5f" font-family="Inter">${n > 1 ? "×" + n : ""}</text>`;
     x += w + gap;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 0 ${x + 4} ${H + 22}"><defs>${defs}<filter id="bxs"><feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-opacity=".3"/></filter></defs>${out}</svg>`;
 }
+const svgURL = svg => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+function raster(svg, w, h) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(im, 0, 0, w, h); res(c); }; im.onerror = rej; im.src = svgURL(svg); }); }
 
 /* ---------- state + plan ---------- */
-const G = () => GAMES[st.game];
-const designFor = s => ({ ...s, pieces: (s.pieces || []).filter(k => GAMES[s.game].pieces.includes(k)), fill: GAME.fillGames.includes(s.game) ? s.fill : "none" });
+const G = () => GAMES[st.game], UI = () => uiFor(st.game, st.size);
+function designFor(s) {
+  const ui = uiFor(s.game, s.size), d = { ...s, pieces: (s.pieces || []).filter(k => GAMES[s.game].pieces.includes(k)) };
+  d.fill = ui.fill && GAME.fillGames.includes(s.game) ? s.fill : "none";
+  d.engrave = ui.text ? s.engrave : ""; if (!GAME.perColor.includes(s.game)) delete d.colors;
+  if (ui.thicks && !ui.thicks.includes(d.thick)) d.thick = ui.thicks[0]; if (!ui.thick) d.thick = "0.75";
+  return d;
+}
 const quote = (s = st) => quoteGame(designFor(s));
+const hero = P => P.scene || P.parts[0];
 async function replan() {
-  const P0 = plan(designFor(st)); strokes = st.engrave.trim() ? await textStrokes(P0.parts[0].textBox, st.engrave, st.font) : [];
-  PLAN = plan(designFor(st), strokes); return PLAN;
+  const d = designFor(st), P0 = plan(d); strokes = d.engrave.trim() && P0.board ? await textStrokes(P0.board.textBox, d.engrave, st.font) : [];
+  PLAN = plan(d, strokes); return PLAN;
 }
 function setGame(g) {
-  const keep = st.game === g; st.game = g; if (!keep) { st.size = GAMES[g].def; st.pieces = GAMES[g].pieces.slice(0, 1); st.extras = {}; st.fill = "none"; }
+  const keep = st.game === g; st.game = g; if (keep) return;
+  st.size = GAMES[g].def; st.pieces = GAMES[g].pieces.slice(0, 1); st.extras = {}; st.fill = "none";
+  const ui = UI(); if (ui.thicks && !ui.thicks.includes(st.thick)) st.thick = ui.thicks[0];
 }
 
 /* ---------- render ---------- */
 function renderGames() {
-  $("games").innerHTML = Object.entries(GAMES).map(([g, gm]) => {
-    const CARD = { crib: ["cherry"], chess: ["maple", "black"], backgammon: ["cherry", "black"], mancala: ["oak"], go: ["maple"], tafl: ["walnut", "teal"], morris: ["oak", "black"] }[g];
-    const p = plan({ game: g, size: gm.def, thick: "0.75", wood: CARD[0], fill: CARD[1] || "none", pieces: [] }).parts[0];
-    const from = Math.min(...Object.values(GAME.sizes[g]).map(s => s[1]));
-    return `<div class="gcw">${g === POPULAR ? '<span class="rib">Most popular</span>' : ""}<button class="gc" data-g="${g}"><div class="pv">${partSVG(p, { pad: 6, fill: CARD[1] })}</div><div class="tb"><b>${gm.n}</b><span>${gm.blurb}</span><em>from ${money(from)}</em></div></button></div>`;
-  }).join("");
+  const card = ([g, gm]) => {
+    const c = CARD[g] || {}, d = { game: g, size: c.size || gm.def, thick: "0.75", wood: c.wood || "walnut", fill: c.fill || "none", pieces: [], colors: c.colors, lightWood: c.lightWood || "maple", darkWood: "walnut" };
+    const sizes = Object.values(GAME.sizes[g]), from = GAME.perColor.includes(g) ? Math.min(...sizes.map(s => s[1])) * 2 : Math.min(...sizes.map(s => s[1]));
+    return `<div class="gcw">${gm.rib ? `<span class="rib">${gm.rib}</span>` : ""}<button class="gc" data-g="${g}"><div class="pv">${partSVG(hero(plan(d)), { pad: 6, fill: c.fill })}</div><div class="tb"><b>${gm.n}</b><span>${gm.blurb}</span><em>from ${money(from)}</em></div></button></div>`;
+  };
+  const list = Object.entries(GAMES);
+  $("games").innerHTML = `<div class="cat-h"><h2>Modern game night</h2><p>Meeples, hex maps, word games and gear for the games you already love.</p></div>
+    <div class="games">${list.filter(([, g]) => g.cat === "modern").map(card).join("")}</div>
+    <div class="cat-h second"><h2>The classics</h2><p>Heirloom boards with pieces cut to match.</p></div>
+    <div class="games">${list.filter(([, g]) => g.cat !== "modern").map(card).join("")}</div>`;
   document.querySelectorAll(".gc").forEach(b => b.onclick = () => { setGame(b.dataset.g); go(2); });
 }
 function chips(el, items, cur, on) { $(el).innerHTML = items.map(([k, label]) => `<button class="chip${k === cur ? " on" : ""}" data-k="${k}">${label}</button>`).join(""); $(el).querySelectorAll(".chip").forEach(b => b.onclick = () => on(b.dataset.k)); }
-function swatches(el, cur, on, priced) {
+function swatches(el, isOn, on, priced) {
   $(el).innerHTML = HG.woods.map(w => { const m = TRAY.woods[w.id][1], img = woodImg(w.id);
-    return `<button class="sw${w.id === cur ? " on" : ""}" data-k="${w.id}"><i style="${img ? `background-image:url(${img})` : `background:linear-gradient(135deg,${w.base},${w.dark})`}"></i><span>${w.name}</span>${priced ? `<small>${m === 1 ? "Included" : m > 2 ? "Premium" : "+" + Math.round((m - 1) * 100) + "%"}</small>` : ""}</button>`; }).join("");
+    return `<button class="sw${isOn(w.id) ? " on" : ""}" data-k="${w.id}"><span class="ck">✓</span><i style="${img ? `background-image:url(${img})` : `background:linear-gradient(135deg,${w.base},${w.dark})`}"></i><span>${w.name}</span>${priced ? `<small>${m === 1 ? "Included" : m > 2 ? "Premium" : "+" + Math.round((m - 1) * 100) + "%"}</small>` : ""}</button>`; }).join("");
   $(el).querySelectorAll(".sw").forEach(b => b.onclick = () => on(b.dataset.k));
 }
 function renderControls() {
-  const gm = G(), sz = GAME.sizes[st.game];
-  chips("sizes", Object.entries(gm.sizes).map(([k, s]) => [k, `${s.n} <small>${s.d} · ${money(sz[k][1])}</small>`]), st.size, k => { st.size = k; update(); });
+  const gm = G(), sz = GAME.sizes[st.game], ui = UI(), per = GAME.perColor.includes(st.game);
+  chips("sizes", Object.entries(gm.sizes).map(([k, s]) => [k, `${s.n} <small>${s.d} · ${money(sz[k][1])}${per ? "/color" : ""}</small>`]), st.size, k => { st.size = k; update(); });
   $("sizeWhy").textContent = gm.why[st.size];
-  swatches("woods", st.wood, k => { st.wood = k; update(); }, true); $("woodWhy").textContent = WHY[st.wood];
-  chips("thicks", Object.entries(TRAY.thick).map(([k, t]) => [k, `${t[0]} <small>${k === "0.75" ? "standard" : k === "0.5" ? "slim · −10%" : "heavy · +8%"}</small>`]), st.thick, k => { st.thick = k; update(); });
+  // wood / colors / terrain
+  const terr = ui.wood === "terrain" || ui.wood === "frame";
+  $("terrRow").hidden = !terr;
+  if (terr) { const kinds = st.game === "hexmap" ? ["forest", "fields", "pasture", "hills", "mountains", "water"] : ["forest", "fields", "pasture", "hills", "mountains", "desert"];
+    $("terr").innerHTML = kinds.map(t => { const w = TERRAIN[t].wood, img = woodImg(w); return `<div><i style="${img ? `background-image:url(${img})` : `background:${WOODS[w].base}`}"></i><span>${TERRAIN[t].n}<small>${WOODS[w].name}</small></span></div>`; }).join(""); }
+  $("woodRow").hidden = ui.wood === "terrain";
+  if (ui.wood === "colors") {
+    $("woodH").textContent = `Colors · ${st.colors.length} picked (1 to 6)`;
+    swatches("woods", id => st.colors.includes(id), k => { const on = st.colors.includes(k); if (on && st.colors.length > 1) st.colors = st.colors.filter(c => c !== k); else if (!on && st.colors.length < 6) st.colors = [...st.colors, k]; update(); }, true);
+    $("woodWhy").textContent = "Each color is a different hardwood. No paint, no dye: the wood is the color.";
+  } else if (ui.wood !== "terrain") {
+    $("woodH").textContent = ui.woodLabel || "Wood";
+    swatches("woods", id => id === st.wood, k => { st.wood = k; update(); }, true); $("woodWhy").textContent = WHY[st.wood];
+  }
+  $("thickRow").hidden = !ui.thick;
+  if (ui.thick) chips("thicks", Object.entries(TRAY.thick).filter(([k]) => !ui.thicks || ui.thicks.includes(k)).map(([k, t]) => [k, `${t[0]} <small>${k === "0.75" ? "standard" : k === "0.5" ? "slim · −10%" : "heavy · +8%"}</small>`]), st.thick, k => { st.thick = k; update(); });
   // step 3
-  const pcs = gm.pieces; $("piecesCard").hidden = !pcs.length;
+  const pcs = gm.pieces, chosen = st.pieces.filter(k => pcs.includes(k)), pw = ui.pw || (chosen.length ? ["Light pieces", "Dark pieces"] : null);
+  $("pcsWrap").hidden = !pcs.length; $("pwoods").hidden = !pw; $("piecesCard").hidden = !pcs.length && !pw;
   $("pieces").innerHTML = pcs.map(k => { const pr = GAME.pieces[k], on = st.pieces.includes(k), lw = TRAY.woods[st.lightWood][1], dw = TRAY.woods[st.darkWood][1];
     return `<button class="opt${on ? " on" : ""}" data-k="${k}"><div><b>${PIECE_SETS[k].n}</b><small>${PIECE_SETS[k].sub} · cut from two woods</small></div><span class="pr">${on ? "Added ✓" : "+" + money(Math.round(pr[1] * (lw + dw) / 2))}</span></button>`; }).join("");
   $("pieces").querySelectorAll(".opt").forEach(b => b.onclick = () => { const k = b.dataset.k; st.pieces = st.pieces.includes(k) ? st.pieces.filter(x => x !== k) : [...st.pieces, k]; update(); });
-  $("pwoods").hidden = !st.pieces.filter(k => pcs.includes(k)).length;
-  swatches("lightW", st.lightWood, k => { st.lightWood = k; update(); }); swatches("darkW", st.darkWood, k => { st.darkWood = k; update(); });
-  $("fillCard").hidden = !GAME.fillGames.includes(st.game);
+  if (pw) { $("pwL").textContent = pw[0]; $("pwD").textContent = pw[1]; swatches("lightW", id => id === st.lightWood, k => { st.lightWood = k; update(); }); swatches("darkW", id => id === st.darkWood, k => { st.darkWood = k; update(); }); }
+  $("fillCard").hidden = !(ui.fill && GAME.fillGames.includes(st.game));
   chips("fills", Object.entries(GAME.fills).map(([k, f]) => [k, f[0].replace(" epoxy fill", "") + (f[1] ? ` <small>+${money(f[1])}</small>` : "")]), st.fill, k => { st.fill = k; update(); });
   $("fillWhy").textContent = FILLS[st.fill];
+  $("engrCard").hidden = !ui.text;
   chips("fonts", Object.entries(FONTS).map(([k, f]) => [k, f.n]), st.font, k => { st.font = k; update(); });
-  $("extras").innerHTML = (GAME.extrasFor[st.game] || []).map(k => { const e = GAME.extras[k], n = st.extras[k] || 0;
+  const ex = GAME.extrasFor[st.game] || []; $("exCard").hidden = !ex.length;
+  $("extras").innerHTML = ex.map(k => { const e = GAME.extras[k], n = st.extras[k] || 0;
     return `<button class="opt${n ? " on" : ""}" data-k="${k}"><div><b>${e[0]}</b><small>${n ? "In your box" : "Tap to add"}</small></div><span class="pr">${n ? "Added ✓" : "+" + money(e[1])}</span></button>`; }).join("");
   $("extras").querySelectorAll(".opt").forEach(b => b.onclick = () => { const k = b.dataset.k; st.extras[k] = st.extras[k] ? 0 : 1; update(); });
 }
 function renderPreview() {
-  if (!PLAN) return; const [board, ...rest] = PLAN.parts, sz = G().sizes[st.size];
-  $("pv").innerHTML = partSVG(board, { fill: st.fill === "none" ? null : st.fill, fillLines: st.game === "go" }); $("pv").classList.toggle("tilt", TILT);
-  $("pvCap").textContent = `${G().n} · ${sz.n} ${sz.d} · ${WOODS[st.wood].name}`;
-  const bx = boxSVG(PLAN.parts); $("box").innerHTML = bx ? `<h3 style="margin:16px 0 6px">In the box</h3>${bx}` : "";
+  if (!PLAN) return; const h = hero(PLAN), sz = G().sizes[st.size], d = designFor(st);
+  $("pvSvg").innerHTML = partSVG(h, { fill: d.fill === "none" ? null : d.fill, fillLines: st.game === "go" });
+  const wn = GAME.perColor.includes(st.game) ? st.colors.map(c => WOODS[c].name).join(", ") : UI().wood === "terrain" ? "six hardwoods" : WOODS[st.wood].name;
+  $("pvCap").textContent = `${G().n} · ${sz.n} · ${wn}`;
+  const bx = PLAN.noBox ? "" : boxSVG(PLAN.parts); $("box").innerHTML = bx ? `<h3 style="margin:16px 0 6px">In the box</h3>${bx}` : "";
+  if (VIEW === "3d") build3D();
 }
+
+/* ---------- real-look 3D (three.js): the board and pieces on a tabletop ---------- */
+let T3 = null, buildId = 0;
+const SURF_DEF = { linen: { n: "Linen", c: ["#ece3d3", "#d9cdb8"] }, slate: { n: "Slate", c: ["#3b3d40", "#26282b"] }, oak: { n: "Oak table", img: "img/wood/oak.jpg" } };
+function surfCanvas(k) {
+  const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d"), d = SURF_DEF[k];
+  g.fillStyle = d.c[0]; g.fillRect(0, 0, 512, 512); const id = g.getImageData(0, 0, 512, 512);
+  for (let i = 0; i < id.data.length; i += 4) { const n = (Math.random() - 0.5) * (k === "slate" ? 22 : 14) + (k === "linen" ? ((i / 4) % 512 % 3 === 0 ? -5 : 0) + (((i / 4 / 512) | 0) % 3 === 0 ? -5 : 0) : 0); id.data[i] += n; id.data[i + 1] += n; id.data[i + 2] += n; }
+  g.putImageData(id, 0, 0); return c;
+}
+async function init3D() {
+  if (T3) return T3;
+  const THREE = await import("three"), { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+  const cv = $("v3"), r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(Math.min(2, devicePixelRatio)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 5, 8000);
+  scene.add(new THREE.HemisphereLight(0xfff4e6, 0x4a3828, 1.0));
+  const sun = new THREE.DirectionalLight(0xffe0b8, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 8; sun.shadow.bias = -0.0004; scene.add(sun, sun.target);
+  const rim = new THREE.DirectionalLight(0xcfe0ff, 0.5); rim.position.set(500, 260, -400); scene.add(rim);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshStandardMaterial({ roughness: 0.92 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const ctl = new OrbitControls(cam, cv); ctl.enableDamping = true; ctl.zoomSpeed = 0.35; ctl.rotateSpeed = 0.6; ctl.maxPolarAngle = Math.PI * 0.46; ctl.autoRotate = true; ctl.autoRotateSpeed = 0.5;
+  cv.addEventListener("pointerdown", () => ctl.autoRotate = false);
+  const grp = new THREE.Group(); scene.add(grp);
+  const size = () => { const w = cv.clientWidth || 600, h = cv.clientHeight || 400; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+  new ResizeObserver(size).observe(cv); size();
+  (function loop() { requestAnimationFrame(loop); if (VIEW !== "3d") return; ctl.update(); r.render(scene, cam); })();
+  T3 = { THREE, r, scene, cam, ctl, grp, ground, sun, woodTex: {} };
+  setSurface(SURF); return T3;
+}
+function setSurface(k) {
+  SURF = k; document.querySelectorAll("#surf button").forEach(b => b.classList.toggle("on", b.dataset.s === k)); if (!T3) return;
+  const { THREE, ground } = T3, m = ground.material;
+  const tx = SURF_DEF[k].img ? new THREE.TextureLoader().load(SURF_DEF[k].img) : new THREE.CanvasTexture(surfCanvas(k));
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(SURF_DEF[k].img ? 5 : 14, SURF_DEF[k].img ? 5 : 14); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+  m.map = tx; m.color.set(0xffffff); m.needsUpdate = true;
+}
+function woodTex(id) {
+  const { THREE, woodTex } = T3; if (woodTex[id]) return woodTex[id];
+  const src = WDATA[id] || woodImg(id); let tx = null;
+  if (src) { tx = new THREE.TextureLoader().load(src); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(1 / 160, 1 / 160); tx.colorSpace = THREE.SRGBColorSpace; }
+  return (woodTex[id] = tx);
+}
+const sideMat = id => { const { THREE } = T3, tx = woodTex(id); return new THREE.MeshStandardMaterial({ map: tx, color: tx ? 0xd8cbbb : (WOODS[id]?.dark || "#8a6a42"), roughness: 0.7 }); };
+function extrude(poly, depth, topMat, side, W, H, bevel = true) {
+  const { THREE } = T3, sh = new THREE.Shape(poly.map(p => new THREE.Vector2(p[0], p[1])));
+  const geo = new THREE.ExtrudeGeometry(sh, { depth, curveSegments: 6, bevelEnabled: bevel, bevelThickness: Math.min(1.8, depth * 0.16), bevelSize: Math.min(1.6, depth * 0.14), bevelSegments: 3 });
+  const uv = geo.attributes.uv, pos = geo.attributes.position, g0 = geo.groups[0];
+  for (let i = g0.start; i < g0.start + g0.count; i++) uv.setXY(i, pos.getX(i) / W, pos.getY(i) / H);
+  uv.needsUpdate = true;
+  const m = new T3.THREE.Mesh(geo, [topMat, side]); m.castShadow = m.receiveShadow = true; return m;
+}
+async function build3D() {
+  const my = ++buildId; $("pvLoad").textContent = "Setting the table…";
+  const t = await init3D(); if (my !== buildId) return;
+  const { THREE, grp, cam, ctl, sun } = t, h = hero(PLAN), d = designFor(st), fill = d.fill === "none" ? null : d.fill;
+  const W = h.W, H = h.H, S = 2048 / Math.max(W, H), pw = Math.max(64, Math.round(W * S)), ph = Math.max(64, Math.round(H * S));
+  const stand = st.game === "meeple";
+  const baseCv = h.outlines.length ? await raster(partSVG(h, { pad: 0, fill, fillLines: st.game === "go", embed: true, flat: true, only: "base", px: [pw, ph] }), pw, ph) : null;
+  const ovCv = h.overlay?.length && !stand ? await raster(partSVG(h, { pad: 0, embed: true, flat: true, only: "overlay", px: [pw, ph] }), pw, ph) : null;
+  if (my !== buildId) return;
+  grp.children.slice().forEach(m => { grp.remove(m); m.geometry?.dispose(); });
+  const mat = c => { const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; return new THREE.MeshStandardMaterial({ map: tx, roughness: 0.55 }); };
+  const inner = new THREE.Group(); inner.rotation.x = -Math.PI / 2; inner.position.set(-W / 2, 0, H / 2); grp.add(inner);
+  if (baseCv) { const tm = mat(baseCv); h.outlines.forEach(o => inner.add(extrude(o.poly, h.T, tm, sideMat(h.wood), W, H))); }
+  const z0 = baseCv ? h.T : 0;
+  if (ovCv) { const tm = mat(ovCv); (h.overlay || []).forEach(o => { const m = extrude(o.poly, PIECE_T, tm, sideMat(o.wood), W, H); m.position.z = z0; inner.add(m); }); }
+  if (stand) (h.overlay || []).forEach((o, i) => {
+    const xs = o.poly.map(p => p[0]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, ys = o.poly.map(p => p[1]), y0 = Math.min(...ys);
+    const local = o.poly.map(p => [p[0] - cx, p[1] - y0]), wm = new THREE.MeshStandardMaterial({ map: woodTex(o.wood), color: woodTex(o.wood) ? 0xffffff : WOODS[o.wood].base, roughness: 0.6 });
+    if (wm.map) { wm.map = wm.map.clone(); wm.map.repeat.set(1, 1); wm.map.needsUpdate = true; }
+    const m = extrude(local, PIECE_T, wm, sideMat(o.wood), 60, 60); const n = h.overlay.length, a = (i - (n - 1) / 2) * 0.16;
+    m.position.set(Math.sin(a) * 160, 0, 120 - Math.cos(a) * 160 - PIECE_T / 2); m.rotation.y = -a * 0.8; grp.add(m);
+  });
+  const R = stand ? 180 : Math.max(W, H), T = stand ? 30 : z0 + (h.overlay?.length ? PIECE_T : 0);
+  const sc = sun.shadow.camera; sc.left = sc.bottom = -R * 1.2; sc.right = sc.top = R * 1.2; sc.near = 10; sc.far = R * 6; sc.updateProjectionMatrix();
+  sun.position.set(-R * 0.7, R * 1.6, R * 0.9); sun.target.position.set(0, 0, 0);
+  if (!t.framed || t.framedFor !== st.game + st.size) {
+    cam.position.set(R * 0.15, R * (stand ? 0.55 : 1.05), R * (stand ? 1.3 : 1.15)); ctl.target.set(0, T * (stand ? 0.6 : 0.3), 0);
+    ctl.minDistance = R * 0.45; ctl.maxDistance = R * 3; t.framed = true; t.framedFor = st.game + st.size;
+  }
+  $("pvLoad").textContent = "Drag to look around · pinch or scroll to zoom";
+}
+function setView(v) {
+  VIEW = v; document.querySelectorAll("#vtog button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  $("pv").classList.toggle("three", v === "3d"); $("surf").hidden = v !== "3d"; $("pvLoad").textContent = "";
+  if (v === "3d") build3D();
+}
+$("surf").innerHTML = Object.entries(SURF_DEF).map(([k, s]) => `<button data-s="${k}" title="${s.n}" style="${s.img ? `background-image:url(${s.img})` : `background:${s.c[0]}`}"></button>`).join("");
+document.querySelectorAll("#surf button").forEach(b => b.onclick = () => setSurface(b.dataset.s));
+document.querySelectorAll("#vtog button").forEach(b => b.onclick = () => setView(b.dataset.v));
+
+/* ---------- cart + inline checkout ---------- */
 function cartHTML(full) {
   const q = quote(), row = (l, p) => `<div class="line"><span>${esc(l)}</span><span>${money(p)}</span></div>`;
-  let h = `<div class="card cart"><div class="cart-h"><h2>${full ? "Your order" : "Your board"}</h2><span class="badge">${esc(G().n)}</span></div>`;
-  h += row(full ? q.board[0][0].replace(/^[^·]+· /, "") : `${G().sizes[st.size].n} · ${WOODS[st.wood].name}`, q.board[0][1]);
+  let h = `<div class="card cart"><div class="cart-h"><h2>${full ? "Your order" : "Your build"}</h2><span class="badge">${esc(G().n)}</span></div>`;
+  h += row(full ? q.board[0][0].replace(/^[^·]+· /, "") : `${G().sizes[st.size].n}${GAME.perColor.includes(st.game) ? ` · ${st.colors.length} colors` : UI().wood === "terrain" ? "" : " · " + WOODS[st.wood].name}`, q.board[0][1]);
   q.board.slice(1).forEach(b => h += row(b[0], b[1]));
   if (full) { q.pieces.forEach(p => h += row(p[0], p[1])); q.extras.forEach(e => h += row(e[0], e[2])); }
   else { if (q.pieces.length) h += row(q.pieces.length > 1 ? `${q.pieces.length} piece sets` : q.pieces[0][0].split(" · ")[0], q.piecesT); if (q.extras.length) h += row(q.extras.length + " extra" + (q.extras.length > 1 ? "s" : ""), q.extrasT); }
-  if (full) h += `<ul class="incl"><li>Surfaced flat, carved, rounded edges</li><li>Hand-sanded and oiled</li><li>Ships in 7–10 days</li></ul>`;
+  if (full) h += `<ul class="incl"><li>Surfaced flat, carved, edges eased</li><li>Hand-sanded and oiled</li><li>Ships in 7–10 days</li></ul>`;
   h += `<div class="tot"><div class="grand"><span>Total</span><span id="totv">${money(lastTot ?? q.total)}</span></div><small>${q.ship ? "Includes $9 shipping · free over $150" : "Free shipping included"}</small>${q.ship ? `<p class="nudge">Add ${money(150 - q.sub)} more for free shipping</p>` : ""}</div>`;
-  if (full) h += `<input type="text" id="coName" placeholder="Your name" autocomplete="name" value="${esc(window._coName || "")}"><button class="btn big" id="checkout">Checkout · ${money(q.total)}</button><div id="coMsg"></div><div class="share"><button class="btn ghost sm" id="copyL">Copy link</button><button class="btn ghost sm" id="saveI">Save image</button></div><p class="foot">Each board is unique. Grain and color will vary, that's the point.</p>`;
-  else h += `<button class="btn big" id="toReview">Review &amp; checkout</button>`;
+  h += full ? `<div id="coBox"></div>${HGCheckout.shareHTML()}<p class="foot">Each piece is unique. Grain and color will vary, that's the point.</p>` : `<button class="btn big" id="toReview">Review &amp; checkout</button>`;
   return h + "</div>";
 }
 function renderCart() {
-  const q = quote(); $("cart").innerHTML = cartHTML(STEP === 4); $("mtotal").textContent = money(q.total);
+  const q = quote(); $("mtotal").textContent = money(q.total);
+  if (STEP === 4 && HGCheckout.locked(CO) && $("coBox")) return;
+  $("cart").innerHTML = cartHTML(STEP === 4);
   const tv = $("totv"), from = lastTot ?? q.total, to = q.total, t0 = performance.now(); lastTot = to;
   if (from !== to) { (function tick(t) { const k = Math.min(1, (t - t0) / 450), v = from + (to - from) * (1 - Math.pow(1 - k, 3)); tv.textContent = money(Math.round(v * 100) / 100); if (k < 1) requestAnimationFrame(tick); else tv.textContent = money(to); })(t0); tv.parentNode.classList.add("flash"); }
   if ($("toReview")) $("toReview").onclick = () => go(4);
-  if ($("checkout")) { $("checkout").onclick = checkout; $("coName").oninput = e => window._coName = e.target.value; $("copyL").onclick = copyLink; $("saveI").onclick = saveImg; }
+  if ($("coBox")) { HGCheckout.mount($("coBox"), { state: CO, total: () => quote().total, needs21: () => false, purchase }); HGCheckout.bindShare($("cart"), { share: shareIt, save: saveImg, copy: copyLink }); }
 }
 function renderCutList() {
   if (!PLAN) return; const n = PLAN.parts.length;
-  $("cutList").innerHTML = PLAN.parts.map(p => `<div class="line"><span>${esc(p.label)} · ${esc(WOODS[p.wood]?.name || p.wood)}</span><span>${Math.round(p.W)}×${Math.round(p.H)} mm</span></div>`).join("") + `<p class="muted" style="margin:10px 0 0">${n > 1 ? n + " pieces of wood, " : ""}cut on our CNC, then sanded and oiled by hand.</p>`;
+  $("cutList").innerHTML = PLAN.parts.map(p => `<div class="line"><span>${esc(p.label)}${p.key === "board" ? " · " + esc(WOODS[p.wood]?.name || p.wood) : ""}</span><span>${Math.round(p.W)}×${Math.round(p.H)} mm</span></div>`).join("") + `<p class="muted" style="margin:10px 0 0">${n > 1 ? n + " pieces of wood, " : ""}cut on our CNC, then sanded and oiled by hand.</p>`;
   if (document.body.classList.contains("maker")) {
     $("makerOut").innerHTML = PLAN.parts.map(p => { const J = jobsFor(p, p.label); return `<p><b>${esc(p.label)}</b> · ${Math.round(p.W)}×${Math.round(p.H)}×${p.T} mm · ~${partMinutes(J)} min</p>` + JOBS.filter(x => !J[x.k].skip).map(x => `<details><summary>${x.n} · ${TOOLS[x.k].n} · ~${J[x.k].min} min</summary><pre>${esc(J[x.k].code.slice(0, 4000))}</pre></details>`).join(""); }).join("");
   }
 }
 let busy = 0;
-async function update() { renderControls(); const my = ++busy; await replan(); if (my !== busy) return; renderPreview(); renderCart(); if (STEP === 4) renderCutList(); }
+async function update() { if (CO.stage === "done") { CO.stage = null; CO.open = false; } renderControls(); const my = ++busy; await replan(); if (my !== busy) return; renderPreview(); renderCart(); if (STEP === 4) renderCutList(); }
 
 /* ---------- steps ---------- */
 const TXT = { 1: ["Game night, carved.", "Pick a game. We cut the board and the pieces from real hardwood."], 2: ["Size & wood", "Tap a wood to see it on your board."], 3: ["Make it yours", "Pieces, a finish, your name. All optional."], 4: ["Ready for the bench.", "Check it over. Each one is cut and finished by hand."] };
-const NXT = { 2: "Next: make it yours", 3: "Review my board", 4: "" };
+const NXT = { 2: "Next: make it yours", 3: "Review my order", 4: "" };
 function go(n) {
   STEP = Math.max(1, Math.min(4, n)); document.body.classList.remove("s-1", "s-2", "s-3", "s-4"); document.body.classList.add("s-" + STEP);
   document.querySelectorAll(".step").forEach(el => el.hidden = !el.dataset.s.split(" ").includes(String(STEP)));
   document.querySelectorAll("#steps button").forEach(b => { const k = +b.dataset.go; b.classList.toggle("on", k === STEP); b.classList.toggle("done", k < STEP); });
-  $("stTitle").textContent = STEP === 1 ? TXT[1][0] : STEP === 2 ? G().n + ": " + TXT[2][0].toLowerCase() : TXT[STEP][0]; $("stSub").textContent = TXT[STEP][1];
+  $("stTitle").textContent = STEP === 2 ? G().n : TXT[STEP][0]; $("stSub").textContent = TXT[STEP][1];
   $("stBack").hidden = STEP === 1; $("stNext").textContent = (NXT[STEP] || "Next") + " →"; $("mNext").textContent = STEP < 4 ? "Next" : "See order";
   window.scrollTo({ top: 0, behavior: "smooth" }); if (STEP > 1) update();
 }
 document.querySelectorAll("#steps button").forEach(b => b.onclick = () => go(+b.dataset.go));
 $("stBack").onclick = () => go(STEP - 1); $("stNext").onclick = () => go(STEP + 1);
 $("mNext").onclick = () => STEP < 4 ? go(STEP + 1) : $("cart").scrollIntoView({ behavior: "smooth" });
-$("tilt").onclick = () => { TILT = !TILT; $("tilt").textContent = TILT ? "Top view" : "Angled view"; $("pv").classList.toggle("tilt", TILT); };
 let et; $("engrave").oninput = e => { st.engrave = e.target.value; clearTimeout(et); et = setTimeout(update, 250); };
 
-/* ---------- share / checkout ---------- */
+/* ---------- share / save / checkout ---------- */
 const pack = () => btoa(unescape(encodeURIComponent(JSON.stringify(designFor(st)))));
 const link = () => location.origin + location.pathname + "#g=" + pack();
 function toast(m) { let t = document.querySelector(".toast"); if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 2400); }
-async function copyLink() { try { await navigator.clipboard.writeText(link()); toast("Link copied"); } catch (e) { toast("Copy blocked here"); } }
-function saveImg() { const a = document.createElement("a"); a.href = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(partSVG(PLAN.parts[0], { fill: st.fill === "none" ? null : st.fill, mm: true })); a.download = "my-handgrain-" + st.game + ".svg"; a.click(); }
-async function checkout() {
-  const btn = $("checkout"), msg = $("coMsg"); btn.disabled = true; btn.textContent = "Preparing your cut files…";
-  try {
-    await replan(); const d = designFor(st), q = quote(), id = "HG-" + Date.now().toString(36).toUpperCase().slice(-6);
-    const parts = PLAN.parts.map(p => { const J = jobsFor(p, `${id} ${p.label}`); return { key: p.key, label: p.label, wood: p.wood, W: p.W, H: p.H, T: p.T, svg: p.key === "board" ? undefined : partSVG(p, { pad: 4, mm: true }),
-      jobs: JOBS.filter(x => !J[x.k].skip).map(x => ({ k: x.k, n: x.n, tool: TOOLS[x.k].n, rpm: TOOLS[x.k].rpm, min: J[x.k].min, code: J[x.k].code })) }; });
-    const sz = G().sizes[st.size];
-    const order = { id, kind: "game", name: ($("coName").value || "").trim() || "Guest", date: new Date().toLocaleDateString("en-CA"), status: "new", thick: THICK[st.thick], rough: 25.4,
-      priceInput: d, quote: q, summary: { game: G().n, size: sz.n + " " + sz.d, wood: WOODS[st.wood].name, thick: TRAY.thick[st.thick][0], fill: GAME.fills[d.fill][0], engrave: st.engrave.trim(), font: st.font },
-      parts, svg: partSVG(PLAN.parts[0], { fill: d.fill === "none" ? null : d.fill, pad: 4, mm: true }), pack: [...q.pieces.map(p => p[0]), ...q.extras.map(e => e[1] + "× " + e[0])] };
-    if (HG.api) { const r = await fetch(HG.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "game", order }) });
-      const j = await r.json(); if (j.url) { location.href = j.url; return; } throw new Error(j.error || "Checkout failed"); }
-    const all = JSON.parse(localStorage.getItem("hg_orders") || "[]"); all.push(order); localStorage.setItem("hg_orders", JSON.stringify(all.slice(-30)));
-    msg.innerHTML = `<div class="note">Demo mode: order ${id} saved to the shop page. <a href="shop.html">Open shop</a></div>`; btn.textContent = "Order saved ✓";
-  } catch (e) { msg.innerHTML = `<div class="note warn">${esc(e.message)}</div>`; btn.disabled = false; btn.textContent = "Checkout · " + money(quote().total); }
+async function copyLink() { try { await navigator.clipboard.writeText(link()); toast("Link copied. Paste it anywhere."); } catch (e) { toast("Copy blocked here"); } }
+async function shareBlob() {   // 4:5 post-ready image: the real-look view if open, otherwise the top view on linen
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const g = c.getContext("2d");
+  g.fillStyle = "#f3ece0"; g.fillRect(0, 0, 1080, 1350);
+  let src; if (VIEW === "3d" && T3) { T3.r.render(T3.scene, T3.cam); src = T3.r.domElement; }
+  else { const h = hero(PLAN), d = designFor(st); src = await raster(partSVG(h, { pad: 10, fill: d.fill === "none" ? null : d.fill, embed: true, px: [1000, Math.round(1000 * (h.H + 20) / (h.W + 20))] }), 1000, Math.round(1000 * (h.H + 20) / (h.W + 20))); }
+  const s = Math.min(980 / src.width, 1040 / src.height), w = src.width * s, hh = src.height * s; g.drawImage(src, (1080 - w) / 2, 60 + (1040 - hh) / 2, w, hh);
+  g.fillStyle = "#2b241d"; g.font = "600 50px Fraunces, Georgia"; g.textAlign = "center"; g.fillText("I designed this.", 540, 1222);
+  g.font = "500 28px Inter, sans-serif"; g.fillStyle = "#7a6d5f"; g.fillText(`Make yours at ${HG.siteUrl.replace(/^https?:\/\//, "")}`, 540, 1272);
+  return new Promise(r => c.toBlob(r, "image/png"));
+}
+async function saveImg() { const a = document.createElement("a"); a.href = URL.createObjectURL(await shareBlob()); a.download = "my-handgrain-" + st.game + ".png"; a.click(); toast("Image saved. Ready to post."); }
+async function shareIt() {
+  const blob = await shareBlob(), file = new File([blob], "my-handgrain-" + st.game + ".png", { type: "image/png" }), data = { title: "My Handgrain " + G().n, text: "Look what I designed", url: link() };
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ ...data, files: [file] }); return; } catch (e) { return; } }
+  if (navigator.share) { try { await navigator.share(data); } catch (e) {} return; } copyLink();
+}
+async function purchase(info) {
+  await replan(); const d = designFor(st), q = quote(), id = "HG-" + Date.now().toString(36).toUpperCase().slice(-6);
+  const parts = PLAN.parts.map(p => { const J = jobsFor(p, `${id} ${p.label}`); return { key: p.key, label: p.label, wood: p.wood, W: p.W, H: p.H, T: p.T, svg: p.key === "board" ? undefined : partSVG(p, { pad: 4, mm: true }),
+    jobs: JOBS.filter(x => !J[x.k].skip).map(x => ({ k: x.k, n: x.n, tool: TOOLS[x.k].n, rpm: TOOLS[x.k].rpm, min: J[x.k].min, code: J[x.k].code })) }; });
+  const sz = G().sizes[st.size], ui = UI();
+  const order = { id, kind: "game", name: (info.name || "").trim() || "Guest", email: info.email, date: new Date().toLocaleDateString("en-CA"), status: "new", thick: PLAN.parts[0].T, rough: 25.4,
+    priceInput: d, quote: q, summary: { game: G().n, size: sz.n + " " + sz.d, wood: GAME.perColor.includes(st.game) ? st.colors.map(c => WOODS[c].name).join(", ") : ui.wood === "terrain" ? "Six terrain woods" : WOODS[st.wood].name, thick: ui.thick ? TRAY.thick[d.thick][0] : '3/8"', fill: GAME.fills[d.fill][0], engrave: d.engrave.trim(), font: st.font },
+    parts, svg: partSVG(hero(PLAN), { fill: d.fill === "none" ? null : d.fill, pad: 4, mm: true }), pack: [...q.pieces.map(p => p[0]), ...q.extras.map(e => e[1] + "× " + e[0])] };
+  if (HG.api) { const r = await fetch(HG.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "game", order, email: info.email, name: info.name, embedded: !!info.embedded }) });
+    const j = await r.json(); if (j.clientSecret || j.url) return j; throw new Error(j.error || "Checkout failed"); }
+  order.address = [info.addr, info.city, info.zip].filter(Boolean).join(", ");
+  const all = JSON.parse(localStorage.getItem("hg_orders") || "[]"); all.push(order); localStorage.setItem("hg_orders", JSON.stringify(all.slice(-30)));
+  return { demo: true, id };
 }
 
 /* ---------- start ---------- */
 if (/[?&]maker\b/.test(location.search)) document.body.classList.add("maker");
-renderGames();
+renderGames(); preloadWoods();
 const hs = location.hash.match(/^#g=(.+)/), hg = location.hash.match(/^#game=(\w+)/);
-if (hs) { try { const d = JSON.parse(decodeURIComponent(escape(atob(hs[1])))); if (GAMES[d.game]) { st = { ...st, ...d, extras: d.extras || {} }; $("engrave").value = st.engrave || ""; go(4); toast("Shared design loaded"); } else go(1); } catch (e) { go(1); } }
+if (hs) { try { const d = JSON.parse(decodeURIComponent(escape(atob(hs[1])))); if (GAMES[d.game]) { st = { ...st, ...d, extras: d.extras || {}, colors: d.colors || st.colors }; $("engrave").value = st.engrave || ""; go(4); toast("Shared design loaded"); } else go(1); } catch (e) { go(1); } }
 else if (hg && GAMES[hg[1]]) { setGame(hg[1]); go(2); } else go(1);
-window.HG_GAMES = { st: () => st, plan: () => PLAN, go, quote, update };
+window.HG_GAMES = { st: () => st, plan: () => PLAN, go, quote, update, setView };
 </script>
 </body>
 </html>

@@ -60,8 +60,8 @@
     <a class="card" href="games.html">
       <div class="swatch photo"><img src="img/photos/life-chess.jpg" alt="Walnut and maple chess board" loading="lazy"></div>
       <h3>Game Boards</h3>
-      <p>Cribbage, chess, backgammon, mancala, Go and more, with pieces cut to match.</p>
-      <span class="price">from $69</span>
+      <p>Meeples, island hex sets, word games, dice trays, plus chess, cribbage and the classics.</p>
+      <span class="price">from $24</span>
     </a>
     <article class="card soon">
       <div class="swatch topo"></div>
@@ -288,12 +288,8 @@
         <h3>Looking good.</h3>
         <dl class="summary"></dl>
         <div class="total"><span>Total</span><b class="price-live">$0</b></div>
-        <button class="btn wide" data-checkout>Checkout</button>
-        <div class="share">
-          <button class="btn ghost" data-share>Share</button>
-          <button class="btn ghost" data-snap>Save image</button>
-          <button class="btn ghost" data-copy>Copy link</button>
-        </div>
+        <div id="wizCo"></div>
+        <div id="wizShare"></div>
       </div>
 
       <div class="wiz-nav">
@@ -304,24 +300,11 @@
   </div>
 </div>
 
-<!-- CHECKOUT -->
-<div id="checkout" class="modal" hidden>
-  <form class="sheet">
-    <button type="button" class="x" data-close-co>✕</button>
-    <h3>Almost yours</h3>
-    <p class="co-line"></p>
-    <input required placeholder="Name" name="name">
-    <input required type="email" placeholder="Email" name="email">
-    <input required placeholder="Shipping address" name="addr">
-    <button class="btn wide">Pay securely</button>
-    <p class="note">Payments run through Stripe (connect your key in <code>config.js</code>).</p>
-  </form>
-</div>
-
 <div id="toast" class="toast" hidden></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="config.js"></script>
+<script src="hgcheckout.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

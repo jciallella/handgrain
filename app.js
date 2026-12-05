@@ -201,7 +201,7 @@ function sync() {
   $$(".price-live").forEach(el => el.textContent = "$" + price());
   $("[data-back]").style.visibility = step ? "visible" : "hidden";
   $("[data-next]").style.display = step === steps.length - 1 ? "none" : "";
-  if (step === steps.length - 1) summary();
+  if (step === steps.length - 1) { summary(); mountCheckout(); }
   if (location.hash.startsWith("#d=") || !wiz.hidden) history.replaceState(null, "", "#d=" + encode());
 }
 function summary() {
@@ -228,7 +228,6 @@ wiz.addEventListener("click", e => {
   if (b.matches("[data-share]")) share();
   if (b.matches("[data-copy]")) copy();
   if (b.matches("[data-snap]")) snap();
-  if (b.matches("[data-checkout]")) checkout();
 });
 $("[data-field=text]").addEventListener("input", e => { S.text = e.target.value; sync(); view.refresh(); });
 $$("[data-start]").forEach(el => el.addEventListener("click", () => open(el.dataset.start || null)));
@@ -255,24 +254,19 @@ async function share() {
 async function copy() { await navigator.clipboard.writeText(shareUrl()); toast("Link copied — paste it anywhere"); }
 async function snap() { const a = document.createElement("a"); a.href = URL.createObjectURL(await snapBlob()); a.download = "my-handgrain-board.png"; a.click(); toast("Image saved — ready for Insta"); }
 
-/* ---------- checkout ---------- */
-const co = $("#checkout");
-async function checkout() {
-  if (C.api) {
-    const btn = $("[data-checkout]"); btn.textContent = "One sec…"; btn.disabled = true;
-    try { const r = await fetch(C.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "board", design: S }) });
-      const j = await r.json(); if (j.url) { location.href = j.url; return; } toast(j.error || "Checkout failed"); }
-    catch { toast("Checkout is offline, try again in a minute"); }
-    btn.textContent = "Checkout"; btn.disabled = false; return;
-  }
-  const sub = price(), sh = ship(sub);
-  $(".co-line").textContent = `${$(".summary dd").textContent} · $${sub}${sh ? ` + $${sh} shipping` : " · free shipping"}`; co.hidden = false;
+/* ---------- checkout: inline under the button, no pop-up ---------- */
+const CO = {};
+function mountCheckout() {
+  const box = $("#wizCo"); if (!box) return;
+  HGCheckout.mount(box, { state: CO, total: () => { const p = price(); return p + ship(p); }, needs21: () => false, purchase: async info => {
+    if (C.api) { const r = await fetch(C.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "board", design: S, email: info.email, name: info.name, embedded: !!info.embedded }) });
+      const j = await r.json(); if (j.clientSecret || j.url) return j; throw new Error(j.error || "Checkout failed"); }
+    const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"), id = "HG-" + Date.now().toString(36).toUpperCase().slice(-6);
+    list.unshift({ id, kind: "board", name: info.name, email: info.email, address: [info.addr, info.city, info.zip].join(", "), date: new Date().toLocaleDateString("en-CA"), status: "new", thick: C.thick[S.thick].mm, rough: 25.4, d: { ...S } });
+    localStorage.setItem("hg_orders", JSON.stringify(list.slice(0, 30))); return { demo: true, id };
+  } });
+  const sh = $("#wizShare"); if (sh && !sh.firstChild) { sh.innerHTML = HGCheckout.shareHTML(); HGCheckout.bindShare(sh, { share, save: snap, copy }); }
 }
-co.addEventListener("click", e => { if (e.target === co || e.target.matches("[data-close-co]")) co.hidden = true; });
-co.querySelector("form").addEventListener("submit", e => { e.preventDefault(); co.hidden = true;
-  try { const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"); const fd = new FormData(e.target);
-    list.unshift({ id: "HG-" + (2000 + list.length), kind: "board", name: fd.get("name"), date: new Date().toLocaleDateString("en-CA"), status: "new", thick: C.thick[S.thick].mm, rough: 25.4, d: { ...S } });
-    localStorage.setItem("hg_orders", JSON.stringify(list)); } catch {} toast("Order received! (demo — connect Stripe to take payment)"); });
 
 /* ---------- open shared design ---------- */
 if (location.hash.startsWith("#d=")) { const d = decode(location.hash.slice(3)); if (d) { S = d; open(null, true); step = 5; sync(); } }

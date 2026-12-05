@@ -246,7 +246,7 @@ function drawPreview(cv, o) {
 const svgSrc = svg => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(String(svg || "").replace(/^<svg(?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg"'));
 const TYPE = { tray: "Rolling Tray", charcuterie: "Charcuterie", game: "Game Board" };
 const isGame = o => o.kind === "game" || o.parentKind === "game";
-const thickName = mm => ({ 12.7: '1/2"', 19.05: '3/4"', 22.225: '7/8"' }[+mm] || f(mm) + " mm");
+const thickName = mm => ({ 9.525: '3/8"', 12.7: '1/2"', 19.05: '3/4"', 22.225: '7/8"' }[+mm] || f(mm) + " mm");
 function line(o) {
   if (o.kind === "tray") return `Custom tray · ${esc(o.summary.size)} · ${esc(o.summary.wood)}`;
   if (o.kind === "game") return `${esc(o.summary?.game)} · ${esc(o.summary?.size)} · ${esc(o.summary?.wood)}${(o.parts || []).length > 1 ? ` · ${o.parts.length} blanks` : ""}`;

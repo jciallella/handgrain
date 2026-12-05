@@ -3,6 +3,7 @@ window.HG_CONFIG = {
   brand: "Handgrain",
   siteUrl: "https://handgrain.com",
   api: "",               // "/api" once deployed on Cloudflare Pages (see DEPLOY.md); empty = demo mode
+  stripePk: "",          // Stripe publishable key (pk_test_… / pk_live_…). With api set, checkout opens inline on the page.
   contactEmail: "hello@handgrain.com",
   // Prices live in pricing.mjs (shared with the checkout server).
   sizeIn:   { s: [10, 7], m: [14, 10], l: [18, 12] },
