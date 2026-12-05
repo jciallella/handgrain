@@ -17,9 +17,10 @@
   <a class="logo" href="#top"><span class="mark">◐</span> Handgrain</a>
   <nav>
     <a href="#boards">Boards</a>
+    <a href="games.html">Games</a>
+    <a href="#wood">Our wood</a>
     <a href="#how">How it works</a>
     <a href="#gallery">Gallery</a>
-    <a href="#craft">The craft</a>
     <a href="#faq">FAQ</a>
     <button class="btn small" data-start>Design yours</button>
   </nav>
@@ -48,7 +49,7 @@
       <div class="swatch photo"><img src="img/photos/tray-walnut.jpg" alt="Black walnut rolling tray with gear in its pockets" loading="lazy"></div>
       <h3>Rolling Tray</h3>
       <p>Pockets cut to fit your gear, with a rolling station built in.</p>
-      <span class="price">from $69 · kits from $104</span>
+      <span class="price">from $65 · kits from $89</span>
     </a>
     <article class="card" data-start="charcuterie">
       <div class="swatch photo"><img src="img/photos/life-charcuterie.jpg" alt="Cherry charcuterie board with cheese and grapes" loading="lazy"></div>
@@ -56,12 +57,12 @@
       <p>Juice groove, handles, a board for the table.</p>
       <span class="price">from $55</span>
     </article>
-    <article class="card" data-start="game">
+    <a class="card" href="games.html">
       <div class="swatch photo"><img src="img/photos/life-chess.jpg" alt="Walnut and maple chess board" loading="lazy"></div>
-      <h3>Game Board</h3>
-      <p>Chess, checkers, backgammon, cribbage — inlaid in two tones.</p>
-      <span class="price">from $65</span>
-    </article>
+      <h3>Game Boards</h3>
+      <p>Meeples, island hex sets, word games, dice trays, plus chess, cribbage and the classics.</p>
+      <span class="price">from $24</span>
+    </a>
     <article class="card soon">
       <div class="swatch topo"></div>
       <h3>Topo Map</h3>
@@ -136,18 +137,24 @@
   </ol>
 </section>
 
-<!-- CRAFT -->
-<section id="craft" class="section craft">
+<!-- WOOD -->
+<section id="wood" class="section craft wood">
   <div>
-    <h2>Touched by a lot of hands.</h2>
-    <p>Every board is milled from real hardwood, cut on our CNC, then sanded, eased and oiled by hand. Knots, figure, color — your board keeps them. The photo is a preview. The real one is better.</p>
+    <p class="eyebrow">Where our wood comes from</p>
+    <h2>No tree was cut down for your board.</h2>
+    <p>Every Handgrain board begins as a slab from an American tree that had already come down: felled by a storm, cleared for safety, or lost to age. We give that wood a second life. We never take a healthy tree to make a board.</p>
     <ul class="ticks">
-      <li>Solid hardwood, never veneer</li>
-      <li>Food-safe oil &amp; beeswax finish</li>
-      <li>Ships in 7–10 days</li>
+      <li>Salvaged from fallen and removed trees</li>
+      <li>One solid slab, cut, sanded and oiled by hand</li>
+      <li>Food-safe oil &amp; beeswax, nothing else</li>
     </ul>
   </div>
   <div class="grain-art"><img src="img/photos/life-workshop.jpg" alt="Hands sanding a carved tray in the workshop" loading="lazy"></div>
+  <div class="vs">
+    <div><b>One piece of wood</b><p>Your board is a single, continuous slab. The grain runs edge to edge, exactly the way the tree grew it.</p></div>
+    <div><b>Not bamboo</b><p>Bamboo boards are thin strips of grass pressed together with glue. Ours is solid hardwood with nothing holding it together but the tree itself.</p></div>
+    <div><b>Not end grain</b><p>End-grain boards are dozens of small blocks glued into a checkerboard. A solid slab keeps the whole story of the tree in one piece.</p></div>
+  </div>
 </section>
 
 <!-- FAQ -->
@@ -156,6 +163,8 @@
   <div class="faq">
     <details open><summary>Will mine look exactly like the preview?</summary><p>The layout, size and cuts will. The wood won't — and that's the point. Every board is cut from its own piece of hardwood, so the grain, color and figure are one of a kind.</p></details>
     <details><summary>How long does it take?</summary><p>Most boards ship in 7–10 days. We cut, sand and oil each one by hand, and we send you a photo before it goes out.</p></details>
+    <details><summary>Where does the wood come from?</summary><p>From American trees that had already come down: storm falls, trees removed for safety or construction, and trees at the end of their life. We never cut down a healthy tree to make a board.</p></details>
+    <details><summary>Why not bamboo or end grain?</summary><p>Bamboo and end-grain boards are built from many small pieces glued together. Every Handgrain board is one solid slab, so the grain is continuous and the only thing holding it together is the wood itself.</p></details>
     <details><summary>What wood do you use?</summary><p>Solid hardwood only: hard maple, white oak, cherry, black walnut, spalted maple, purpleheart, shedua, and figured burl for something truly one of a kind. Never veneer, never plywood.</p></details>
     <details><summary>Is it food safe?</summary><p>Yes. Charcuterie and game boards are finished with food-safe mineral oil and beeswax.</p></details>
     <details><summary>What thickness should I pick?</summary><p>3/4" is the sweet spot for most boards. 1/2" is lighter and easier to carry. 7/8" feels heavy and premium, and gives deep pockets more room on trays.</p></details>
@@ -279,12 +288,8 @@
         <h3>Looking good.</h3>
         <dl class="summary"></dl>
         <div class="total"><span>Total</span><b class="price-live">$0</b></div>
-        <button class="btn wide" data-checkout>Checkout</button>
-        <div class="share">
-          <button class="btn ghost" data-share>Share</button>
-          <button class="btn ghost" data-snap>Save image</button>
-          <button class="btn ghost" data-copy>Copy link</button>
-        </div>
+        <div id="wizCo"></div>
+        <div id="wizShare"></div>
       </div>
 
       <div class="wiz-nav">
@@ -295,24 +300,11 @@
   </div>
 </div>
 
-<!-- CHECKOUT -->
-<div id="checkout" class="modal" hidden>
-  <form class="sheet">
-    <button type="button" class="x" data-close-co>✕</button>
-    <h3>Almost yours</h3>
-    <p class="co-line"></p>
-    <input required placeholder="Name" name="name">
-    <input required type="email" placeholder="Email" name="email">
-    <input required placeholder="Shipping address" name="addr">
-    <button class="btn wide">Pay securely</button>
-    <p class="note">Payments run through Stripe (connect your key in <code>config.js</code>).</p>
-  </form>
-</div>
-
 <div id="toast" class="toast" hidden></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="config.js"></script>
+<script src="hgcheckout.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

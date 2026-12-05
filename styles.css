@@ -1,4 +1,4 @@
-:root{
+:root{color-scheme:light;
   --paper:#f6f1e9; --paper2:#ede4d6; --ink:#2b241d; --muted:#7a6d5f;
   --oak:#c89b6a; --walnut:#5a3d2b; --accent:#3f5a40; --line:#d9cdbb;
   --r:14px; --serif:"Fraunces",Georgia,serif; --sans:"Inter",system-ui,sans-serif;
@@ -193,3 +193,9 @@ a.card{display:block;color:inherit}
 .masonry figure{aspect-ratio:1;border-radius:10px}
 .masonry figure.more{display:none}.masonry.all figure.more{display:block}
 @media(max-width:860px){.masonry{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* wood story */
+.wood .vs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4rem;border-top:1px solid var(--line,#e3d8c7);padding-top:2rem}
+.wood .vs b{font-family:var(--serif,Georgia);font-size:1.15rem;font-weight:600}.wood .vs p{font-size:.95rem;margin:.4rem 0 0}
+@media(max-width:860px){.wood .vs{grid-template-columns:1fr}}
+button,input,select,textarea{color:inherit}.opts button{color:var(--ink)}.opts button.sel{color:var(--paper)}

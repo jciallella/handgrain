@@ -1,0 +1,93 @@
+// Handgrain inline checkout + share bar, shared by the homepage wizard, tray.html and games.html.
+// Checkout never pops up: the button opens a form right under itself and turns into "Purchase now".
+// With a Stripe publishable key (config.js stripePk) and the API on, Stripe's embedded checkout
+// (address + card) mounts in the same spot. Without it, the page runs in demo mode.
+(function () {
+  const C = window.HG_CONFIG || {}, money = v => "$" + (+v).toFixed(2).replace(/\.00$/, "");
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const css = `
+  .hgco{margin-top:12px}
+  .hgco-go{width:100%;padding:14px;font-size:16px;border-radius:999px;border:0;background:#2b241d;color:#f6f1e9;font:inherit;font-weight:700;cursor:pointer;transition:background .3s,transform .15s}
+  .hgco-go:hover{filter:brightness(1.1)}.hgco-go:active{transform:scale(.99)}.hgco-go:disabled{opacity:.7;cursor:default}
+  .hgco.open .hgco-go{background:#3f7a46}
+  .hgco-panel{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .45s cubic-bezier(.2,.8,.2,1),opacity .35s,margin .45s;margin-top:0}
+  .hgco.open .hgco-panel{grid-template-rows:1fr;opacity:1;margin-bottom:12px}.hgco.noanim .hgco-panel{transition:none}
+  .hgco-in{overflow:hidden;min-height:0}
+  .hgco-f{display:grid;gap:8px;padding:2px}
+  .hgco-f input[type=text],.hgco-f input[type=email]{width:100%;font:inherit;font-size:14.5px;color:#2b241d;background:#fbf8f3;border:1px solid #e3d8c7;border-radius:10px;padding:11px 12px;transition:border-color .2s,box-shadow .2s}
+  .hgco-f input:focus{outline:0;border-color:#c89b6a;box-shadow:0 0 0 3px #c89b6a33}
+  .hgco-f input.bad{border-color:#b4432c;box-shadow:0 0 0 3px #b4432c22}
+  .hgco-f .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .hgco-21{display:flex;gap:8px;align-items:center;font-size:13.5px}
+  .hgco-fine{font-size:12px;color:#7a6d5f;margin:2px 0 0;display:flex;gap:6px;align-items:center}
+  .hgco-msg:empty{display:none}.hgco-msg{font-size:13px;color:#b4432c;margin-top:6px}
+  .hgco-pay:empty{display:none}.hgco-pay{margin-top:10px;border-radius:12px;overflow:hidden;background:#fff}
+  .hgco-done{text-align:center;padding:16px 6px 4px;animation:hgIn .5s ease both}
+  .hgco-done .ck{width:54px;height:54px;border-radius:50%;background:#3f7a46;display:grid;place-items:center;margin:0 auto 10px;animation:hgPop .5s cubic-bezier(.2,1.4,.4,1) both}
+  .hgco-done a{color:#2b241d;font-weight:600}.hgco-done b{display:block;font-family:Fraunces,Georgia,serif;font-size:20px}.hgco-done p{font-size:13px;color:#7a6d5f;margin:6px 0 0}
+  @keyframes hgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes hgPop{from{transform:scale(.4)}to{transform:scale(1)}}
+  .hgshare{display:grid;grid-template-columns:1.25fr 1fr auto;gap:8px;margin-top:12px;align-items:center}
+  .hgshare button{font:inherit;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:999px;padding:9px 12px;transition:all .2s;white-space:nowrap}
+  .hgshare svg{width:16px;height:16px;flex:none}
+  .hs-share{background:#c89b6a;color:#2b241d;border:0;font-weight:700}.hs-share:hover{background:#d6ab7c}
+  .hs-save{background:#fff;color:#2b241d;border:1.5px solid #2b241d;font-weight:600}.hs-save:hover{background:#2b241d;color:#f6f1e9}
+  .hs-copy{background:none;border:0;color:#7a6d5f;text-decoration:underline;text-underline-offset:3px;padding:9px 4px!important}.hs-copy:hover{color:#2b241d}
+  @media (prefers-reduced-motion:reduce){.hgco-panel{transition:none}}`;
+  if (!document.getElementById("hgco-css")) { const st = document.createElement("style"); st.id = "hgco-css"; st.textContent = css; document.head.appendChild(st); }
+
+  const ICON = {
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>',
+    save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+    check: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  };
+  const shareHTML = () => `<div class="hgshare"><button type="button" class="hs-share" data-hs="share">${ICON.share}Share</button><button type="button" class="hs-save" data-hs="save">${ICON.save}Save image</button><button type="button" class="hs-copy" data-hs="copy">${ICON.copy}Copy link</button></div>`;
+  function bindShare(root, h) { root.querySelectorAll("[data-hs]").forEach(b => b.onclick = () => h[b.dataset.hs] && h[b.dataset.hs]()); }
+
+  let stripeP = null;
+  const stripe = () => !C.stripePk ? null : (stripeP = stripeP || new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://js.stripe.com/v3/"; s.onload = () => res(window.Stripe(C.stripePk)); s.onerror = rej; document.head.appendChild(s); }));
+  const live = () => !!(C.api && C.stripePk);
+
+  // o: { state, total:()=>n, needs21:()=>bool, purchase: async info => ({clientSecret}|{url}|{demo:true,id}), onDone? }
+  function mount(el, o) {
+    const S = o.state; S.f = S.f || {};
+    if (S.stage === "done") { el.innerHTML = S.doneHTML; return; }
+    if (S.stage === "paying" && el.querySelector(".hgco-pay iframe")) return;
+    const t = money(o.total()), n21 = o.needs21 && o.needs21(), demo = !live();
+    el.innerHTML = `<div class="hgco${S.open ? " open noanim" : ""}">
+      <div class="hgco-panel"><div class="hgco-in"><form class="hgco-f" novalidate>
+        <input type="text" name="name" placeholder="Full name" autocomplete="name" value="${esc(S.f.name)}">
+        <input type="email" name="email" placeholder="Email for your receipt and photos" autocomplete="email" value="${esc(S.f.email)}">
+        ${demo ? `<input type="text" name="addr" placeholder="Street address" autocomplete="street-address" value="${esc(S.f.addr)}">
+        <div class="row2"><input type="text" name="city" placeholder="City" autocomplete="address-level2" value="${esc(S.f.city)}"><input type="text" name="zip" placeholder="State + ZIP" autocomplete="postal-code" value="${esc(S.f.zip)}"></div>` : ""}
+        ${n21 ? `<label class="hgco-21"><input type="checkbox" name="age21" ${S.f.age21 ? "checked" : ""}> I'm 21 or older</label>` : ""}
+        <p class="hgco-fine">${ICON.lock}${demo ? "Secure checkout by Stripe. Demo mode until Stripe is connected." : "Next: shipping and card, right here. Secure checkout by Stripe."}</p>
+      </form><div class="hgco-msg"></div><div class="hgco-pay"></div></div></div><button type="button" class="hgco-go">${S.open ? "Purchase now · " + t : "Checkout · " + t}</button></div>`;
+    const box = el.querySelector(".hgco"), btn = box.querySelector(".hgco-go"), form = box.querySelector("form"), msg = box.querySelector(".hgco-msg");
+    requestAnimationFrame(() => box.classList.remove("noanim"));
+    form.addEventListener("input", e => { const i = e.target; S.f[i.name] = i.type === "checkbox" ? i.checked : i.value; i.classList.remove("bad"); });
+    form.addEventListener("submit", e => { e.preventDefault(); btn.click(); });
+    btn.onclick = async () => {
+      if (!S.open) { S.open = true; box.classList.add("open"); btn.textContent = "Purchase now · " + money(o.total()); setTimeout(() => form.querySelector("input").focus({ preventScroll: true }), 350); setTimeout(() => btn.scrollIntoView({ behavior: "smooth", block: "nearest" }), 460); return; }
+      const need = ["name", "email", ...(demo ? ["addr", "city", "zip"] : [])], bad = need.filter(k => !String(S.f[k] || "").trim() || (k === "email" && !/^\S+@\S+\.\S+$/.test(S.f[k])));
+      form.querySelectorAll("input").forEach(i => i.classList.toggle("bad", bad.includes(i.name)));
+      if (bad.length) { msg.textContent = "Fill in the highlighted fields."; return; }
+      if (n21 && !S.f.age21) { msg.textContent = "Please confirm you're 21 or older to order gear."; return; }
+      msg.textContent = ""; btn.disabled = true; btn.textContent = "Securing your order…";
+      try {
+        const r = await o.purchase({ ...S.f, embedded: live() });
+        if (r.clientSecret && live()) {
+          S.stage = "paying"; const sp = await stripe(), ck = await sp.initEmbeddedCheckout({ clientSecret: r.clientSecret });
+          form.style.display = "none"; btn.style.display = "none"; ck.mount(box.querySelector(".hgco-pay")); return;
+        }
+        if (r.url) { location.href = r.url; return; }
+        S.stage = "done";
+        S.doneHTML = `<div class="hgco-done"><div class="ck">${ICON.check}</div><b>Order ${esc(r.id)} is in.</b><p>${demo ? "Demo mode: saved to your shop page. Connect Stripe to take real payments." : "Check your email for the receipt."}</p>${demo ? '<p><a href="shop.html">Open the shop page</a></p>' : ""}</div>`;
+        el.innerHTML = S.doneHTML; o.onDone && o.onDone(r);
+      } catch (e) { btn.disabled = false; btn.textContent = "Purchase now · " + money(o.total()); msg.textContent = e.message || "Something went wrong. Try again."; }
+    };
+  }
+  const locked = S => S && (S.stage === "paying" || S.stage === "done");
+  window.HGCheckout = { mount, locked, shareHTML, bindShare, ICON, live };
+})();

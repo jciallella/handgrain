@@ -26,3 +26,16 @@ Midjourney renders, stand-ins until you shoot real boards:
 - `img/wood/` — top-down wood photos. The tray builder fills the board with them; the 3D wizard crops each board differently. Hard maple has no photo yet (drawn texture).
 - `img/gear/` — product cutouts that sit inside the pockets and show in the catalog and cart. Swap `paper-brown`/`paper-white` for official RAW / Zig-Zag pack shots from your supplier.
 Same file name = drop-in replacement.
+
+
+## Games builder (games.html)
+Cribbage, chess & checkers, backgammon, mancala, Go, Tafl and Nine Men's Morris, with pieces cut to match.
+- `gamekit.mjs` makes every board and piece sheet as geometry, then per-bit G-code (1/8" peg holes, V-bit lines + text, 1/4" pockets + tabbed cutout, roundover). Pure JS, tested in Node.
+- A game order is several blanks (board, light pieces, dark pieces). The shop page shows a tab per blank; batching runs every blank of every selected order with M0 swaps.
+- Prices: `GAME` + `quoteGame()` in pricing.mjs, recomputed by the checkout server.
+- Pieces are flat (2.5D) because the X-Carve has no rotary axis.
+
+### Modern game night (games.html)
+Meeple sets (cut with a 1/8" bit, 1/2" cutting length), island hex set (19 terrain hexes in six woods, number tokens, optional carved frame), hex terrain tile packs, word game set (board, 100 letter tiles, 4 racks), dice trays and card & token caddies. Letters and numbers use a built-in single-stroke font so they V-carve cleanly.
+- "Real look" view: three.js render of the cut file on linen, slate or an oak table.
+- Checkout is inline everywhere (`hgcheckout.js`): Checkout opens a form under itself and becomes Purchase now. With `api` + `stripePk` set in config.js, Stripe's embedded checkout mounts in place.

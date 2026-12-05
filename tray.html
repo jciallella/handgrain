@@ -9,10 +9,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Pacifico&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
+<script src="hgcheckout.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <style>
-:root{--bg:#f6f1e9;--bg2:#fbf8f3;--card:#fff;--line:#e3d8c7;--fg:#2b241d;--mut:#7a6d5f;--lime:#2b241d;--lime2:#c89b6a;--oak:#c89b6a;--pur:#c89b6a;--warn:#b4432c;--r:16px;--serif:'Fraunces',Georgia,serif}
+:root{color-scheme:light;--bg:#f6f1e9;--bg2:#fbf8f3;--card:#fff;--line:#e3d8c7;--fg:#2b241d;--mut:#7a6d5f;--lime:#2b241d;--lime2:#c89b6a;--oak:#c89b6a;--pur:#c89b6a;--warn:#b4432c;--r:16px;--serif:'Fraunces',Georgia,serif}
 *{box-sizing:border-box}
+button,input,select,textarea{color:inherit}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 body{background:var(--bg);min-height:100vh}
 header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:18px 20px 4px;max-width:1300px;margin:0 auto}
@@ -214,6 +216,7 @@ details.rs>summary{list-style:none;display:flex;gap:8px;align-items:center;flex-
 @media(max-width:980px){body:not(.s-5) aside{display:none}}
 
 body:not(.maker) #carve{display:none}
+.src{font-size:12.5px;color:#3f7a46;margin:10px 0 0}.src a{color:inherit}
 body:not(.s-2) .s2only{display:none}
 .cgtabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.cgtabs .chip{flex:none}
 @media(max-width:620px){.steps{gap:0}.steps button{padding:6px 4px}.steps button+button:before{width:8px;margin-right:2px}}
@@ -293,7 +296,7 @@ body.s-5 .cart .have,body.s-5 .cart .empty a{display:none}
     <h3>Thickness <span class="tip" data-tip="Thicker boards allow deeper pockets, so your gear sits lower and the tray feels heavier.">?</span></h3><div class="chips" id="thicks"></div><p class="why" id="thickWhy"></p>
     <div class="note warn hide" id="thickTip">Heads up on 1/2": pockets max out at 8.7 mm, so a lighter sits about 5 mm proud and stand-up papers only get an 8.7 mm slot. Go 3/4" if you want the paper slot to really hold.</div>
     
-    <h3>Wood <span class="tip" data-tip="All solid hardwood. Price goes up with how rare and figured the wood is. Burl is the rarest.">?</span></h3><div class="swatches" id="woods"></div><p class="why" id="woodWhy"></p>
+    <h3>Wood <span class="tip" data-tip="All solid hardwood. Price goes up with how rare and figured the wood is. Burl is the rarest.">?</span></h3><div class="swatches" id="woods"></div><p class="why" id="woodWhy"></p><p class="src">One solid slab from an American tree that had already come down. We never cut a healthy tree. <a href="index.html#wood">Our wood</a></p>
     <h3>Style <span class="tip" data-tip="Classic is one solid board. Butcher block glues up strips of two woods for a striped look.">?</span></h3><div class="chips" id="styles"></div>
     <div id="riverRow" class="hide"><h3>Resin color</h3><div class="chips" id="rivers"></div></div>
     </section></div>
@@ -1206,28 +1209,25 @@ async function hgShare(){const url=tShareUrl();try{const f=new File([await board
   if(navigator.canShare&&navigator.canShare({files:[f]}))return await navigator.share({title:'My Handgrain tray',text:'Look what I designed',url,files:[f]});
   if(navigator.share)return await navigator.share({title:'My Handgrain tray',url});}catch(e){}hgCopy();}
 // checkout: price, cut files and job sheet travel with the order so the shop page can run it
-window.hgCheckout=async()=>{
-  const msg=$('coMsg');
-  if(!onItems().length){msg.innerHTML='<div class="note warn">Add at least one piece first.</div>';return;}
-  const gearOn=quote().gearT>0;if(gearOn&&$('co21')&&!$('co21').checked){msg.innerHTML='<div class="note warn">Please confirm you\'re 21 or older to order gear.</div>';return;}
-  $('checkout').textContent='Preparing your cut files…';$('checkout').disabled=true;
-  try{
+window.hgPurchase=async(info)=>{
+  if(!onItems().length)throw new Error('Add at least one piece first.');
+  {
     await genAll();
     const q=quote(),D=jobSheetData();
-    const order={id:'HG-'+Date.now().toString(36).toUpperCase().slice(-6),kind:'tray',name:$('coName').value.trim()||'Guest',date:new Date().toLocaleDateString('en-CA'),status:'new',
+    const order={id:'HG-'+Date.now().toString(36).toUpperCase().slice(-6),kind:'tray',name:(info.name||'').trim()||'Guest',email:info.email,date:new Date().toLocaleDateString('en-CA'),status:'new',
       thick:THICK[st.thick].mm,rough:+$('rough').value||25.4,design:packDesign(),quote:q,
       summary:{size:SIZES[st.size].n+' '+SIZES[st.size].d,wood:WOODS[st.wood].n,thick:THICK[st.thick].n,style:STYLES[st.style].n+(st.style==='river'?' · '+RIVERS[st.river].n:''),engrave:st.engrave,font:st.font,W:D.W,H:D.H},
       priceInput:{size:st.size,wood:st.wood,thick:st.thick,style:st.style,river:st.river,engrave:st.engrave,items:onItems().map(i=>({kind:i.kind,cat:i.cat,type:i.type,buy:!!(i.buy&&product(i))})),extras:st.extras},
       pockets:D.pockets,svg:boardSVG(st,{id:'o',small:true,plain:true}),
       jobs:JOBS.filter(J=>!GJOBS[J.k].skip).map((J,i)=>({k:J.k,n:J.n,tool:TOOLS[J.k].n,rpm:TOOLS[J.k].rpm,min:GJOBS[J.k].min,code:GJOBS[J.k].code})),
       cardText:(st.cardText||'').slice(0,20),pack:[...q.gear.map(g=>g[0]),...q.extras.map(e=>e[1]+'× '+e[0]),...(st.extras.cardEng&&st.cardText?['Card engraving: "'+st.cardText.slice(0,20)+'"']:[])]};
-    if(HG.api){const r=await fetch(HG.api+'/checkout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind:'tray',order,age21:$('co21').checked})});
-      const j=await r.json();if(j.url){location.href=j.url;return;}throw new Error(j.error||'Checkout failed');}
+    if(HG.api){const r=await fetch(HG.api+'/checkout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind:'tray',order,age21:!!info.age21,email:info.email,name:info.name,embedded:!!info.embedded})});
+      const j=await r.json();if(j.clientSecret||j.url)return j;throw new Error(j.error||'Checkout failed');}
+    order.address=[info.addr,info.city,info.zip].filter(Boolean).join(', ');
     let list=[];try{list=JSON.parse(localStorage.getItem('hg_orders')||'[]');}catch(e){}
     list.unshift(order);try{localStorage.setItem('hg_orders',JSON.stringify(list.slice(0,8)));}catch(e){}
-    msg.innerHTML='<div class="note">Order '+order.id+' saved (demo mode, no payment taken). It shows up on the <a href="shop.html">shop page</a> with its cut files.</div>';
-  }catch(e){msg.innerHTML='<div class="note warn">'+esc(String(e.message||e))+'</div>';}
-  $('checkout').textContent='Checkout';$('checkout').disabled=false;
+    return {demo:true,id:order.id};
+  }
 };
 // open a shared design
 if(location.hash.startsWith('#t=')){try{unpackDesign(JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3))))));st.mode='pieces';setTimeout(()=>{renderAll();renderCart&&renderCart();toast('Shared design loaded');},60);}catch(e){}}
@@ -1272,7 +1272,9 @@ function renderCatalog(){
   $('catalog').querySelectorAll('.pc').forEach(b=>b.onclick=e=>{if(e.target.closest('.ib'))return showInfo(b.dataset.c);addPiece(b.dataset.c);});
 }
 var lastTot=null;
+window.CO_T=window.CO_T||{};
 function renderCart(flash){
+  if(HGCheckout.locked(window.CO_T)&&$("coBox")){$("mtotal").textContent=money(quote().total);return;}
   const q=quote(),on=onItems(),sz=SIZES[st.size],wd=WOODS[st.wood],th=THICK[st.thick];
   const buying=on.filter(i=>i.buy&&product(i)),have=on.filter(i=>!i.buy&&product(i)),feats=on.filter(i=>i.kind==='cat'&&CAT[i.cat].feat);
   const sel=Object.entries(st.extras).filter(([k,n])=>n>0&&EXTRAS[k]),buyT=buying.reduce((a,i)=>a+product(i).p,0),exT=sel.reduce((a,[k,n])=>a+EXTRAS[k].p*n,0);
@@ -1295,9 +1297,7 @@ function renderCart(flash){
   h+='</div><div class="tot"><div><span>Subtotal</span><span>'+money(q.sub)+'</span></div><div><span>Shipping</span><span>'+(q.ship?money(q.ship):'Free')+'</span></div>'+
     (q.ship?'<p class="nudge">Add '+money(150-q.sub)+' more for free shipping</p>':'')+'<div class="grand"><span>Total</span><span id="totv">'+money(lastTot??q.total)+'</span></div></div>';
   const needs21=buying.length>0||sel.some(([k])=>!['oil','card','cardEng'].includes(k));
-  h+='<div class="co-f"><input id="coName" placeholder="Your name" autocomplete="name" value="'+esc(window._coName||'')+'">'+(needs21?'<label><input type="checkbox" id="co21"'+(window._co21?' checked':'')+'> I\'m 21 or older</label>':'')+'</div>';
-  h+='<button class="btn big" id="checkout">Checkout · '+money(q.total)+'</button><div id="coMsg"></div>';
-  h+='<div class="share"><button class="btn ghost sm" id="shareT">Share</button><button class="btn ghost sm" id="snapT">Save image</button><button class="btn ghost sm" id="copyT">Copy link</button></div>';
+  h+='<div id="coBox"></div>'+HGCheckout.shareHTML();
   h+='<div class="muted" style="margin-top:10px;font-size:12px">Ships in 7–10 days. Rolling accessories are sold for tobacco use only; you must be 21+ to order gear.</div></div>';
   $('cart').innerHTML=h;$('mtotal').textContent=money(q.total);
   const tv=$('totv'),from=lastTot??q.total,to=q.total,t0=performance.now();lastTot=to;
@@ -1307,9 +1307,9 @@ function renderCart(flash){
   C_.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const it=st.items.find(i=>i.u===+b.dataset.buy);it.buy=true;renderCart();renderSel&&renderSel();});
   C_.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.x;st.extras[k]=Math.max(0,(st.extras[k]||0)+ +b.dataset.d);renderCart();renderAddons();});
   C_.querySelectorAll('[data-info]').forEach(el=>el.onclick=()=>showInfo(el.dataset.info));
-  $('coName').oninput=e=>window._coName=e.target.value;if($('cardTx'))$('cardTx').oninput=e=>st.cardText=e.target.value;if($('co21'))$('co21').onchange=e=>window._co21=e.target.checked;
-  $('checkout').onclick=()=>window.hgCheckout&&window.hgCheckout();
-  $('shareT').onclick=()=>hgShare();$('snapT').onclick=()=>hgSnap();$('copyT').onclick=()=>hgCopy();
+  if($('cardTx'))$('cardTx').oninput=e=>st.cardText=e.target.value;
+  HGCheckout.mount($('coBox'),{state:(window.CO_T=window.CO_T||{}),total:()=>quote().total,needs21:()=>needs21,purchase:info=>window.hgPurchase(info)});
+  HGCheckout.bindShare(C_,{share:hgShare,save:hgSnap,copy:hgCopy});
 }
 {const _ra=renderAll;renderAll=function(){_ra();renderCart();renderTiers();};
  const _rc=renderControls;renderControls=function(){_rc();$('sizeWhy').textContent=SIZES[st.size].why;$('thickWhy').textContent=THICK[st.thick].why+' Every board is surfaced flat to exact thickness first.';
