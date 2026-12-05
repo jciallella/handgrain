@@ -19,3 +19,10 @@ Design-your-own hand-finished wood boards — custom-fit rolling trays, charcute
 - Measure rough stock with calipers and enter it per order. Air-cut new files first.
 
 Demo mode (no `api` in config.js): orders save in the browser and show in the shop next to sample orders.
+
+## Images (`img/`)
+Midjourney renders, stand-ins until you shoot real boards:
+- `img/photos/` — tray + lifestyle photos (galleries, board cards, craft section). Set `rendersNote: false` in `config.js` once they're real.
+- `img/wood/` — top-down wood photos. The tray builder fills the board with them; the 3D wizard crops each board differently. Hard maple has no photo yet (drawn texture).
+- `img/gear/` — product cutouts that sit inside the pockets and show in the catalog and cart. Swap `paper-brown`/`paper-white` for official RAW / Zig-Zag pack shots from your supplier.
+Same file name = drop-in replacement.

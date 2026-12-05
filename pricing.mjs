@@ -11,7 +11,7 @@ export const BOARD = {
   upcharge: { tray: 30, charcuterie: 35, game: 45 },      // "Designed" vs "Simple"
   sizeAdd:  { s: 0, m: 20, l: 45 },
   thickAdd: { "0.5": -5, "0.75": 0, "0.875": 8 },
-  woodAdd:  { maple: 0, cherry: 10, walnut: 20, oak: 10, ash: 5, padauk: 30 },
+  woodAdd:  { maple: 0, oak: 10, cherry: 10, walnut: 20, spalted: 30, purple: 30, shedua: 35, burl: 90 },
   extras:   { pocket: 8, magnet: 20, groove: 6, handles: 10 },
   textAdd: 10
 };
@@ -27,21 +27,25 @@ export function priceBoard(d) {
 /* ---------- custom-fit rolling trays (tray.html) ---------- */
 export const TRAY = {
   sizes:  { pocket: ["Pocket 9×6\"", 49], small: ["Small 12×8\"", 69], medium: ["Medium 16×10\"", 89], large: ["Large 19×12\"", 119], xl: ["XL 19×16\"", 149] },
-  woods:  { maple: ["Maple", 1], oak: ["White oak", 1], cherry: ["Cherry", 1.15], walnut: ["Walnut", 1.3], padauk: ["Padauk", 1.4], purple: ["Purpleheart", 1.45], zebra: ["Zebrawood", 1.55], charred: ["Charred oak", 1.2] },
+  woods:  { maple: ["Hard maple", 1], oak: ["White oak", 1], cherry: ["Cherry", 1.15], walnut: ["Black walnut", 1.3], spalted: ["Spalted maple", 1.45], purple: ["Purpleheart", 1.5], shedua: ["Shedua", 1.55], burl: ["Burl", 2.6] },
   thick:  { "0.5": ["1/2\"", 0.9], "0.75": ["3/4\"", 1], "0.875": ["7/8\"", 1.08] },
   styles: { classic: ["Classic", 0], butcher: ["Butcher block", 25], river: ["Resin river", 45] },
   rivers: { teal: "Ocean", purple: "Galaxy", green: "Moss" },
   freePockets: 4, pocketAdd: 5, tracedAdd: 3, engrave: 12,
-  gear: {   // catalog id -> [product, price]
+  gear: {   // catalog id -> [product, price]  (placeholder prices: set your real ones)
     bic: ["Bic classic lighter", 2.49], bicmini: ["Bic mini lighter", 1.99], clipper: ["Clipper lighter", 2.99],
-    pap70: ["Single wide papers", 1.99], pap114: ["1¼ papers", 2.49], papking: ["King size slim papers", 2.99],
-    cones: ["King cones, 3-pack tube", 3.99], tips: ["Filter tips booklet", 1.49],
+    rawsw: ["RAW Classic Single Wide", 1.99], raw114: ["RAW Classic 1¼", 2.29], rawkss: ["RAW Classic King Size Slim", 2.79],
+    rawblk114: ["RAW Black 1¼", 2.49], rawblkkss: ["RAW Black King Size Slim", 2.99], rawhemp: ["RAW Organic Hemp 1¼", 2.49],
+    zzsw: ["Zig-Zag Original White", 1.79], zz114: ["Zig-Zag 1¼ Orange", 2.19], zzkss: ["Zig-Zag King Size Slim", 2.69],
+    zzut: ["Zig-Zag Ultra Thin 1¼", 2.29], zzhemp: ["Zig-Zag Organic Hemp 1¼", 2.49],
+    rawcones: ["RAW Classic King cones, 3 pack", 3.99], zzcones: ["Zig-Zag King cones, 3 pack", 3.99],
+    rawtips: ["RAW Original tips booklet", 1.49], zztips: ["Zig-Zag tips booklet", 1.49],
     g2: ["2\" 4-piece grinder", 14.99], g25: ["2.5\" 4-piece grinder", 24.99], g3: ["3\" 4-piece grinder", 34.99],
     cvs: ["CVault Small", 17.99], cvm: ["CVault Medium", 24.99], cvl: ["CVault Large", 31.99],
-    pokers: ["Bamboo pokers (5)", 1.99], scissors: ["Trimming scissors", 7.99], wick: ["Hemp wick spool", 4.99]
+    pokers: ["Bamboo pokers, 3 pack", 1.49], scissors: ["Small trimming scissors", 7.99], wick: ["Hemp wick spool", 4.99]
   },
   photoGear: { lighter: "bic", grinder: "g25", container: "cvs", scissors: "scissors", poker: "pokers" },
-  extras: { cones32: ["King cones, 32 pack", 11.99], hemp: ["Hemp papers, 3 booklets", 5.99], tips3: ["Filter tips, 3 pack", 3.99], wick20: ["Hemp wick, 20 ft", 4.99], pok10: ["Bamboo pokers, 10 pack", 2.99], oil: ["Board care oil", 8.99], card: ["Steel scraper card", 4.99] }
+  extras: { card: ["Stainless steel scraper card", 4.99], scissors: ["Small trimming scissors", 7.99], pok3: ["Bamboo pokers, 3 pack", 1.49], cones32: ["RAW Classic King cones, 32 pack", 11.99], raw3: ["RAW Classic 1¼, 3 booklets", 5.99], zz3: ["Zig-Zag 1¼, 3 booklets", 5.49], tips3: ["RAW tips, 3 booklets", 3.99], wick20: ["Hemp wick, 20 ft", 4.99], oil: ["Board care oil", 8.99] }
 };
 // input: { size, wood, thick, style, river, engrave, items:[{kind:'cat'|'photo', cat?, type?, buy}], extras:{id:qty} }
 export function quoteTray(d) {

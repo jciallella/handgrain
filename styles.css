@@ -130,3 +130,15 @@ a.card{display:block;color:inherit}
 .foot{align-items:flex-start;gap:2rem;flex-wrap:wrap}.foot b{font-family:var(--serif);color:var(--ink);font-size:1.1rem}
 .foot-links{display:flex;gap:1.4rem;flex-wrap:wrap}.foot-links a:hover{color:var(--ink)}
 @media(max-width:860px){.fit{grid-template-columns:1fr;gap:2rem}}
+
+.swatch.photo{overflow:hidden;background:#efe6d8}.swatch.photo img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.card:hover .swatch.photo img{transform:scale(1.04)}
+.fit-art{background:#efe6d8;overflow:hidden}.fit-art img{width:100%;height:100%;object-fit:cover;display:block}
+.grain-art{overflow:hidden;background:#efe6d8}.grain-art img{width:100%;height:100%;object-fit:cover;display:block}
+.gallery h2{margin-bottom:1.2rem}
+.gal-row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.gal-row figure{margin:0;flex:0 0 min(80%,460px);scroll-snap-align:start;position:relative}
+.gal-row img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:16px;display:block;background:#efe6d8}
+.gal-row figcaption{position:absolute;left:12px;bottom:12px;background:rgba(246,241,233,.92);padding:5px 12px;border-radius:999px;font-size:.82rem;font-weight:600}
+.gal-note{color:var(--muted);font-size:.8rem;margin-top:.6rem}
+.woods button i{background-size:cover!important;background-position:center!important}

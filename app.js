@@ -20,9 +20,19 @@ const price = () => priceBoard(S);
 /* ---------- procedural wood texture (seeded = every board unique) ---------- */
 function rng(seed) { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32; }
 
+// real wood photos: each board gets its own crop/flip of the photo, so every preview is different
+const WIMG = {};
+C.woods.forEach(w => { if (!w.img) return; const im = new Image(); im.src = `img/wood/${w.img}.jpg`; im.onload = () => { WIMG[w.id] = im; window.hgRefresh && window.hgRefresh(); }; });
 function woodCanvas(wood, seed, w = 1024, h = 720) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   const g = c.getContext("2d"), r = rng(seed);
+  const im = WIMG[wood.id];
+  if (im) {
+    const z = 1 + r() * 0.4, sw = Math.min(im.naturalWidth, im.naturalWidth / z), sh = Math.min(im.naturalHeight, sw * h / w);
+    const sx = r() * (im.naturalWidth - sw), sy = r() * (im.naturalHeight - sh);
+    g.save(); if (r() < 0.5) { g.translate(w, 0); g.scale(-1, 1); } if (r() < 0.5) { g.translate(0, h); g.scale(1, -1); }
+    g.drawImage(im, sx, sy, sw, sh, 0, 0, w, h); g.restore(); return c;
+  }
   g.fillStyle = wood.base; g.fillRect(0, 0, w, h);
   const knots = Array.from({ length: 1 + Math.floor(r() * 3) }, () => ({ x: r() * w, y: r() * h, s: 20 + r() * 50 }));
   for (let i = 0; i < 140; i++) {
@@ -157,18 +167,20 @@ hero.resize(); hero.refresh();
 // cycle hero boards
 const heroSet = [
   { type: "game", tier: "specific", game: "chess", wood: "walnut" },
-  { type: "tray", tier: "specific", wood: "cherry", text: "Sunday Club", extra: ["pocket"] },
-  { type: "charcuterie", tier: "specific", wood: "maple", extra: ["groove", "handles"], corner: "round" }
+  { type: "charcuterie", tier: "specific", wood: "spalted", extra: ["groove"], corner: "soft" },
+  { type: "charcuterie", tier: "specific", wood: "cherry", extra: ["groove", "handles"], corner: "round" },
+  { type: "game", tier: "specific", game: "chess", wood: "shedua" }
 ];
 let hi = 0;
 setInterval(() => { if (!$("#wizard").hidden) return; hi = (hi + 1) % heroSet.length; S = { ...defaults, ...heroSet[hi] }; hero.refresh(); }, 5000);
 
 /* ---------- wizard ---------- */
 const wiz = $("#wizard"); const steps = $$(".step"); let step = 0; let view;
-$(".woods").innerHTML = C.woods.map(w => `<button data-v="${w.id}"><i style="background:repeating-linear-gradient(95deg,${w.base} 0 6px,${w.dark} 6px 8px,${w.base} 8px 14px)"></i>${w.name}<br><small>${BOARD.woodAdd[w.id] ? "+$" + BOARD.woodAdd[w.id] : "included"}</small></button>`).join("");
+$(".woods").innerHTML = C.woods.map(w => `<button data-v="${w.id}"><i style="background:${w.img ? `url(img/wood/${w.img}.jpg)` : `repeating-linear-gradient(95deg,${w.base} 0 6px,${w.dark} 6px 8px,${w.base} 8px 14px)`}"></i>${w.name}<br><small>${BOARD.woodAdd[w.id] ? "+$" + BOARD.woodAdd[w.id] : "included"}</small></button>`).join("");
 
-function open(type) {
+function open(type, keep = false) {
   if (type === "tray") { location.href = "tray.html"; return; }
+  if (!keep && !type) S = { ...defaults, seed: Math.floor(Math.random() * 1e6) };
   wiz.hidden = false; document.body.style.overflow = "hidden";
   if (!view) view = makeScene($("#viewCanvas"));
   if (type) S = { ...defaults, seed: Math.floor(Math.random() * 1e6), type };
@@ -261,7 +273,9 @@ co.querySelector("form").addEventListener("submit", e => { e.preventDefault(); c
     localStorage.setItem("hg_orders", JSON.stringify(list)); } catch {} toast("Order received! (demo — connect Stripe to take payment)"); });
 
 /* ---------- open shared design ---------- */
-if (location.hash.startsWith("#d=")) { const d = decode(location.hash.slice(3)); if (d) { S = d; open(null); step = 5; sync(); } }
+if (location.hash.startsWith("#d=")) { const d = decode(location.hash.slice(3)); if (d) { S = d; open(null, true); step = 5; sync(); } }
+window.hgRefresh = () => { hero.refresh(); if (view && !wiz.hidden) view.refresh(); };
+document.querySelectorAll("[data-renders]").forEach(el => el.hidden = C.rendersNote === false);
 
 /* ---------- footer contact ---------- */
 document.querySelectorAll("[data-mail]").forEach(el => el.textContent = C.contactEmail || "");

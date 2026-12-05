@@ -7,12 +7,15 @@ window.HG_CONFIG = {
   // Prices live in pricing.mjs (shared with the checkout server).
   sizeIn:   { s: [10, 7], m: [14, 10], l: [18, 12] },
   thick:    { "0.5": { n: '1/2"', mm: 12.7 }, "0.75": { n: '3/4"', mm: 19.05 }, "0.875": { n: '7/8"', mm: 22.225 } },
+  rendersNote: true,      // shows "preview renders" under the photo galleries; set false once they're real shop photos
   woods: [
-    { id: "maple",  name: "Maple",  add: 0,  base: "#e3c79f", dark: "#c9a676" },
-    { id: "cherry", name: "Cherry", add: 10, base: "#b9714a", dark: "#94522f" },
-    { id: "walnut", name: "Walnut", add: 20, base: "#6b4632", dark: "#4a2e1f" },
-    { id: "oak",    name: "White Oak", add: 10, base: "#cfae7f", dark: "#a8865a" },
-    { id: "ash",    name: "Ash",    add: 5,  base: "#ddc49a", dark: "#b89d70" },
-    { id: "padauk", name: "Padauk", add: 30, base: "#b2482c", dark: "#86301a" }
+    { id: "maple",   name: "Hard maple",    base: "#e4cfa4", dark: "#c9a676" },
+    { id: "oak",     name: "White oak",     base: "#cfae7f", dark: "#a8865a", img: "oak" },
+    { id: "cherry",  name: "Cherry",        base: "#b9714a", dark: "#94522f", img: "cherry" },
+    { id: "walnut",  name: "Black walnut",  base: "#6b4632", dark: "#4a2e1f", img: "walnut" },
+    { id: "spalted", name: "Spalted maple", base: "#e3d6bd", dark: "#2e2a26", img: "spalted" },
+    { id: "purple",  name: "Purpleheart",   base: "#7b3e6c", dark: "#4f1f45", img: "purpleheart" },
+    { id: "shedua",  name: "Shedua",        base: "#a06a3a", dark: "#6b4220", img: "shedua" },
+    { id: "burl",    name: "Burl",          base: "#c58f50", dark: "#7a4a1e", img: "burl", premium: true }
   ]
 };
