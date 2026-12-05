@@ -111,3 +111,22 @@ input:focus{outline:none;border-color:var(--oak)}
 .co-line{color:var(--muted)}
 .toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:.7rem 1.2rem;border-radius:99px;z-index:40;font-size:.9rem}
 [hidden]{display:none!important}
+
+a.card{display:block;color:inherit}
+.fit{display:grid;grid-template-columns:1fr 1.1fr;gap:4rem;align-items:center}
+.fit h2{margin-bottom:1rem}.muted-l{color:var(--muted);font-size:1.08rem;max-width:34rem}
+.fit-art{position:relative;aspect-ratio:16/10;border-radius:18px;background:repeating-linear-gradient(92deg,#6b4632 0 7px,#5a3a27 7px 10px,#77503a 10px 17px);box-shadow:0 30px 60px -30px rgba(60,40,20,.55)}
+.fit-art i{position:absolute;background:rgba(30,15,6,.6);border-radius:10px;box-shadow:inset 0 3px 6px rgba(0,0,0,.45)}
+.fit-art .p1{left:6%;top:9%;width:20%;height:32%;border-radius:50%}.fit-art .p2{left:30%;top:12%;width:26%;height:9%}
+.fit-art .p3{left:30%;top:27%;width:30%;height:4%;border-radius:4px}.fit-art .p4{left:66%;top:9%;width:26%;height:36%;border-radius:50%}
+.fit-art .deck{left:16%;top:52%;width:48%;height:40%;background:rgba(30,15,6,.25)}.fit-art .gut{left:68%;top:52%;width:14%;height:48%;border-radius:8px 8px 0 0}
+.faq{max-width:760px;display:grid;gap:.6rem}
+.faq details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem 1.2rem}
+.faq summary{cursor:pointer;font-weight:600;list-style:none}.faq summary::after{content:"+";float:right;color:var(--muted)}
+.faq details[open] summary::after{content:"–"}.faq p{color:var(--muted);margin-top:.6rem}
+.care-steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
+.care-steps li{background:#fff;border:1px solid var(--line);border-radius:14px;padding:1.2rem}
+.care-steps b{display:block;font-family:var(--serif);font-size:1.15rem;margin-bottom:.3rem}.care-steps span{color:var(--muted)}
+.foot{align-items:flex-start;gap:2rem;flex-wrap:wrap}.foot b{font-family:var(--serif);color:var(--ink);font-size:1.1rem}
+.foot-links{display:flex;gap:1.4rem;flex-wrap:wrap}.foot-links a:hover{color:var(--ink)}
+@media(max-width:860px){.fit{grid-template-columns:1fr;gap:2rem}}

@@ -1,0 +1,82 @@
+// POST /api/checkout  → { url } of a Stripe Checkout page.
+// The price is ALWAYS recomputed here from pricing.mjs; whatever price the page shows is ignored.
+import { priceBoard, quoteTray, BOARD, TRAY, ship } from "../../pricing.mjs";
+import { json, newId, stripe, saveOrder, checkGcode } from "./_lib.js";
+
+const THICK_MM = { "0.5": 12.7, "0.75": 19.05, "0.875": 22.225 };
+const SIZE_IN = { s: [10, 7], m: [14, 10], l: [18, 12] };
+const cents = v => Math.round(v * 100);
+
+function cleanBoard(d = {}) {
+  const pick = (v, ok, def) => (ok.includes(v) ? v : def);
+  return {
+    type: pick(d.type, ["charcuterie", "game"], null),
+    tier: pick(d.tier, ["generic", "specific"], "generic"),
+    game: pick(d.game, ["chess", "checkers", "backgammon", "cribbage"], "chess"),
+    size: pick(d.size, Object.keys(SIZE_IN), "m"),
+    thick: pick(d.thick, Object.keys(THICK_MM), "0.75"),
+    corner: pick(d.corner, ["soft", "round", "square"], "soft"),
+    wood: pick(d.wood, Object.keys(BOARD.woodAdd), "maple"),
+    text: String(d.text || "").replace(/[^\p{L}\p{N} .,'&!?:-]/gu, "").slice(0, 24),
+    font: pick(d.font, ["serif", "sans", "script"], "serif"),
+    extra: (Array.isArray(d.extra) ? d.extra : []).filter(e => ["groove", "handles"].includes(e)),
+    seed: Math.abs(parseInt(d.seed) || 0) % 1e6
+  };
+}
+
+export async function onRequestPost({ request, env }) {
+  if (!env.STRIPE_SECRET_KEY || !env.ORDERS) return json({ error: "Checkout isn't set up yet" }, 503);
+  let body; try { body = await request.json(); } catch { return json({ error: "Bad request" }, 400); }
+  const origin = new URL(request.url).origin, id = newId(), date = new Date().toISOString().slice(0, 10);
+  let order, lines, shipping;
+
+  if (body.kind === "board") {
+    const d = cleanBoard(body.design);
+    if (!d.type) return json({ error: "Unknown board type" }, 400);
+    const price = priceBoard(d), [a, b] = SIZE_IN[d.size];
+    const title = `${d.type === "game" ? "Game board" + (d.tier === "specific" ? " · " + d.game : "") : "Charcuterie board"} · ${a}×${b}" ${d.wood}`;
+    lines = [{ name: title, amount: price, qty: 1 }];
+    shipping = ship(price);
+    order = { id, kind: "board", status: "pending", date, thick: THICK_MM[d.thick], rough: 25.4, d, total: price + shipping };
+  } else if (body.kind === "tray") {
+    const o = body.order || {};
+    let q; try { q = quoteTray(o.priceInput || {}); } catch (e) { return json({ error: e.message }, 400); }
+    if (q.gearT > 0 && body.age21 !== true && o.age21 !== true) return json({ error: "Please confirm you're 21 or older to order gear." }, 400);
+    const W = +o.summary?.W, H = +o.summary?.H, T = THICK_MM[o.priceInput.thick];
+    if (!(W > 50 && W < 600 && H > 50 && H < 600)) return json({ error: "Bad board size" }, 400);
+    const jobs = (Array.isArray(o.jobs) ? o.jobs : []).slice(0, 6);
+    for (const j of jobs) { const bad = checkGcode(j.code, W, H, Math.max(T, +o.rough || 25.4)); if (bad) return json({ error: "Cut file rejected: " + bad }, 400); }
+    lines = [{ name: "Custom-fit rolling tray · " + q.board[0][0], amount: q.boardTotal, qty: 1 },
+      ...q.gear.map(g => ({ name: g[0], amount: g[1], qty: 1 })),
+      ...q.extras.map(e => ({ name: e[0], amount: +(e[2] / e[1]).toFixed(2), qty: e[1] }))];
+    shipping = q.ship;
+    order = {
+      id, kind: "tray", status: "pending", date, thick: T, rough: Math.min(40, Math.max(T, +o.rough || 25.4)), total: q.total,
+      summary: { size: TRAY.sizes[o.priceInput.size][0], wood: TRAY.woods[o.priceInput.wood][0], thick: TRAY.thick[o.priceInput.thick][0],
+        style: TRAY.styles[o.priceInput.style][0], engrave: String(o.priceInput.engrave || "").slice(0, 24), font: o.summary?.font, W, H },
+      quote: q, design: o.design, svg: String(o.svg || "").slice(0, 400_000).replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\son\w+=/gi, " data-x="),
+      pockets: (o.pockets || []).slice(0, 60).map(p => ({ n: String(p.n).slice(0, 40), d: String(p.d).slice(0, 12), bit: String(p.bit).slice(0, 6) })),
+      jobs: jobs.map(j => ({ k: String(j.k), n: String(j.n).slice(0, 40), tool: String(j.tool).slice(0, 60), rpm: String(j.rpm).slice(0, 40), min: +j.min || 0, code: j.code })),
+      pack: [...q.gear.map(g => g[0]), ...q.extras.map(e => e[1] + "× " + e[0])]
+    };
+  } else return json({ error: "Unknown order type" }, 400);
+
+  const params = {
+    mode: "checkout",
+    success_url: `${origin}/thanks.html?o=${id}`,
+    cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : ""}`,
+    client_reference_id: id,
+    metadata: { order_id: id },
+    payment_intent_data: { metadata: { order_id: id } },
+    shipping_address_collection: { allowed_countries: { 0: "US" } },
+    phone_number_collection: { enabled: "true" },
+    shipping_options: { 0: { shipping_rate_data: { type: "fixed_amount", display_name: shipping ? "Standard shipping" : "Free shipping", fixed_amount: { amount: cents(shipping), currency: "usd" } } } },
+    line_items: Object.fromEntries(lines.map((l, i) => [i, { quantity: l.qty, price_data: { currency: "usd", unit_amount: cents(l.amount), product_data: { name: l.name.slice(0, 120) } } }]))
+  };
+  try {
+    const session = await stripe(env, "checkout/sessions", params);
+    order.stripeSession = session.id;
+    await saveOrder(env, order);
+    return json({ url: session.url, id });
+  } catch (e) { return json({ error: e.message }, 502); }
+}

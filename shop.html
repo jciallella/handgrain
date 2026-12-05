@@ -29,7 +29,7 @@ select{font:inherit;padding:.5rem .8rem;border-radius:10px;border:1.5px solid va
 .prev canvas{width:100%;height:100%;display:block}
 .tog{position:absolute;bottom:.6rem;left:.8rem;font-size:.8rem;font-weight:400;color:var(--muted);display:flex;gap:.4rem;align-items:center}
 .tog input{width:auto;margin:0}
-.spec{display:grid;grid-template-columns:auto 1fr;gap:.45rem 1rem;background:#fff;border-radius:var(--r);padding:1.2rem;border:1px solid var(--line);align-content:start;font-size:.95rem}
+.spec{background:#fff;border-radius:var(--r);padding:1.2rem;border:1px solid var(--line);font-size:.95rem}
 .spec dt{color:var(--muted)}.spec dd:first-letter{text-transform:uppercase}
 h3{margin:1.6rem 0 .8rem;font-size:1.2rem}
 .passes{display:grid;gap:.6rem}
@@ -46,6 +46,19 @@ h3{margin:1.6rem 0 .8rem;font-size:1.2rem}
 .batch .btn.ghost{border-color:var(--paper);color:var(--paper);padding:.5rem .9rem;font-size:.88rem}
 .batch .btn.ghost:hover{background:var(--paper);color:var(--ink)}
 .howto{font-size:.82rem;color:var(--muted);margin:1rem .4rem;line-height:1.5}
+.counts{display:flex;flex-wrap:wrap;gap:.3rem;margin:0 .4rem .8rem}
+.smp{font-style:normal;font-size:.7rem;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:0 .4rem}
+.login{display:grid;gap:.5rem;background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem;margin-bottom:1rem}.login input{margin:0}
+.svgwrap{position:absolute;inset:12px;display:grid;place-items:center}.svgwrap img{width:100%;height:auto;max-height:100%;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(60,40,20,.25))}
+.spec{display:flex;flex-direction:column;gap:1rem}.spec dl{display:grid;grid-template-columns:auto 1fr;gap:.45rem 1rem;margin:0}
+.rough{font-size:.88rem;color:var(--muted);font-weight:400;border-top:1px solid var(--line);padding-top:.9rem}
+.rough span{display:flex;align-items:center;gap:.5rem;color:var(--ink)}.rough input{width:110px;margin:.3rem 0 0}
+h3 small{font-family:var(--sans);font-weight:400;font-size:.85rem;color:var(--muted);margin-left:.4rem}
+.depths{display:flex;flex-wrap:wrap;gap:.4rem}.depths span{background:#fff;border:1px solid var(--line);border-radius:10px;padding:.35rem .7rem;font-size:.85rem}.depths em{font-style:normal;color:var(--muted)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}.cols .setup{margin:0}
+.checks{list-style:none;padding:0}.checks li:before{content:"☐  ";color:var(--muted)}
+#list .empty{cursor:default;color:var(--muted)}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
 @media(max-width:900px){.shop{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}main{padding:1rem}}
 </style>
 </head>
@@ -53,9 +66,11 @@ h3{margin:1.6rem 0 .8rem;font-size:1.2rem}
 <header class="nav"><a class="logo" href="index.html"><span class="mark">◐</span> Handgrain <small style="font-family:var(--sans);font-size:.8rem;color:var(--muted)">Shop</small></a></header>
 <div class="shop">
   <aside class="side">
+    <form id="login" class="login" hidden><b>Shop login</b><input type="password" id="pw" placeholder="Admin password" autocomplete="current-password"><button class="btn small">Open</button><small id="loginMsg"></small></form>
     <h3>Orders</h3>
+    <div id="counts" class="counts"></div>
     <ul id="list"></ul>
-    <p class="howto">☑ Tick 2+ orders to batch them: one file per bit, with a pause to swap blanks between boards.</p>
+    <p class="howto">Tick 2+ orders to batch them: one file per bit, with a pause to swap blanks between boards. Needs a sender that honors M0 (gSender, UGS).</p>
   </aside>
   <main>
     <div id="detail"></div>

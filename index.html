@@ -19,6 +19,7 @@
     <a href="#boards">Boards</a>
     <a href="#how">How it works</a>
     <a href="#craft">The craft</a>
+    <a href="#faq">FAQ</a>
     <button class="btn small" data-start>Design yours</button>
   </nav>
 </header>
@@ -41,12 +42,12 @@
 <section id="boards" class="section">
   <h2>Pick your board</h2>
   <div class="cards">
-    <article class="card" data-start="tray">
+    <a class="card" href="tray.html">
       <div class="swatch tray"></div>
       <h3>Rolling Tray</h3>
-      <p>Raised rails, a pocket for your papers, your name burned in.</p>
-      <span class="price">from $45</span>
-    </article>
+      <p>Pockets cut to fit your gear, with a rolling station built in.</p>
+      <span class="price">from $59</span>
+    </a>
     <article class="card" data-start="charcuterie">
       <div class="swatch char"></div>
       <h3>Charcuterie</h3>
@@ -65,6 +66,17 @@
       <p>Pick any spot on Earth. We carve the mountains.</p>
       <span class="price tag">Coming soon</span>
     </article>
+  </div>
+</section>
+
+<!-- FIT BAND -->
+<section class="section fit">
+  <div class="fit-art" aria-hidden="true"><i class="p1"></i><i class="p2"></i><i class="p3"></i><i class="p4"></i><i class="deck"></i><i class="gut"></i></div>
+  <div>
+    <p class="eyebrow">New · Custom-fit trays</p>
+    <h2>Snap a photo of your gear. We cut the tray around it.</h2>
+    <p class="muted-l">Lay your lighter, grinder and papers on a sheet of paper and take a picture. We trace every piece, size it off the lighter, and carve a pocket for each one — plus a raised rolling deck, a sweep ramp and a card gutter that empties straight into your container.</p>
+    <div class="row"><a class="btn" href="tray.html">Build your tray</a></div>
   </div>
 </section>
 
@@ -92,9 +104,35 @@
   <div class="grain-art"></div>
 </section>
 
+<!-- FAQ -->
+<section id="faq" class="section alt">
+  <h2>Good questions</h2>
+  <div class="faq">
+    <details open><summary>Will mine look exactly like the preview?</summary><p>The layout, size and cuts will. The wood won't — and that's the point. Every board is cut from its own piece of hardwood, so the grain, color and figure are one of a kind.</p></details>
+    <details><summary>How long does it take?</summary><p>Most boards ship in 7–10 days. We cut, sand and oil each one by hand, and we send you a photo before it goes out.</p></details>
+    <details><summary>What wood do you use?</summary><p>Solid domestic and exotic hardwoods — maple, cherry, walnut, white oak, ash, padauk and more. Never veneer, never plywood.</p></details>
+    <details><summary>Is it food safe?</summary><p>Yes. Charcuterie and game boards are finished with food-safe mineral oil and beeswax.</p></details>
+    <details><summary>What thickness should I pick?</summary><p>3/4" is the sweet spot for most boards. 1/2" is lighter and easier to carry. 7/8" feels heavy and premium, and gives deep pockets more room on trays.</p></details>
+    <details><summary>Can I return a custom board?</summary><p>Because every board is made to order, we can't take returns for a change of mind. If it arrives damaged or we got something wrong, we'll remake it. Just email us within 14 days.</p></details>
+    <details><summary>Do you ship everywhere?</summary><p>Anywhere in the US for a flat $9, free on orders over $150.</p></details>
+    <details><summary>Rolling gear and age</summary><p>Rolling trays and accessories are sold for tobacco use only. You must be 21 or older to order gear with a tray.</p></details>
+  </div>
+</section>
+
+<!-- CARE -->
+<section id="care" class="section care">
+  <h2>Caring for your board</h2>
+  <ol class="care-steps">
+    <li><b>Wipe</b><span>Warm water and a little soap. Dry it right away.</span></li>
+    <li><b>Never soak</b><span>No dishwasher, no sink soaks. Wood drinks water and warps.</span></li>
+    <li><b>Oil monthly</b><span>A thin coat of board oil, wait 20 minutes, wipe off the extra.</span></li>
+    <li><b>Store dry</b><span>Stand it on edge or lay it flat somewhere with airflow.</span></li>
+  </ol>
+</section>
+
 <footer class="foot">
-  <span>◐ Handgrain</span>
-  <span>Handmade in the USA</span>
+  <div><b>◐ Handgrain</b><br><span>Handmade in the USA, one board at a time.</span></div>
+  <div class="foot-links"><a href="tray.html">Rolling trays</a><a href="#boards">All boards</a><a href="#faq">FAQ</a><a href="#care">Care</a><span class="mail" data-mail></span></div>
 </footer>
 
 <!-- WIZARD -->
@@ -113,7 +151,7 @@
       <div class="step" data-step="0">
         <h3>What are we making?</h3>
         <div class="opts" data-field="type">
-          <button data-v="tray">Rolling Tray</button>
+          <button data-v="tray">Rolling Tray<span>opens the custom-fit builder</span></button>
           <button data-v="charcuterie">Charcuterie</button>
           <button data-v="game">Game Board</button>
           <button disabled>Topo Map · soon</button>
@@ -143,6 +181,12 @@
           <button data-v="s">Small<span>10×7"</span></button>
           <button data-v="m">Medium<span>14×10"</span></button>
           <button data-v="l">Large<span>18×12"</span></button>
+        </div>
+        <h4>Thickness</h4>
+        <div class="opts" data-field="thick">
+          <button data-v="0.5">1/2"<span>light, −$5</span></button>
+          <button data-v="0.75">3/4"<span>classic</span></button>
+          <button data-v="0.875">7/8"<span>heavy, +$8</span></button>
         </div>
         <h4>Corners</h4>
         <div class="opts" data-field="corner">

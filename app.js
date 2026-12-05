@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { priceBoard, BOARD, ship } from "./pricing.mjs";
 
 const C = window.HG_CONFIG;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 /* ---------- state (shareable via URL hash) ---------- */
-const defaults = { type: "tray", tier: "generic", game: "chess", size: "m", corner: "soft",
+const defaults = { type: "charcuterie", tier: "generic", game: "chess", size: "m", thick: "0.75", corner: "soft",
   wood: "walnut", text: "", font: "serif", extra: [], seed: Math.floor(Math.random() * 1e6) };
 let S = { ...defaults };
 
@@ -14,14 +15,7 @@ function encode() { return btoa(unescape(encodeURIComponent(JSON.stringify(S))))
 function decode(h) { try { return { ...defaults, ...JSON.parse(decodeURIComponent(escape(atob(h)))) }; } catch { return null; } }
 const shareUrl = () => `${location.origin}${location.pathname}#d=${encode()}`;
 
-function price() {
-  const w = C.woods.find(w => w.id === S.wood);
-  let p = C.base[S.type] + C.sizeAdd[S.size] + (w?.add || 0);
-  if (S.tier === "specific") p += C.upcharge[S.type];
-  if (S.text.trim()) p += C.textAdd;
-  S.extra.forEach(e => p += C.extras[e] || 0);
-  return p;
-}
+const price = () => priceBoard(S);
 
 /* ---------- procedural wood texture (seeded = every board unique) ---------- */
 function rng(seed) { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32; }
@@ -104,7 +98,7 @@ function shape(w, h, corner) {
 
 function buildBoard() {
   const grp = new THREE.Group();
-  const [w, h] = C.sizeIn[S.size]; const t = S.type === "tray" ? 0.5 : 0.85;
+  const [w, h] = C.sizeIn[S.size]; const t = S.type === "tray" ? 0.5 : (C.thick[S.thick]?.mm || 19) / 22;
   const wood = C.woods.find(x => x.id === S.wood);
   const sideTex = new THREE.CanvasTexture(woodCanvas(wood, S.seed + 7, 512, 256)); sideTex.colorSpace = THREE.SRGBColorSpace;
   const topTex = new THREE.CanvasTexture(topCanvas()); topTex.colorSpace = THREE.SRGBColorSpace; topTex.anisotropy = 8;
@@ -147,7 +141,8 @@ function makeScene(canvas, { auto = false, interactive = true } = {}) {
   ctl.minDistance = 10; ctl.maxDistance = 45; ctl.maxPolarAngle = Math.PI * 0.47; ctl.autoRotate = auto; ctl.autoRotateSpeed = 1.2;
   let board;
   const api = {
-    renderer, refresh() { if (board) { scene.remove(board); board.traverse(o => { o.geometry?.dispose(); }); } board = buildBoard(); scene.add(board); },
+    renderer, refresh() { if (board) { scene.remove(board); board.traverse(o => { o.geometry?.dispose(); }); } board = buildBoard(); scene.add(board);
+      if (api.lastSize !== S.size) { const m = Math.max(...C.sizeIn[S.size]) * (cam.aspect < 1 ? 1.9 : cam.aspect < 1.4 ? 1.6 : 1.35); cam.position.set(0, m * 0.85, m * 1.05); ctl.target.set(0, 0.4, 0); api.lastSize = S.size; } },
     resize() { const { clientWidth: w, clientHeight: h } = canvas; if (!w) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   };
   (function loop() { requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); })();
@@ -170,9 +165,10 @@ setInterval(() => { if (!$("#wizard").hidden) return; hi = (hi + 1) % heroSet.le
 
 /* ---------- wizard ---------- */
 const wiz = $("#wizard"); const steps = $$(".step"); let step = 0; let view;
-$(".woods").innerHTML = C.woods.map(w => `<button data-v="${w.id}"><i style="background:repeating-linear-gradient(95deg,${w.base} 0 6px,${w.dark} 6px 8px,${w.base} 8px 14px)"></i>${w.name}<br><small>${w.add ? "+$" + w.add : "included"}</small></button>`).join("");
+$(".woods").innerHTML = C.woods.map(w => `<button data-v="${w.id}"><i style="background:repeating-linear-gradient(95deg,${w.base} 0 6px,${w.dark} 6px 8px,${w.base} 8px 14px)"></i>${w.name}<br><small>${BOARD.woodAdd[w.id] ? "+$" + BOARD.woodAdd[w.id] : "included"}</small></button>`).join("");
 
 function open(type) {
+  if (type === "tray") { location.href = "tray.html"; return; }
   wiz.hidden = false; document.body.style.overflow = "hidden";
   if (!view) view = makeScene($("#viewCanvas"));
   if (type) S = { ...defaults, seed: Math.floor(Math.random() * 1e6), type };
@@ -186,7 +182,7 @@ function sync() {
   $$(".opts[data-field], .woods").forEach(box => { const f = box.dataset.field;
     $$("button", box).forEach(b => b.classList.toggle("sel", Array.isArray(S[f]) ? S[f].includes(b.dataset.v) : S[f] === b.dataset.v)); });
   $$(".sub[data-show]").forEach(el => el.classList.toggle("on", el.dataset.show === S.type && (S.type !== "game" || true)));
-  $("[data-upcharge]").textContent = C.upcharge[S.type];
+  $("[data-upcharge]").textContent = BOARD.upcharge[S.type];
   $("[data-field=text]").value = S.text;
   $$(".price-live").forEach(el => el.textContent = "$" + price());
   $("[data-back]").style.visibility = step ? "visible" : "hidden";
@@ -197,7 +193,7 @@ function sync() {
 function summary() {
   const w = C.woods.find(x => x.id === S.wood), [a, b] = C.sizeIn[S.size];
   const rows = [["Board", { tray: "Rolling Tray", charcuterie: "Charcuterie", game: "Game Board" }[S.type] + (S.type === "game" && S.tier === "specific" ? ` · ${S.game}` : "")],
-    ["Style", S.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}"`], ["Wood", w.name],
+    ["Style", S.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}" · ${C.thick[S.thick].n} thick`], ["Wood", w.name],
     ["Text", S.text || "—"], ["Extras", S.extra.join(", ") || "—"], ["Grain #", S.seed]];
   $(".summary").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
 }
@@ -208,7 +204,7 @@ wiz.addEventListener("click", e => {
   if (box && b.dataset.v) {
     const f = box.dataset.field;
     if (box.hasAttribute("data-multi")) S[f] = S[f].includes(b.dataset.v) ? S[f].filter(x => x !== b.dataset.v) : [...S[f], b.dataset.v];
-    else { S[f] = b.dataset.v; if (f === "type") S.extra = []; }
+    else { if (f === "type" && b.dataset.v === "tray") { location.href = "tray.html"; return; } S[f] = b.dataset.v; if (f === "type") S.extra = []; }
     if (f === "game") S.tier = "specific";
     sync(); view.refresh(); return;
   }
@@ -247,15 +243,25 @@ async function snap() { const a = document.createElement("a"); a.href = URL.crea
 
 /* ---------- checkout ---------- */
 const co = $("#checkout");
-function checkout() {
-  if (C.stripePaymentLink) { location.href = `${C.stripePaymentLink}?client_reference_id=${encodeURIComponent(encode())}`; return; }
-  $(".co-line").textContent = `${$(".summary dd").textContent} · $${price()}`; co.hidden = false;
+async function checkout() {
+  if (C.api) {
+    const btn = $("[data-checkout]"); btn.textContent = "One sec…"; btn.disabled = true;
+    try { const r = await fetch(C.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "board", design: S }) });
+      const j = await r.json(); if (j.url) { location.href = j.url; return; } toast(j.error || "Checkout failed"); }
+    catch { toast("Checkout is offline, try again in a minute"); }
+    btn.textContent = "Checkout"; btn.disabled = false; return;
+  }
+  const sub = price(), sh = ship(sub);
+  $(".co-line").textContent = `${$(".summary dd").textContent} · $${sub}${sh ? ` + $${sh} shipping` : " · free shipping"}`; co.hidden = false;
 }
 co.addEventListener("click", e => { if (e.target === co || e.target.matches("[data-close-co]")) co.hidden = true; });
 co.querySelector("form").addEventListener("submit", e => { e.preventDefault(); co.hidden = true;
   try { const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"); const fd = new FormData(e.target);
-    list.unshift({ id: "HG-" + (2000 + list.length), name: fd.get("name"), date: new Date().toLocaleDateString("en-CA"), status: "new", stock: 19, d: { ...S } });
+    list.unshift({ id: "HG-" + (2000 + list.length), kind: "board", name: fd.get("name"), date: new Date().toLocaleDateString("en-CA"), status: "new", thick: C.thick[S.thick].mm, rough: 25.4, d: { ...S } });
     localStorage.setItem("hg_orders", JSON.stringify(list)); } catch {} toast("Order received! (demo — connect Stripe to take payment)"); });
 
 /* ---------- open shared design ---------- */
 if (location.hash.startsWith("#d=")) { const d = decode(location.hash.slice(3)); if (d) { S = d; open(null); step = 5; sync(); } }
+
+/* ---------- footer contact ---------- */
+document.querySelectorAll("[data-mail]").forEach(el => el.textContent = C.contactEmail || "");

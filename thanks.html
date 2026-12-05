@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thank you · Handgrain</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>.ty{max-width:640px;margin:0 auto;padding:14vh 6vw;text-align:center}.ty p{color:var(--muted);font-size:1.1rem;margin-top:1rem}
+.ty ol{text-align:left;display:grid;gap:.8rem;margin:2.4rem auto;max-width:420px;padding-left:1.2rem}.ty code{background:#fff;border:1px solid var(--line);padding:.15rem .5rem;border-radius:8px}</style>
+</head>
+<body>
+<header class="nav"><a class="logo" href="index.html"><span class="mark">◐</span> Handgrain</a></header>
+<main class="ty">
+  <p class="eyebrow">Order received</p>
+  <h1>Thank you.</h1>
+  <p>Your order <code id="oid">—</code> is in. We'll pick out the piece of wood for it this week.</p>
+  <ol>
+    <li><b>Wood picked</b> — we choose a board with the best grain for your design.</li>
+    <li><b>Cut &amp; carved</b> — on our CNC, one bit at a time.</li>
+    <li><b>Sanded &amp; oiled by hand</b> — then we send you a photo.</li>
+    <li><b>Shipped</b> — usually 7–10 days from today.</li>
+  </ol>
+  <a class="btn" href="index.html">Back to Handgrain</a>
+</main>
+<script>document.getElementById('oid').textContent=new URLSearchParams(location.search).get('o')||'—';</script>
+</body>
+</html>

@@ -1,33 +1,21 @@
 # Handgrain 🪵
-Design-your-own hand-finished wood boards — rolling trays, charcuterie, game boards, topo maps (soon).
+Design-your-own hand-finished wood boards — custom-fit rolling trays, charcuterie, game boards, topo maps (soon).
 
-**Flow:** pick board → Simple or Designed (+$) → size → wood → personalize → live 3D → share / checkout.
-
-| File | What |
+| Page | What |
 |---|---|
-| `index.html` | Landing page + wizard |
-| `app.js` | 3D builder (Three.js), procedural grain, sharing, checkout |
-| `styles.css` | Look & feel |
-| `config.js` | **Prices, woods, Stripe link, domain** — edit here |
+| `index.html` + `app.js` | Storefront + 3D wizard (charcuterie, game boards). Thickness 1/2", 3/4", 7/8". FAQ, care. |
+| `tray.html` | **Custom-fit rolling tray builder**: layouts, piece catalog, photo tracing (lighter = ruler), rolling station (deck → sweep ramp → card gutter → card dock), 3D, gear add-ons, share link + Insta image. |
+| `shop.html` + `shop.js` | **Your shop floor**: orders, preview, blank size, per-bit `.nc` files, batching, pocket depths, packing list, status. |
+| `thanks.html` | After-payment page. |
+| `pricing.mjs` | **All prices** — shared by the site and the checkout server. |
+| `config.js` | Woods (colors), sizes, domain, API switch, contact email. |
+| `functions/api/` | Checkout server (Cloudflare Pages Functions + Stripe). See **DEPLOY.md**. |
 
-- Every design gets a unique **grain seed** → no two previews alike.
-- Share link encodes the whole design (`#d=…`) → opens straight to that board.
-- "Save image" makes a 1080×1350 Insta-ready PNG with your URL on it.
-- Hosting: GitHub Pages (Settings → Pages → main / root), then point the domain.
+## Cutting rules (every file)
+- **X/Y zero = jig corner** (blank's front-left). Set once.
+- **Z zero = spoilboard.** Re-zero only when you change bits. Files know the stock thickness.
+- Pass order: **1 Surface** (1-3/8", rough → finished) · **2 Detail/slots** (1/8") · **3 Engrave** (V-bit, trays with text only) · **4 Pockets & cut out** (1/4", tabs) · **5 Roundover** (1/8", rides the cutout slot).
+- Batch: tick 2+ orders in the shop → one file per bit with `M0` pauses to swap blanks (gSender / UGS).
+- Measure rough stock with calipers and enter it per order. Air-cut new files first.
 
-## Next
-- [ ] Buy domain, set `siteUrl`
-- [ ] Stripe Payment Link → `stripePaymentLink`
-- [ ] Topo boards via TieIn (heightmap → board top)
-- [ ] Order export → X-Carve toolpath (SVG/G-code)
-
-## Shop page (`shop.html`) — orders → cut files
-Per order: preview with toolpaths, specs, blank size, and one `.nc` per bit:
-1. **Rough / surface** — 1" surfacing bit: skim top, hog tray pockets
-2. **Detail** (only if text/cribbage/backgammon) — 1/8" downcut
-3. **Shape & cut out** — 1/4" end mill: walls, grooves, squares, handles, cutout w/ tabs
-4. **Roundover** — 1/8" roundover rides the cutout slot
-
-**Setup:** corner jig = X/Y zero (set once). **Z zero = spoilboard**, so stock thickness doesn't matter → re-zero Z only on bit change.
-**Batch:** tick 2+ orders → one file per bit with `M0` pauses to swap blanks (needs a sender that honors M0, e.g. gSender/UGS).
-Edit bits/feeds in `TOOLS` at the top of `shop.js`. ⚠ Air-cut first run to verify.
+Demo mode (no `api` in config.js): orders save in the browser and show in the shop next to sample orders.

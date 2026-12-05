@@ -1,41 +1,70 @@
-// Handgrain Shop — orders → 3-bit G-code for a manual-tool-change X-Carve (GRBL, mm).
-// Setup assumption: blanks sit against a corner jig (XY0 = jig corner, bottom-left),
-// Z0 = SPOILBOARD top. Stock thickness lives in the code, so re-zero Z once per bit, not per board.
+// Handgrain Shop — orders → per-bit G-code for a manual-tool-change X-Carve (GRBL, mm).
+// ONE zero rule for every file: X/Y0 = jig corner = front-left corner of the BLANK. Z0 = SPOILBOARD top.
+// Every file knows its stock thickness, so you only re-zero Z when you change bits.
 const C = window.HG_CONFIG;
 const $ = s => document.querySelector(s);
-const IN = 25.4, MARGIN = 12, WORK = 500;
+const IN = 25.4, MARGIN = 12, TRAY_MARGIN = 15, WORK = 500;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-/* ---------- tools (edit to match your bits) ---------- */
+/* ---------- bits (edit to match yours) ---------- */
 const TOOLS = {
-  surf:  { key: "surf",  name: '1" surfacing bit',        dia: 25.4,  feed: 1500, plunge: 300, doc: 1.0, step: 0.7, color: "#c89b6a" },
-  end14: { key: "end14", name: '1/4" flat end mill',       dia: 6.35,  feed: 1000, plunge: 300, doc: 1.5, step: 0.45, color: "#3f5a40" },
-  round: { key: "round", name: '1/8" roundover (1/4" tip)', dia: 6.35, radius: 3.175, feed: 800, plunge: 300, color: "#8a4b2a" },
-  end18: { key: "end18", name: '1/8" downcut (detail)',    dia: 3.175, feed: 700,  plunge: 250, doc: 0.8, step: 0.45, color: "#2b5d8a" }
+  surf:  { name: '1-3/8" surfacing bit',         dia: 34.925, feed: 1500, plunge: 400, doc: 0.8, step: 0.43, rpm: "dial 1–2", color: "#c89b6a" },
+  d18:   { name: '1/8" flat end mill',            dia: 3.175,  feed: 700,  plunge: 250, doc: 0.8, step: 0.45, rpm: "dial 4–5", color: "#2b5d8a" },
+  v90:   { name: "90° V-bit",                     dia: 12.7,   feed: 900,  plunge: 200, rpm: "dial 4–5", color: "#7b4d9e" },
+  e14:   { name: '1/4" flat end mill',            dia: 6.35,   feed: 1000, plunge: 300, doc: 1.5, step: 0.45, rpm: "dial 3–4", color: "#3f5a40" },
+  round: { name: '1/8" roundover (1/4" tip)',     dia: 6.35,   radius: 3.175, feed: 800, plunge: 250, rpm: "dial 3–4", color: "#8a4b2a" }
 };
+const PASS_ORDER = ["surf", "d18", "v90", "e14", "round"];
+const PASS_NAME = { surf: "Surface to thickness", d18: "Detail / slots", v90: "Engrave", e14: "Pockets & cut out", round: "Roundover" };
+const TRAY_KEY = { e18: "d18", v90: "v90", e14: "e14", round: "round" };   // tray builder job keys → shop passes
+const TRAY_LABEL = { e18: "Paper slots + card dock", v90: "Engraving", e14: "Pockets, rolling station, then cut out with 4 tabs", round: "Roundover top edge (rides the cutout slot)" };
 
 /* ---------- orders ---------- */
 const SAMPLE = [
-  { id: "HG-1001", name: "Maya R.",   date: "2026-12-03", status: "new", stock: 19, d: { type: "game", tier: "specific", game: "chess", size: "l", corner: "soft", wood: "walnut", text: "", font: "serif", extra: [] } },
-  { id: "HG-1002", name: "Derek P.",  date: "2026-12-04", status: "new", stock: 16, d: { type: "tray", tier: "specific", size: "m", corner: "round", wood: "cherry", text: "Sunday Club", font: "script", extra: ["pocket"] } },
-  { id: "HG-1003", name: "Lena K.",   date: "2026-12-04", status: "cutting", stock: 19, d: { type: "charcuterie", tier: "specific", size: "l", corner: "round", wood: "maple", text: "The Kowalskis", font: "serif", extra: ["groove", "handles"] } },
-  { id: "HG-1004", name: "Sam T.",    date: "2026-12-05", status: "new", stock: 19, d: { type: "game", tier: "specific", game: "cribbage", size: "m", corner: "square", wood: "oak", text: "", font: "sans", extra: [] } },
-  { id: "HG-1005", name: "Jo B.",     date: "2026-12-05", status: "new", stock: 13, d: { type: "tray", tier: "generic", size: "s", corner: "soft", wood: "walnut", text: "", font: "sans", extra: [] } }
+  { id: "HG-1001", name: "Maya R.",  date: "2026-12-03", status: "new",     thick: 19.05,  d: { type: "game", tier: "specific", game: "chess", size: "l", corner: "soft", wood: "walnut", text: "", font: "serif", extra: [] } },
+  { id: "HG-1003", name: "Lena K.",  date: "2026-12-04", status: "cutting", thick: 19.05,  d: { type: "charcuterie", tier: "specific", size: "l", corner: "round", wood: "maple", text: "The Kowalskis", font: "serif", extra: ["groove", "handles"] } },
+  { id: "HG-1004", name: "Sam T.",   date: "2026-12-05", status: "new",     thick: 22.225, d: { type: "game", tier: "specific", game: "cribbage", size: "m", corner: "square", wood: "oak", text: "", font: "sans", extra: [] } },
+  { id: "HG-1006", name: "Ana V.",   date: "2026-12-05", status: "new",     thick: 12.7,   d: { type: "charcuterie", tier: "generic", size: "s", corner: "soft", wood: "cherry", text: "", font: "serif", extra: [] } }
 ];
-function loadOrders() {
-  let local = []; try { local = JSON.parse(localStorage.getItem("hg_orders") || "[]"); } catch {}
-  let st = {}; try { st = JSON.parse(localStorage.getItem("hg_status") || "{}"); } catch {}
-  return [...local, ...SAMPLE].map(o => ({ ...o, status: st[o.id] || o.status }));
+let REMOTE = [], FULL = {}, TOKEN = sessionStorage.getItem("hg_admin") || "";
+function normalize(o) {
+  const kind = o.kind || "board", thick = o.thick ?? o.stock ?? 19.05;
+  const rough = store.get("hg_rough", {})[o.id] ?? o.rough ?? 25.4;
+  return { ...o, kind, thick, rough, status: store.get("hg_status", {})[o.id] || o.status || "new", sample: SAMPLE.includes(o) };
 }
-let ORDERS = loadOrders(), CUR = ORDERS[0]?.id, SEL = new Set();
-const setStatus = (id, s) => { let st = {}; try { st = JSON.parse(localStorage.getItem("hg_status") || "{}"); } catch {} st[id] = s; try { localStorage.setItem("hg_status", JSON.stringify(st)); } catch {} ORDERS = loadOrders(); render(); };
+function allOrders() { return [...REMOTE, ...(C.api ? [] : [...store.get("hg_orders", []), ...SAMPLE])].map(normalize); }
+let ORDERS = allOrders(), CUR = ORDERS[0]?.id, SEL = new Set(), PATHS = true;
+const cur = () => ORDERS.find(x => x.id === CUR);
+async function api(path, opts = {}) {
+  const r = await fetch(C.api + path, { ...opts, headers: { "content-type": "application/json", authorization: "Bearer " + TOKEN, ...(opts.headers || {}) } });
+  if (r.status === 401) { TOKEN = ""; sessionStorage.removeItem("hg_admin"); render(); throw new Error("Wrong password"); }
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+  return r.json();
+}
+async function loadRemote() {
+  if (!C.api || !TOKEN) return;
+  try { REMOTE = (await api("/orders")).orders || []; ORDERS = allOrders(); CUR = CUR && cur() ? CUR : ORDERS[0]?.id; render(); }
+  catch (e) { $("#loginMsg") && ($("#loginMsg").textContent = e.message); }
+}
+async function full(o) {          // remote list is summaries; fetch the cut files when opened
+  if (!C.api || o.jobs || o.d || FULL[o.id]) return FULL[o.id] ? normalize({ ...o, ...FULL[o.id] }) : o;
+  FULL[o.id] = (await api("/orders?id=" + encodeURIComponent(o.id))).order; return normalize({ ...o, ...FULL[o.id] });
+}
+async function setStatus(id, s) {
+  if (C.api && REMOTE.some(r => r.id === id)) { try { await api("/orders", { method: "PATCH", body: JSON.stringify({ id, status: s }) }); REMOTE = REMOTE.map(r => r.id === id ? { ...r, status: s } : r); } catch (e) { alert(e.message); } }
+  else { const st = store.get("hg_status", {}); st[id] = s; store.set("hg_status", st); }
+  ORDERS = allOrders(); render();
+}
+function setRough(id, v) { const m = store.get("hg_rough", {}); m[id] = v; store.set("hg_rough", m); ORDERS = allOrders(); render(); }
 
 /* ---------- geometry ---------- */
 function geom(o) {
+  if (o.kind === "tray") { const w = o.summary.W, h = o.summary.H; return { w, h, r: 12, T: o.thick, rough: o.rough, m: TRAY_MARGIN, bw: w + TRAY_MARGIN * 2, bh: h + TRAY_MARGIN * 2, cx: w / 2 + TRAY_MARGIN, cy: h / 2 + TRAY_MARGIN }; }
   const [wi, hi] = C.sizeIn[o.d.size], w = wi * IN, h = hi * IN;
   const r = { soft: 15, round: Math.min(w, h) * 0.18, square: 1.5 }[o.d.corner];
-  return { w, h, r, T: o.stock, bw: w + MARGIN * 2, bh: h + MARGIN * 2, cx: w / 2 + MARGIN, cy: h / 2 + MARGIN };
+  return { w, h, r, T: o.thick, rough: o.rough, m: MARGIN, bw: w + MARGIN * 2, bh: h + MARGIN * 2, cx: w / 2 + MARGIN, cy: h / 2 + MARGIN };
 }
-// rounded-rect polygon, centered, offset (+out / -in)
 function rr(cx, cy, w, h, r, off = 0, seg = 10) {
   const W = w / 2 + off, H = h / 2 + off, R = Math.max(0.1, r + off), pts = [];
   [[W - R, H - R, 0], [-W + R, H - R, 90], [-W + R, -H + R, 180], [W - R, -H + R, 270]].forEach(([x, y, a0]) => {
@@ -43,17 +72,16 @@ function rr(cx, cy, w, h, r, off = 0, seg = 10) {
   });
   pts.push(pts[0]); return pts;
 }
-// x-span of rounded rect at height y (for raster pockets)
 function rrSpan(cx, cy, w, h, r, y) {
   const W = w / 2, H = h / 2, dy = Math.abs(y - cy); if (dy > H) return null;
   let dx = W; if (dy > H - r) dx = W - r + Math.sqrt(Math.max(0, r * r - (dy - (H - r)) ** 2));
   return [cx - dx, cx + dx];
 }
 
-/* ---------- toolpath ops: each op = { tool, moves:[{type:'cut'|'rapid', pts, z}] , label } ---------- */
+/* ---------- toolpath ops ---------- */
 function rasterRR(tool, cx, cy, w, h, r, zTop, zBot, label) {
   const R = tool.dia / 2, iw = w - 2 * R, ih = h - 2 * R, ir = Math.max(0, r - R), step = tool.dia * tool.step, out = [];
-  if (iw <= 0 || ih <= 0) return null;
+  if (iw <= 0 || ih <= 0 || zTop - zBot < 0.01) return null;
   for (let z = zTop - tool.doc; ; z -= tool.doc) {
     z = Math.max(z, zBot); let flip = false; const path = [];
     for (let y = cy - ih / 2; y <= cy + ih / 2 + 0.01; y += step) {
@@ -69,83 +97,75 @@ function contour(tool, pts, zTop, zBot, label, tabs = null) {
   for (let z = zTop - (tool.doc || 99); ; z -= tool.doc || 99) { z = Math.max(z, zBot); out.push({ pts, z, tabs: tabs && z < tabs.z ? tabs : null }); if (z <= zBot) break; }
   return { tool, label, passes: out };
 }
-// raster any shape drawn on a mask canvas (text, game squares, points...)
-function maskRaster(tool, g, draw, depth, label, zTopOverride) {
+function maskRaster(tool, g, draw, depth, label, zTop) {
   const PX = 2, cw = Math.ceil(g.w * PX), ch = Math.ceil(g.h * PX);
   const c = document.createElement("canvas"); c.width = cw; c.height = ch; const x = c.getContext("2d");
-  x.setTransform(PX, 0, 0, -PX, 0, ch); x.fillStyle = "#000"; x.strokeStyle = "#000"; draw(x, g.w, g.h);
+  x.setTransform(PX, 0, 0, -PX, 0, ch); x.fillStyle = "#000"; draw(x, g.w, g.h);
   const data = x.getImageData(0, 0, cw, ch).data, on = (mx, my) => { const px = Math.round(mx * PX), py = Math.round(ch - my * PX); if (px < 0 || py < 0 || px >= cw || py >= ch) return false; return data[(py * cw + px) * 4 + 3] > 128; };
   const R = tool.dia / 2, step = tool.dia * tool.step, segs = [];
   for (let y = R * 0.6; y < g.h; y += step) {
     let run = null; for (let mx = 0; mx <= g.w; mx += 0.5) {
       const ok = on(mx, y) && on(mx - R * 0.6, y) && on(mx + R * 0.6, y);
-      if (ok && run === null) run = mx; if (!ok && run !== null) { if (mx - run > 0.4) segs.push([[run + MARGIN, y + MARGIN], [mx - 0.5 + MARGIN, y + MARGIN]]); run = null; }
+      if (ok && run === null) run = mx; if (!ok && run !== null) { if (mx - run > 0.4) segs.push([[run + g.m, y + g.m], [mx - 0.5 + g.m, y + g.m]]); run = null; }
     }
-    if (run !== null) segs.push([[run + MARGIN, y + MARGIN], [g.w + MARGIN, y + MARGIN]]);
+    if (run !== null) segs.push([[run + g.m, y + g.m], [g.w + g.m, y + g.m]]);
   }
   if (!segs.length) return null;
-  const zTop = zTopOverride ?? g.T, out = [];
+  const out = [];
   for (let z = zTop - tool.doc; ; z -= tool.doc) { z = Math.max(z, zTop - depth); out.push({ segs, z }); if (z <= zTop - depth) break; }
   return { tool, label, passes: out };
 }
+function surfaceOp(g) {   // full blank, rough → finished thickness
+  const S = TOOLS.surf;
+  return rasterRR(S, g.bw / 2, g.bh / 2, g.bw + S.dia, g.bh + S.dia, 1, g.rough, g.T, `Surface ${g.rough} → ${+g.T.toFixed(2)} mm`);
+}
 
-function plan(o) {
-  const g = geom(o), d = o.d, T = g.T, skim = 0.5, top = T - skim, P = { surf: [], end14: [], round: [], end18: [] };
-  const S = TOOLS;
-  // PASS 1 — surfacing: skim the whole top, then hog tray pocket
-  P.surf.push(rasterRR(S.surf, g.cx, g.cy, g.w + S.surf.dia, g.h + S.surf.dia, g.r + S.surf.dia / 2, T, top, "Skim top flat (0.5 mm)"));
-  const inset = 19, pk = { w: g.w - inset * 2, h: g.h - inset * 2, r: Math.max(6, g.r - inset) }, pkDepth = 6;
+function planBoard(o) {
+  const g = geom(o), d = o.d, top = g.T, S = TOOLS, P = { surf: [], d18: [], v90: [], e14: [], round: [] };
+  P.surf.push(surfaceOp(g));
+  const inset = 19, pk = { w: g.w - inset * 2, h: g.h - inset * 2, r: Math.max(6, g.r - inset) }, pkDepth = Math.min(6, top * 0.4);
   if (d.type === "tray") {
-    const regions = d.extra.includes("pocket")
-      ? [{ cx: g.cx - 32, w: pk.w - 64 }, { cx: g.cx + pk.w / 2 - 22, w: 44 }]
-      : [{ cx: g.cx, w: pk.w }];
+    const regions = d.extra.includes("pocket") ? [{ cx: g.cx - 32, w: pk.w - 64 }, { cx: g.cx + pk.w / 2 - 22, w: 44 }] : [{ cx: g.cx, w: pk.w }];
     regions.forEach((rg, i) => {
-      const op = rasterRR(S.surf, rg.cx, g.cy, rg.w, pk.h, pk.r, top, top - pkDepth, `Hog tray pocket${regions.length > 1 ? " " + (i + 1) : ""} (${pkDepth} mm)`); if (op) P.surf.push(op);
-      P.end14.push(contour({ ...S.end14, doc: 2 }, rr(rg.cx, g.cy, rg.w, pk.h, pk.r, -S.end14.dia / 2), top, top - pkDepth, "Clean pocket walls & corners"));
+      const op = rasterRR(S.surf, rg.cx, g.cy, rg.w, pk.h, pk.r, top, top - pkDepth, `Hog tray pocket${regions.length > 1 ? " " + (i + 1) : ""} (${pkDepth.toFixed(1)} mm)`); if (op) P.surf.push(op);
+      P.e14.push(contour({ ...S.e14, doc: 2 }, rr(rg.cx, g.cy, rg.w, pk.h, pk.r, -S.e14.dia / 2), top, top - pkDepth, "Clean pocket walls & corners"));
     });
   }
-  // PASS 2 — 1/4": details, grooves, through-slots, then outside cutout with tabs (always last in file)
   if (d.type === "charcuterie" && d.extra.includes("groove"))
-    P.end14.push(contour({ ...S.end14, doc: 2 }, rr(g.cx, g.cy, g.w - 30, g.h - 30, Math.max(8, g.r - 15)), top, top - 4, "Juice groove (4 mm)"));
+    P.e14.push(contour({ ...S.e14, doc: 2 }, rr(g.cx, g.cy, g.w - 30, g.h - 30, Math.max(8, g.r - 15)), top, top - 4, "Juice groove (4 mm)"));
   if (d.type === "charcuterie" && d.extra.includes("handles"))
-    [-1, 1].forEach(s => P.end14.push(rasterRR(S.end14, g.cx + s * (g.w / 2 - 28), g.cy, 22, 90, 10.9, top, -0.3, "Handle slot (through)")));
+    [-1, 1].forEach(s => P.e14.push(rasterRR(S.e14, g.cx + s * (g.w / 2 - 28), g.cy, 22, 90, 10.9, top, -0.3, "Handle slot (through)")));
   if (d.type === "game" && d.tier === "specific" && (d.game === "chess" || d.game === "checkers")) {
-    const op = maskRaster(S.end14, g, (x, W, H) => { const sz = Math.min(W, H) - 40, q = sz / 8, x0 = (W - sz) / 2, y0 = (H - sz) / 2;
+    const op = maskRaster(S.e14, g, (x, W, H) => { const sz = Math.min(W, H) - 40, q = sz / 8, x0 = (W - sz) / 2, y0 = (H - sz) / 2;
       for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) x.fillRect(x0 + i * q, y0 + j * q, q, q); }, 1.2, "Dark squares (1.2 mm — fill w/ stain or epoxy)", top);
-    if (op) P.end14.push(op);
+    if (op) P.e14.push(op);
   }
-  P.end14.push(contour(S.end14, rr(g.cx, g.cy, g.w, g.h, g.r, S.end14.dia / 2), top, -0.3, "Outside cutout (tabs hold the board)", { z: 3, w: 8, n: 4 }));
-  // PASS 3 — roundover the top outside edge (rides in the cutout slot)
+  P.e14.push(contour(S.e14, rr(g.cx, g.cy, g.w, g.h, g.r, S.e14.dia / 2), top, -0.3, "Outside cutout (tabs hold the board)", { z: 3, w: 8, n: 4 }));
   P.round.push({ tool: S.round, label: "Roundover top edge", passes: [{ pts: rr(g.cx, g.cy, g.w, g.h, g.r, S.round.dia / 2), z: top - S.round.radius }] });
   if (d.type === "tray") P.round.push({ tool: S.round, label: "Soften pocket rim", passes: [{ pts: rr(g.cx, g.cy, pk.w, pk.h, pk.r, -S.round.dia / 2), z: top - 1.5 }] });
-  // OPTIONAL PASS 4 — fine detail (text, cribbage, backgammon) with 1/8"
   const txt = (d.text || "").trim();
-  const fine = maskRaster(S.end18, g, (x, W, H) => {
+  const fine = maskRaster(S.d18, g, (x, W, H) => {
     if (d.type === "game" && d.game === "cribbage" && d.tier === "specific") for (let t = 0; t < 3; t++) for (let i = 0; i < 60; i++) { x.beginPath(); x.arc(30 + i * ((W - 60) / 59) + Math.floor(i / 5) * 0.6, H / 2 - 18 + t * 18, 1.8, 0, 7); x.fill(); }
     if (d.type === "game" && d.game === "backgammon" && d.tier === "specific") { const pw = (W - 40) / 13; for (let i = 0; i < 12; i++) { const bx = 20 + pw * i + (i > 5 ? pw : 0); [[20, 1], [H - 20, -1]].forEach(([y, s], k) => { if ((i + k) % 2) { x.beginPath(); x.moveTo(bx, y); x.lineTo(bx + pw, y); x.lineTo(bx + pw / 2, y + s * (H - 40) * 0.42); x.fill(); } }); } }
     if (txt) { x.save(); x.scale(1, -1); const fs = Math.min(W / (txt.length * 0.62), d.type === "tray" ? 26 : 22);
       x.font = `${d.font === "script" ? "italic " : ""}700 ${fs}px ${d.font === "sans" ? "Arial" : "Georgia"}`; x.textAlign = "center"; x.textBaseline = "middle";
       const ty = d.type === "tray" ? H / 2 : d.type === "game" ? 10 : H / 2; x.fillText(txt, W / 2, -ty); x.restore(); }
-  }, 1.0, d.type === "tray" ? "Engrave text on pocket floor (1 mm)" : "Engrave text / detail (1 mm)", d.type === "tray" ? top - 6 : top);
-  if (fine) P.end18.push(fine);
-  // order passes: fine detail runs BEFORE cutout (board still rigid) → slot it between surf and end14
+  }, 1.0, d.type === "tray" ? "Engrave text on pocket floor (1 mm)" : "Engrave text / detail (1 mm)", d.type === "tray" ? top - pkDepth : top);
+  if (fine) P.d18.push(fine);
   return { g, P: Object.fromEntries(Object.entries(P).map(([k, v]) => [k, v.filter(Boolean)])) };
 }
-const PASS_ORDER = ["surf", "end18", "end14", "round"];
-const PASS_NAME = { surf: "Rough / surface", end18: "Detail (optional)", end14: "Shape & cut out", round: "Roundover" };
 
 /* ---------- G-code ---------- */
-const f = n => n.toFixed(3);
+const f = n => (Math.round(n * 1000) / 1000).toString();
 function gcodeOps(ops, T, lines) {
   const safe = T + 5;
   ops.forEach(op => {
     lines.push(`; --- ${op.label} ---`);
     op.passes.forEach(p => {
-      const strokes = p.segs || [p.pts];
-      strokes.forEach(pts => {
-        lines.push(`G0 Z${f(safe)}`, `G0 X${f(pts[0][0])} Y${f(pts[0][1])}`, `G1 Z${f(p.z)} F${op.tool.plunge}`);
+      const zTop = Math.max(T, p.z) + 5;
+      (p.segs || [p.pts]).forEach(pts => {
+        lines.push(`G0 Z${f(Math.max(safe, zTop))}`, `G0 X${f(pts[0][0])} Y${f(pts[0][1])}`, `G1 Z${f(p.z)} F${op.tool.plunge}`);
         if (!p.tabs) { for (let i = 1; i < pts.length; i++) lines.push(`G1 X${f(pts[i][0])} Y${f(pts[i][1])} F${op.tool.feed}`); return; }
-        // resample at 1 mm, lift to tab height inside n evenly spaced tabs
         const rs = [[...pts[0], 0]];
         for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L)), s0 = rs[rs.length - 1][2];
           for (let j = 1; j <= n; j++) rs.push([x0 + (x1 - x0) * j / n, y0 + (y1 - y0) * j / n, s0 + L * j / n]); }
@@ -160,90 +180,145 @@ function gcodeOps(ops, T, lines) {
     lines.push(`G0 Z${f(safe)}`);
   });
 }
-function header(tool, title) {
-  return [`; Handgrain — ${title}`, `; TOOL: ${tool.name}`, "; ZERO: X/Y = jig corner, Z = SPOILBOARD top", "G21 G90 G17", "M3 S18000 ; turn router ON (manual on X-Carve)", "G4 P3"];
+const header = (tool, title) => [`; Handgrain — ${title}`, `; TOOL: ${tool.name} (DeWalt ${tool.rpm})`, "; ZERO: X/Y = jig corner (blank front-left), Z = SPOILBOARD top", "G21 G90 G17", "M3 S18000 ; router ON (manual on X-Carve)", "G4 P3"];
+const footer = T => [`G0 Z${f(T + 15)}`, "M5", "G0 X0 Y0", "M30"];
+// tray builder files: strip their header/footer, move origin from board corner to blank corner
+function trayBody(code, dx) {
+  return code.split("\n").filter(l => !/^(G21|M3|M5|M2|M30|G0 X0 Y0$)/.test(l.trim()) && !/^\(\s*(Handgrain|Tool:|Z zero|Board )/.test(l.trim()))
+    .map(l => l.replace(/([XY])(-?\d+(?:\.\d+)?)/g, (_, a, v) => a + f(+v + dx)));
 }
-function footer(T) { return [`G0 Z${f(T + 15)}`, "M5", "G0 X0 Y0", "M30"]; }
-function fileFor(o, key) { const { g, P } = plan(o); const l = header(TOOLS[key], `${o.id} ${PASS_NAME[key]}`); l.push(`; Board ${f(g.w)}x${f(g.h)} mm, stock ${g.T} mm`); gcodeOps(P[key], g.T, l); return [...l, ...footer(g.T)].join("\n"); }
-function batchFor(orders, key) {
-  const l = header(TOOLS[key], `BATCH ${PASS_NAME[key]} (${orders.length} boards)`);
-  orders.forEach((o, i) => { const { g, P } = plan(o); if (!P[key].length) return;
-    if (i) l.push(`G0 Z${f(40)}`, "M5", "G0 X0 Y300", `M0 ; >>> SWAP BLANK: load ${o.id} (${g.T} mm) into jig, press resume`, "M3 S18000", "G4 P3");
-    else l.push(`; Load ${o.id} first`);
-    gcodeOps(P[key], g.T, l); });
-  return [...l, ...footer(30)].join("\n");
+function passesOf(o) {   // {key: {ops? , body?, label[], min}}
+  const out = {};
+  if (o.kind === "tray") {
+    const g = geom(o), s = surfaceOp(g);
+    if (s) out.surf = { ops: [s], labels: [s.label], min: estOps([s]) };
+    for (const j of o.jobs || []) { const k = TRAY_KEY[j.k]; if (!k) continue; out[k] = { body: trayBody(j.code, TRAY_MARGIN), labels: [TRAY_LABEL[j.k] || j.n], min: j.min }; }
+    return out;
+  }
+  const { P } = planBoard(o);
+  for (const k of PASS_ORDER) if (P[k].length) out[k] = { ops: P[k], labels: P[k].map(op => op.label), min: estOps(P[k]) };
+  return out;
 }
-function est(ops) { let len = 0, n = 0; ops.forEach(op => op.passes.forEach(p => (p.segs || [p.pts]).forEach(pts => { n++; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) / op.tool.feed; }))); return Math.round(len + n * 0.05); }
+function emit(o, k, lines) { const p = passesOf(o)[k]; if (!p) return false; if (p.ops) gcodeOps(p.ops, o.thick, lines); else lines.push(...p.body); return true; }
+function fileFor(o, k) {
+  const g = geom(o), l = header(TOOLS[k], `${o.id} · ${PASS_NAME[k]}`);
+  l.push(`; Blank ${Math.ceil(g.bw)} x ${Math.ceil(g.bh)} mm · rough ${g.rough} mm · finished ${f(g.T)} mm`);
+  emit(o, k, l); return [...l, ...footer(Math.max(g.rough, g.T))].join("\n");
+}
+function batchFor(orders, k) {
+  const l = header(TOOLS[k], `BATCH ${PASS_NAME[k]}`); let first = true;
+  orders.filter(o => passesOf(o)[k]).forEach(o => {
+    const g = geom(o);
+    if (!first) l.push("G0 Z45", "M5", "G0 X0 Y350", `M0 ; >>> SWAP BLANK: load ${o.id} (${Math.ceil(g.bw)}x${Math.ceil(g.bh)}, rough ${g.rough} mm) into jig, router ON, resume`, "M3 S18000", "G4 P3");
+    else l.push(`; Load ${o.id} first (${Math.ceil(g.bw)}x${Math.ceil(g.bh)} mm blank)`);
+    first = false; l.push(`; ===== ${o.id} =====`); emit(o, k, l);
+  });
+  return [...l, ...footer(40)].join("\n");
+}
+function estOps(ops) { let t = 0, n = 0; ops.forEach(op => op.passes.forEach(p => (p.segs || [p.pts]).forEach(pts => { n++; for (let i = 1; i < pts.length; i++) t += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) / op.tool.feed; }))); return Math.max(1, Math.round(t + n * 0.05)); }
 function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = name; a.click(); }
 
 /* ---------- drawing ---------- */
-function drawPreview(cv, o, showPaths) {
-  const { g, P } = plan(o), wood = C.woods.find(w => w.id === o.d.wood) || C.woods[0];
+function drawPreview(cv, o) {
+  if (!cv) return;
+  const { g, P } = planBoard(o), wood = C.woods.find(w => w.id === o.d.wood) || C.woods[0];
   const W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1; cv.width = W * dpr; cv.height = H * dpr;
   const x = cv.getContext("2d"), s = Math.min((W - 30) / g.bw, (H - 30) / g.bh);
   x.setTransform(dpr * s, 0, 0, -dpr * s, dpr * (W - g.bw * s) / 2, dpr * (H + g.bh * s) / 2);
-  x.fillStyle = "#e9e0d2"; x.fillRect(0, 0, g.bw, g.bh); // blank
+  x.fillStyle = "#e9e0d2"; x.fillRect(0, 0, g.bw, g.bh);
   const poly = pts => { x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); };
   poly(rr(g.cx, g.cy, g.w, g.h, g.r)); x.fillStyle = wood.base; x.fill();
-  if (!showPaths) return;
-  PASS_ORDER.forEach(k => P[k].forEach(op => { x.strokeStyle = op.tool.color; x.globalAlpha = 0.75; x.lineWidth = k === "surf" ? 1.2 / s * 2 : 1.4 / s;
+  if (!PATHS) return;
+  ["d18", "e14", "round"].forEach(k => P[k].forEach(op => { x.strokeStyle = op.tool.color; x.globalAlpha = 0.8; x.lineWidth = 1.4 / s;
     const p = op.passes[op.passes.length - 1]; (p.segs || [p.pts]).forEach(pts => { poly(pts); x.stroke(); }); }));
   x.globalAlpha = 1;
 }
 
 /* ---------- UI ---------- */
+const svgSrc = svg => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(String(svg || "").replace(/^<svg(?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg"'));
 const TYPE = { tray: "Rolling Tray", charcuterie: "Charcuterie", game: "Game Board" };
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-function render() {
-  $("#list").innerHTML = ORDERS.map(o => { const [a, b] = C.sizeIn[o.d.size];
-    return `<li class="${o.id === CUR ? "on" : ""}" data-id="${esc(o.id)}"><input type="checkbox" data-sel="${esc(o.id)}" ${SEL.has(o.id) ? "checked" : ""}>
-      <div><b>${esc(o.id)}</b> · ${esc(o.name)}<br><small>${TYPE[o.d.type]}${o.d.game && o.d.type === "game" ? " · " + esc(o.d.game) : ""} · ${a}×${b}" · ${esc(o.d.wood)}</small></div>
-      <span class="pill ${o.status}">${o.status}</span></li>`; }).join("");
-  const o = ORDERS.find(x => x.id === CUR); if (!o) return;
-  const { g, P } = plan(o), [a, b] = C.sizeIn[o.d.size];
+const thickName = mm => ({ 12.7: '1/2"', 19.05: '3/4"', 22.225: '7/8"' }[+mm] || f(mm) + " mm");
+function line(o) {
+  if (o.kind === "tray") return `Custom tray · ${esc(o.summary.size)} · ${esc(o.summary.wood)}`;
+  const [a, b] = C.sizeIn[o.d.size]; return `${TYPE[o.d.type]}${o.d.type === "game" ? " · " + esc(o.d.game) : ""} · ${a}×${b}" · ${esc(o.d.wood)}`;
+}
+function renderList() {
+  $("#login").hidden = !(C.api && !TOKEN);
+  $("#list").innerHTML = ORDERS.map(o => `<li class="${o.id === CUR ? "on" : ""}" data-id="${esc(o.id)}"><input type="checkbox" data-sel="${esc(o.id)}" ${SEL.has(o.id) ? "checked" : ""} aria-label="Batch ${esc(o.id)}">
+    <div><b>${esc(o.id)}</b> · ${esc(o.name)}${o.sample ? ' <em class="smp">sample</em>' : ""}<br><small>${line(o)} · ${thickName(o.thick)}</small></div>
+    <span class="pill ${esc(o.status)}">${esc(o.status)}</span></li>`).join("") || `<li class="empty">No orders yet.</li>`;
+  const counts = ORDERS.reduce((a, o) => (a[o.status] = (a[o.status] || 0) + 1, a), {});
+  $("#counts").innerHTML = ["new", "cutting", "finishing", "shipped"].map(s => `<span class="pill ${s}">${counts[s] || 0} ${s}</span>`).join("");
+}
+function specRows(o, g) {
+  if (o.kind === "tray") { const s = o.summary;
+    return [["Board", "Custom-fit rolling tray"], ["Size", s.size + ` (${Math.round(g.w)}×${Math.round(g.h)} mm)`], ["Wood", s.wood], ["Style", s.style], ["Engraving", s.engrave ? `${s.engrave} (${s.font})` : "—"]]; }
+  const d = o.d, [a, b] = C.sizeIn[d.size];
+  return [["Board", TYPE[d.type] + (d.type === "game" ? " · " + d.game : "")], ["Style", d.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}" (${Math.round(g.w)}×${Math.round(g.h)} mm)`],
+    ["Wood", (C.woods.find(w => w.id === d.wood) || {}).name || d.wood], ["Corners", d.corner], ["Text", d.text || "—"], ["Extras", (d.extra || []).join(", ") || "—"]];
+}
+async function renderDetail() {
+  let o = cur(); if (!o) { $("#detail").innerHTML = ""; return; }
+  try { o = await full(o); } catch (e) { $("#detail").innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
+  const g = geom(o), ps = passesOf(o), keys = PASS_ORDER.filter(k => ps[k]), total = keys.reduce((a, k) => a + ps[k].min, 0);
+  const big = g.bw > WORK || g.bh > WORK, thin = g.rough < g.T;
+  const pack = o.kind === "tray" ? (o.pack || []) : [];
   $("#detail").innerHTML = `
-    <div class="dhead"><div><h2>${esc(o.id)} <small>${esc(o.name)} · ${esc(o.date)}</small></h2></div>
-      <select data-status>${["new", "cutting", "finishing", "shipped"].map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+    <div class="dhead"><h2>${esc(o.id)} <small>${esc(o.name)} · ${esc(o.date)}</small></h2>
+      <select data-status aria-label="Status">${["new", "cutting", "finishing", "shipped"].map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select></div>
     <div class="grid2">
-      <div class="prev"><canvas id="pv"></canvas><label class="tog"><input type="checkbox" id="paths" checked> Show toolpaths</label></div>
-      <dl class="spec">
-        <dt>Board</dt><dd>${TYPE[o.d.type]}${o.d.type === "game" ? " · " + esc(o.d.game) : ""}</dd>
-        <dt>Style</dt><dd>${o.d.tier === "specific" ? "Designed" : "Simple"}</dd>
-        <dt>Finished</dt><dd>${a}×${b}" (${Math.round(g.w)}×${Math.round(g.h)} mm)</dd>
-        <dt>Cut blank</dt><dd><b>${Math.ceil(g.bw)}×${Math.ceil(g.bh)} mm</b>, ${g.T} mm thick</dd>
-        <dt>Wood</dt><dd>${esc(o.d.wood)}</dd><dt>Corners</dt><dd>${esc(o.d.corner)}</dd>
-        <dt>Text</dt><dd>${esc(o.d.text || "—")}</dd><dt>Extras</dt><dd>${esc(o.d.extra.join(", ") || "—")}</dd>
-        ${o.d.extra.includes("magnet") ? "<dt>Note</dt><dd>Magnetic lid — make separately</dd>" : ""}
-      </dl>
+      <div class="prev">${o.kind === "tray" ? `<div class="svgwrap"><img alt="Tray layout" src="${svgSrc(o.svg)}"></div>` : `<canvas id="pv"></canvas><label class="tog"><input type="checkbox" id="paths" ${PATHS ? "checked" : ""}> Show toolpaths</label>`}</div>
+      <div class="spec">
+        <dl>${specRows(o, g).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}
+          <dt>Finished</dt><dd><b>${thickName(o.thick)}</b> thick</dd>
+          <dt>Cut blank</dt><dd><b>${Math.ceil(g.bw)} × ${Math.ceil(g.bh)} mm</b></dd></dl>
+        <label class="rough">Rough stock (measure it) <span><input type="number" step="0.1" min="${f(g.T)}" value="${g.rough}" data-rough> mm</span></label>
+      </div>
     </div>
-    ${g.bw > WORK || g.bh > WORK ? `<p class="warn">⚠ Blank is bigger than your 500 mm work area.</p>` : ""}
-    <h3>Run order</h3>
-    <div class="passes">${PASS_ORDER.filter(k => P[k].length).map((k, i) => `
+    ${big ? `<p class="warn">⚠ Blank is ${Math.ceil(g.bw)}×${Math.ceil(g.bh)} mm — bigger than your ${WORK} mm work area. Cut it in a tiling setup or downsize.</p>` : ""}
+    ${thin ? `<p class="warn">⚠ Rough stock is thinner than the finished thickness.</p>` : ""}
+    <h3>Run order <small>~${total} min machine time · ${keys.length} bit${keys.length > 1 ? "s" : ""}</small></h3>
+    <div class="passes">${keys.map((k, i) => `
       <div class="pass" style="--c:${TOOLS[k].color}">
-        <span class="n">${i + 1}</span><div class="pbody"><b>${PASS_NAME[k]}</b><small>${TOOLS[k].name}</small>
-        <ul>${P[k].map(op => `<li>${esc(op.label)}</li>`).join("")}</ul></div>
-        <div class="pend"><span>~${est(P[k])} min</span><button class="btn" data-dl="${k}">⬇ .nc</button></div></div>`).join("")}</div>
-    <details class="setup"><summary>Setup checklist</summary><ol>
-      <li>Cut blank to <b>${Math.ceil(g.bw)}×${Math.ceil(g.bh)} mm</b>, push into corner jig, clamp.</li>
-      <li>Zero X/Y on the jig corner (once — never changes).</li>
-      <li>Each bit change: zero <b>Z on the spoilboard</b>, not the wood.</li>
-      <li>Router ON when the file starts; OFF when it ends.</li></ol></details>`;
-  requestAnimationFrame(() => drawPreview($("#pv"), o, $("#paths").checked));
-  // batch bar
+        <span class="n">${i + 1}</span><div class="pbody"><b>${PASS_NAME[k]}</b><small>${TOOLS[k].name} · DeWalt ${TOOLS[k].rpm}</small>
+        <ul>${ps[k].labels.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>
+        <div class="pend"><span>~${ps[k].min} min</span><button class="btn" data-dl="${k}">⬇ .nc</button></div></div>`).join("")}</div>
+    ${o.kind === "tray" && o.pockets ? `<h3>Pocket depths</h3><div class="depths">${o.pockets.map(p => `<span>${esc(p.n)} <b>${esc(p.d)} mm</b> <em>${esc(p.bit)}</em></span>`).join("")}</div>` : ""}
+    <div class="cols">
+      <details class="setup" open><summary>Setup — every board</summary><ol>
+        <li>Cut blank to <b>${Math.ceil(g.bw)} × ${Math.ceil(g.bh)} mm</b>, push into the corner jig, clamp outside the cut line.</li>
+        <li>X/Y zero = jig corner. Set once, never changes.</li>
+        <li>Every bit change: zero <b>Z on the spoilboard</b>, not the wood.</li>
+        <li>Router ON when a file starts, OFF when it ends. Dust boot on.</li>
+        <li>New file? Air-cut it first.</li></ol></details>
+      <details class="setup" open><summary>Finish &amp; pack</summary><ol class="checks">
+        <li>Break tabs, sand flush</li><li>Sand 120 → 180 → 220, ease edges</li><li>${o.kind === "board" && o.d.type === "game" ? "Fill dark squares (stain/epoxy), level" : "Blow out pockets"}</li>
+        <li>Food-safe oil, wipe off, 2 coats</li><li>Photo for the customer</li>
+        ${pack.map(p => `<li>Pack: ${esc(p)}</li>`).join("")}<li>Care card + thank-you note</li></ol></details>
+    </div>`;
+  requestAnimationFrame(() => o.kind !== "tray" && drawPreview($("#pv"), o));
+}
+function renderBatch() {
   const sel = ORDERS.filter(x => SEL.has(x.id));
   $("#batch").hidden = sel.length < 2;
-  if (sel.length >= 2) $("#batchBody").innerHTML = `<b>${sel.length} boards selected</b> — one bit change per pass:
-    ${PASS_ORDER.filter(k => sel.some(o => plan(o).P[k].length)).map((k, i) => `<button class="btn ghost" data-bdl="${k}">${i + 1}. ${PASS_NAME[k]} ⬇</button>`).join("")}`;
+  if (sel.length < 2) return;
+  const keys = PASS_ORDER.filter(k => sel.some(o => passesOf(o)[k]));
+  $("#batchBody").innerHTML = `<b>${sel.length} boards</b> → ${keys.length} files, one bit change each:
+    ${keys.map((k, i) => `<button class="btn ghost" data-bdl="${k}">${i + 1}. ${PASS_NAME[k]} ⬇</button>`).join("")}`;
 }
+function render() { renderList(); renderDetail(); renderBatch(); }
+
 document.addEventListener("click", e => {
   const li = e.target.closest("li[data-id]"); if (li && !e.target.matches("input")) { CUR = li.dataset.id; render(); }
-  const dl = e.target.closest("[data-dl]"); if (dl) { const o = ORDERS.find(x => x.id === CUR); download(`${o.id}_${PASS_ORDER.indexOf(dl.dataset.dl) + 1}_${dl.dataset.dl}.nc`, fileFor(o, dl.dataset.dl)); }
-  const bd = e.target.closest("[data-bdl]"); if (bd) { const sel = ORDERS.filter(x => SEL.has(x.id)); download(`batch_${PASS_ORDER.indexOf(bd.dataset.bdl) + 1}_${bd.dataset.bdl}.nc`, batchFor(sel, bd.dataset.bdl)); }
+  const dl = e.target.closest("[data-dl]"); if (dl) { const o = { ...cur(), ...(FULL[CUR] || {}) }, k = dl.dataset.dl; download(`${o.id}_${PASS_ORDER.indexOf(k) + 1}_${k}.nc`, fileFor(normalize(o), k)); }
+  const bd = e.target.closest("[data-bdl]"); if (bd) { const sel = ORDERS.filter(x => SEL.has(x.id)).map(o => normalize({ ...o, ...(FULL[o.id] || {}) })); download(`batch_${PASS_ORDER.indexOf(bd.dataset.bdl) + 1}_${bd.dataset.bdl}.nc`, batchFor(sel, bd.dataset.bdl)); }
 });
 document.addEventListener("change", e => {
-  if (e.target.dataset.sel) { e.target.checked ? SEL.add(e.target.dataset.sel) : SEL.delete(e.target.dataset.sel); render(); }
+  if (e.target.dataset.sel) { e.target.checked ? SEL.add(e.target.dataset.sel) : SEL.delete(e.target.dataset.sel); renderList(); renderBatch(); }
   if (e.target.matches("[data-status]")) setStatus(CUR, e.target.value);
-  if (e.target.id === "paths") drawPreview($("#pv"), ORDERS.find(x => x.id === CUR), e.target.checked);
+  if (e.target.matches("[data-rough]")) setRough(CUR, Math.max(+e.target.value || 25.4, 5));
+  if (e.target.id === "paths") { PATHS = e.target.checked; drawPreview($("#pv"), cur()); }
 });
-addEventListener("resize", () => { const o = ORDERS.find(x => x.id === CUR); if (o && $("#pv")) drawPreview($("#pv"), o, $("#paths").checked); });
-render();
+$("#loginForm")?.addEventListener("submit", e => { e.preventDefault(); TOKEN = $("#pw").value; sessionStorage.setItem("hg_admin", TOKEN); loadRemote(); });
+addEventListener("resize", () => { const o = cur(); if (o && o.kind !== "tray") drawPreview($("#pv"), o); });
+render(); loadRemote();
