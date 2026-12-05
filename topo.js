@@ -1,0 +1,319 @@
+/* Handgrain — Topo Map designer.
+   Customer frames an area on the map → live carved-wood preview → share / checkout.
+   Heights come from topo/core.mjs — the same engine the shop uses for the cut files — so the preview is the board that gets cut.
+   The whole order is one short code (#t=…), which is also what checkout and the shop receive. */
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { encodeOrder, decodeOrder, samplePalette, previewHeights, lon2x, lat2y, x2lon, y2lat, TOPO_DEFAULTS } from "./topo/core.mjs";
+import { getTile, bandOf, bandRange } from "./topo/browser.mjs";
+import * as P from "./pricing.mjs";
+
+const C = window.HG_CONFIG, TC = { ...TOPO_DEFAULTS, sizeIn: C.sizeIn, ...TOPO_SITE(), ...(C.topo || {}) };
+function TOPO_SITE() {          // site-level defaults; override any of them with HG_CONFIG.topo
+  return {
+    start: { center: [37.742, -119.575], zoom: 11.5 },     // where the map opens (Yosemite Valley)
+    // Free public servers: fine for testing. Swap for a paid/self-hosted provider before real traffic.
+    streetTiles: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    contourTiles: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+    geocoder: "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=",
+    previewCells: 240
+  };
+}
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const IN = 25.4, FT = 3.28084;
+
+/* ---------- order ---------- */
+const T = { b: null, size: "m", orient: "l", wood: "walnut", style: "sm", edge: "e", paint: "", bands: 5, colors: [], water: "#3f7fa6", place: "" };
+const encode = () => encodeOrder(T);
+const shareUrl = () => `${location.origin}${location.pathname}#t=${encode()}`;
+function boardIn() { const [a, b] = TC.sizeIn[T.size]; return T.orient === "p" ? [b, a] : [a, b]; }
+// Topo prices belong in pricing.mjs (shared with checkout). Until priceTopo() exists there, this placeholder keeps the page working.
+const price = () => P.priceTopo ? P.priceTopo(T) : 95 + (P.BOARD?.sizeAdd?.[T.size] ?? 0) + (P.BOARD?.woodAdd?.[T.wood] ?? 0) + (T.paint ? 40 : 0);
+
+/* ---------- map ---------- */
+const map = L.map("map", { zoomSnap: 0, zoomDelta: .5, worldCopyJump: true }).setView(TC.start.center, TC.start.zoom);
+const layers = {
+  street: L.tileLayer(TC.streetTiles, { maxZoom: 19, attribution: "© OpenStreetMap" }),
+  topo: L.tileLayer(TC.contourTiles, { maxZoom: 17, attribution: "© OpenStreetMap, SRTM | © OpenTopoMap" })
+};
+let basemap = "street"; layers.street.addTo(map);
+let programmatic = false;
+const quiet = fn => { programmatic = true; try { fn(); } finally { programmatic = false; } };
+
+function layoutFrame() {
+  const wrap = $("#mapwrap"), f = $("#frame"), [wi, hi] = boardIn(), a = wi / hi;
+  const mw = wrap.clientWidth, mh = wrap.clientHeight;
+  let w = mw * .76, h = w / a; if (h > mh * .6) { h = mh * .6; w = h * a; }
+  Object.assign(f.style, { width: w + "px", height: h + "px", left: (mw - w) / 2 + "px", top: Math.max(34, (mh - h) * .25) + "px" });   // sits high, clear of the corner preview
+  f.firstElementChild.textContent = `Your board · ${wi} × ${hi}"`;
+}
+function frameBounds() {
+  const f = $("#frame"), x = f.offsetLeft, y = f.offsetTop;
+  const nw = map.containerPointToLatLng([x, y]), se = map.containerPointToLatLng([x + f.offsetWidth, y + f.offsetHeight]);
+  return { n: nw.lat, w: nw.lng, s: se.lat, e: se.lng };
+}
+function showBounds(b) {        // put the map so the frame sits exactly on bounds b
+  const f = $("#frame"), wrap = $("#mapwrap"), fw = f.offsetWidth; if (!fw) return;
+  const z = Math.log2(fw / (lon2x(b.e) - lon2x(b.w)));
+  const lat = y2lat((lat2y(b.n) + lat2y(b.s)) / 2), lng = (b.w + b.e) / 2;
+  const off = L.point(wrap.clientWidth / 2 - (f.offsetLeft + fw / 2), wrap.clientHeight / 2 - (f.offsetTop + f.offsetHeight / 2));
+  quiet(() => map.setView(map.unproject(map.project([lat, lng], z).add(off), z), z, { animate: false }));
+}
+function reshape(b) {           // same centre and ground area, new board shape
+  const [wi, hi] = boardIn(), a = wi / hi, x0 = lon2x(b.w), x1 = lon2x(b.e), y0 = lat2y(b.n), y1 = lat2y(b.s);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = Math.sqrt((x1 - x0) * (y1 - y0) * a), h = w / a;
+  return { n: y2lat(cy - h / 2), s: y2lat(cy + h / 2), w: x2lon(cx - w / 2), e: x2lon(cx + w / 2) };
+}
+map.on("moveend", () => { if (programmatic || document.body.dataset.step !== "0") return; T.b = frameBounds(); T.place = ""; later(); });
+$("#search").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const q = $("#q").value.trim(); if (!q) return;
+  status("Searching…");
+  try {
+    const j = await (await fetch(TC.geocoder + encodeURIComponent(q))).json();
+    if (!j.length) { status(`Couldn't find “${q}”. Try a nearby town or the full name.`, true); return; }
+    const bb = j[0].boundingbox.map(Number);
+    quiet(() => map.fitBounds([[bb[0], bb[2]], [bb[1], bb[3]]], { maxZoom: 13, animate: false }));
+    T.b = frameBounds(); T.place = q; rebuild();
+  } catch { status("Search isn't responding. Drag the map instead.", true); }
+});
+
+/* ---------- 3D preview (same light and tone as the board builder) ---------- */
+const canvas = $("#viewCanvas");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 0.1, 400);
+scene.add(new THREE.HemisphereLight(0xfff6ea, 0x8a7560, 1.1));
+const sun = new THREE.DirectionalLight(0xffeedd, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.18 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const ctl = new OrbitControls(cam, canvas); ctl.enableDamping = true; ctl.enablePan = false; ctl.maxPolarAngle = Math.PI * 0.47;
+
+/* Solid wood: growth rings run through the whole block, so carved slopes cut across the grain like a real board. */
+const U = { uLight: { value: new THREE.Color() }, uDark: { value: new THREE.Color() }, uPainted: { value: 0 }, uSeed: { value: Math.random() * 40 } };
+const woodMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 });
+woodMat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, U);
+  sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vPos;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvPos = position;");
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+varying vec3 vPos; uniform vec3 uLight; uniform vec3 uDark; uniform float uPainted; uniform float uSeed;
+float h3(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x), mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x), mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
+  .replace("#include <color_fragment>", `#include <color_fragment>
+{
+  vec3 p = vPos + vec3(uSeed*7.0, uSeed, 0.0);
+  float wob = n3(vec3(p.x*0.006, p.y*0.03, p.z*0.03))*2.0 + n3(vec3(p.x*0.02, p.y*0.1, p.z*0.1));
+  float r = length(vec2(p.y*0.55 + 18.0, p.z + 70.0)) + wob*5.0;
+  float ring = fract(r/3.2);
+  float late = pow(ring,2.5)*(1.0-smoothstep(0.88,1.0,ring));
+  float fiber = n3(vec3(p.x*0.05, p.y*2.2, p.z*2.2));
+  vec3 w = mix(uLight, uDark, late*0.6 + 0.12*wob) * (0.9+0.2*fiber);
+  #ifdef USE_COLOR
+  if (uPainted > 0.5 && vColor.r >= 0.0) diffuseColor.rgb = vColor * (0.84+0.16*(1.0-late)) * (0.94+0.12*fiber);
+  else diffuseColor.rgb = w;
+  #else
+  diffuseColor.rgb = w;
+  #endif
+}`);
+};
+
+/** Watertight block from the engine's heights (mm): carved top, four sides down to the table, flat bottom. Row 0 = south edge. */
+function buildSolid(Z, nx, ny, g) {
+  const X = i => (i + 0.5) * g, Y = j => (j + 0.5) * g, per = 2 * (nx - 1) + 2 * (ny - 1);
+  const pos = new Float32Array((2 * (nx - 1) * (ny - 1) + 3 * per) * 9), cell = new Int32Array(pos.length / 3).fill(-1); let o = 0;
+  const v = (x, y, z, k = -1) => { cell[o / 3] = k; pos[o++] = x; pos[o++] = y; pos[o++] = z; };
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+    v(X(i), Y(j), Z[a], a); v(X(i + 1), Y(j), Z[b], b); v(X(i + 1), Y(j + 1), Z[d], d);
+    v(X(i), Y(j), Z[a], a); v(X(i + 1), Y(j + 1), Z[d], d); v(X(i), Y(j + 1), Z[c], c);
+  }
+  const ring = [];                                      // counter-clockwise seen from above
+  for (let i = 0; i < nx - 1; i++) ring.push([i, 0]);
+  for (let j = 0; j < ny - 1; j++) ring.push([nx - 1, j]);
+  for (let i = nx - 1; i > 0; i--) ring.push([i, ny - 1]);
+  for (let j = ny - 1; j > 0; j--) ring.push([0, j]);
+  const cx = (X(0) + X(nx - 1)) / 2, cy = (Y(0) + Y(ny - 1)) / 2;
+  for (let k = 0; k < ring.length; k++) {
+    const [pi, pj] = ring[k], [qi, qj] = ring[(k + 1) % ring.length], pz = Z[pj * nx + pi], qz = Z[qj * nx + qi];
+    v(X(pi), Y(pj), 0); v(X(qi), Y(qj), 0); v(X(qi), Y(qj), qz);
+    v(X(pi), Y(pj), 0); v(X(qi), Y(qj), qz); v(X(pi), Y(pj), pz);
+    v(cx, cy, 0); v(X(qi), Y(qj), 0); v(X(pi), Y(pj), 0);
+  }
+  return { pos, cell, top: 2 * (nx - 1) * (ny - 1) * 3 };
+}
+let mesh = null, camFor = "";
+function showMesh() {
+  const { Z, nx, ny, g, t, sea, rim, L: Lb } = G.prep, S = buildSolid(Z, nx, ny, g), geo = new THREE.BufferGeometry(), painted = !!T.paint;
+  geo.setAttribute("position", new THREE.BufferAttribute(S.pos, 3));
+  if (painted) {
+    const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, cols = T.colors.map(lin), wc = lin(T.water), col = new Float32Array(S.pos.length);
+    for (let q = 0; q < S.cell.length; q++) { const k = S.cell[q], c = k < 0 || rim[k] ? [-1, 0, 0] : sea[k] ? wc : cols[bandOf(t[k], T.bands)]; col[q * 3] = c[0]; col[q * 3 + 1] = c[1]; col[q * 3 + 2] = c[2]; }
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  }
+  if (woodMat.vertexColors !== painted) { woodMat.vertexColors = painted; woodMat.needsUpdate = true; }
+  U.uPainted.value = painted ? 1 : 0;
+  const wd = C.woods.find(x => x.id === T.wood) || C.woods[0]; U.uLight.value.set(wd.base); U.uDark.value.set(wd.dark);
+  geo.computeVertexNormals();
+  if (T.style !== "st") {                               // smooth shading on the carved face, straight from the height field
+    const na = geo.attributes.normal.array;
+    for (let q = 0; q < S.top; q++) { const k = S.cell[q], i = k % nx, j = (k - i) / nx, il = Math.max(0, i - 1), ir = Math.min(nx - 1, i + 1), jd = Math.max(0, j - 1), ju = Math.min(ny - 1, j + 1);
+      const gx = (Z[j * nx + ir] - Z[j * nx + il]) / ((ir - il) * g), gy = (Z[ju * nx + i] - Z[jd * nx + i]) / ((ju - jd) * g), l = Math.hypot(gx, gy, 1);
+      na[q * 3] = -gx / l; na[q * 3 + 1] = -gy / l; na[q * 3 + 2] = 1 / l; }
+  }
+  geo.translate(-Lb.Lw / 2, -Lb.Lh / 2, 0);
+  if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); }
+  mesh = new THREE.Mesh(geo, woodMat); mesh.rotation.x = -Math.PI / 2; mesh.scale.setScalar(1 / IN);   // scene is in inches, like the board builder
+  mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+  const m = Math.max(Lb.Lw, Lb.Lh) / IN, sc = sun.shadow.camera;
+  sun.position.set(-m * .7, m * 1.2, m * .55); Object.assign(sc, { left: -m, right: m, top: m, bottom: -m, near: .1, far: m * 5 }); sc.updateProjectionMatrix();
+  if (camFor !== T.size + T.orient) fitCam();
+}
+function fitCam() {             // frame the whole board for the current viewer shape
+  if (!T.b) return; const [wi, hi] = boardIn(), tan = Math.tan(cam.fov * Math.PI / 360);
+  const d = 1.18 * Math.max((wi / 2) / (tan * cam.aspect) + hi * .4, (hi * .62) / tan);
+  camFor = T.size + T.orient; cam.position.set(0, d * .6, d * .8); ctl.target.set(0, 0, 0); ctl.minDistance = d * .4; ctl.maxDistance = d * 2.2;
+}
+function sizeView() { const { clientWidth: w, clientHeight: h } = canvas; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); fitCam(); }
+(function loop() { requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); })();
+
+/* ---------- pipeline: map frame → engine heights → mesh ---------- */
+const G = { prep: null, seq: 0, area: "" };
+function status(msg, err) { const e = $("#status"); e.hidden = !msg; e.textContent = msg || ""; e.classList.toggle("err", !!err); if (err) setTimeout(() => { if (e.textContent === msg) e.hidden = true; }, 5000); }
+function process() {
+  if (!G.prep) return;
+  showMesh();
+  const p = G.prep, mid = (T.b.n + T.b.s) / 2 * Math.PI / 180, wm = Math.abs(T.b.e - T.b.w) * 111320 * Math.cos(mid) / 1609.344, hm = Math.abs(T.b.n - T.b.s) * 110540 / 1609.344;
+  const f1 = v => v >= 10 ? Math.round(v).toLocaleString() : v.toFixed(1);
+  G.area = `${f1(wm)} × ${f1(hm)} mi`;
+  $("#f-area").textContent = G.area; $("#f-elev").textContent = `${Math.round(p.lo * FT).toLocaleString()} – ${Math.round(p.hi * FT).toLocaleString()} ft`;
+  const notes = [];
+  if (p.capped) notes.push(p.D < 0.5 ? "This spot is basically flat, so the board will be almost flat. Try framing some hills." : "This area is fairly flat, so the carving will be gentle.");
+  if (p.dataMm > 2.5) notes.push("You're zoomed in past the elevation data, so detail will look soft. Zoom out a little for crisper terrain.");
+  $("#topoNote").hidden = !notes.length; $("#topoNote").textContent = notes.join(" ");
+  syncLegend(); sync();
+}
+async function rebuild() {
+  if (!T.b) return;
+  const seq = ++G.seq, order = { ...T, b: { ...T.b } };
+  status("Reading the terrain…");
+  try { const prep = await previewHeights(order, getTile, { sizeIn: TC.sizeIn, cells: TC.previewCells }); if (seq !== G.seq) return; G.prep = prep; process(); status(""); }
+  catch (e) { console.error(e); if (seq === G.seq) status("Couldn't load the terrain here. Check your connection, then nudge the map.", true); }
+}
+let timer = 0; const later = () => { clearTimeout(timer); timer = setTimeout(rebuild, 400); };
+
+/* ---------- paint legend ---------- */
+let legendKey = "";
+function syncLegend() {         // swatches are rebuilt only when their set changes, so an open colour picker survives
+  const hasSea = !!G.prep && G.prep.sea.some((v, k) => v && !G.prep.rim[k]);
+  $("#paintbox").hidden = !T.paint; $("#bandsv").textContent = T.bands; $("#bands").value = T.bands;
+  if (!T.paint || !G.prep) return;
+  const key = `${T.paint}/${T.bands}/${hasSea ? 1 : 0}`;
+  if (key !== legendKey) {
+    legendKey = key;
+    const rows = hasSea ? [`<label><input type="color" data-c="w" value="${T.water}" aria-label="Water colour"><span>Water</span></label>`] : [];
+    for (let k = T.bands - 1; k >= 0; k--) rows.push(`<label><input type="color" data-c="${k}" value="${T.colors[k]}" aria-label="Colour ${k + 1}"><span data-r="${k}"></span></label>`);
+    $("#legend").innerHTML = rows.join("");
+  }
+  for (let k = 0; k < T.bands; k++) $(`[data-r="${k}"]`).textContent = bandRange(k, T.bands, G.prep.lo, G.prep.hi);
+}
+$("#legend").addEventListener("input", e => { const c = e.target.dataset.c; if (c === "w") T.water = e.target.value; else T.colors[+c] = e.target.value; process(); });
+$("#bands").addEventListener("input", e => { T.bands = +e.target.value; T.colors = samplePalette(T.paint, T.bands); process(); });
+
+/* ---------- wizard ---------- */
+const steps = $$(".step"); let step = 0;
+$(".woods").innerHTML = C.woods.map(w => { const add = P.BOARD?.woodAdd?.[w.id] || 0;
+  return `<button type="button" data-v="${w.id}"><i style="background:repeating-linear-gradient(95deg,${w.base} 0 6px,${w.dark} 6px 8px,${w.base} 8px 14px)"></i>${w.name}<br><small>${add ? "+$" + add : "included"}</small></button>`; }).join("");
+$$("[data-size]").forEach(el => { const [a, b] = TC.sizeIn[el.dataset.size]; el.textContent = `${a}×${b}"`; });
+
+function sync() {
+  document.body.dataset.step = step;
+  steps.forEach((el, i) => el.classList.toggle("on", i === step));
+  $(".progress i").style.width = `${(step / (steps.length - 1)) * 100}%`;
+  $$(".opts[data-field], .woods").forEach(box => { const f = box.dataset.field, cur = f === "basemap" ? basemap : T[f];
+    $$("button", box).forEach(b => b.classList.toggle("sel", cur === b.dataset.v)); });
+  $$(".price-live").forEach(el => el.textContent = "$" + price());
+  $("[data-back]").style.visibility = step ? "visible" : "hidden";
+  $("[data-next]").style.display = step === steps.length - 1 ? "none" : "";
+  if (step === steps.length - 1) summary();
+  if (T.b) history.replaceState(null, "", location.pathname + location.search + "#t=" + encode());
+}
+function placeLabel() {
+  if (T.place) return T.place;
+  const la = (T.b.n + T.b.s) / 2, lo = (T.b.w + T.b.e) / 2;
+  return `${Math.abs(la).toFixed(3)}°${la >= 0 ? "N" : "S"}, ${Math.abs(lo).toFixed(3)}°${lo >= 0 ? "E" : "W"}`;
+}
+function summary() {
+  const w = C.woods.find(x => x.id === T.wood), [a, b] = boardIn();
+  const rows = [["Board", "Topo Map"], ["Place", placeLabel()], ["Covers", G.area || "—"], ["Size", `${a}×${b}" · ${+(TC.thickMm / IN).toFixed(2)}" thick`], ["Wood", w.name],
+    ["Carve", T.style === "st" ? "Stepped" : "Smooth"], ["Edge", T.edge === "f" ? "Framed rim" : "Natural edge"], ["Color", T.paint ? `Hand-painted, ${T.bands} colors` : "Natural wood"]];
+  const esc = v => String(v).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  $(".summary").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+}
+function go(n) {
+  const was = step; step = Math.min(Math.max(n, 0), steps.length - 1); sync();
+  requestAnimationFrame(() => { sizeView(); if (step === 0 && was !== 0) { quiet(() => map.invalidateSize({ animate: false })); layoutFrame(); showBounds(T.b); } });
+}
+$(".wizard").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const box = b.closest("[data-field]");
+  if (box && b.dataset.v !== undefined) {
+    const f = box.dataset.field, v = b.dataset.v;
+    if (f === "basemap") { if (v !== basemap) { map.removeLayer(layers[basemap]); basemap = v; layers[v].addTo(map); } sync(); return; }
+    T[f] = v;
+    if (f === "paint" && v) T.colors = samplePalette(v, T.bands);
+    if (f === "size" || f === "orient") { T.b = reshape(T.b); layoutFrame(); rebuild(); sync(); return; }
+    if (f === "style" || f === "edge") { rebuild(); sync(); return; }      // these change the carved heights
+    process(); return;
+  }
+  if (b.matches("[data-next]")) go(step + 1);
+  if (b.matches("[data-back]")) go(step - 1);
+  if (b.matches("[data-share]")) share();
+  if (b.matches("[data-copy]")) copy();
+  if (b.matches("[data-snap]")) snap();
+  if (b.matches("[data-checkout]")) checkout();
+});
+
+/* ---------- share ---------- */
+function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 2200); }
+function snapBlob() {
+  renderer.render(scene, cam);
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;                       // Instagram 4:5
+  const g = c.getContext("2d"); g.fillStyle = "#f6f1e9"; g.fillRect(0, 0, 1080, 1350);
+  const s = Math.min(1080 / canvas.width, 1080 / canvas.height), dw = canvas.width * s, dh = canvas.height * s;
+  g.drawImage(canvas, (1080 - dw) / 2, 80 + (1080 - dh) / 2, dw, dh);
+  g.fillStyle = "#2b241d"; g.font = "600 52px Fraunces, Georgia"; g.textAlign = "center"; g.fillText("My place, carved in wood.", 540, 1220);
+  g.font = "500 30px Inter, sans-serif"; g.fillStyle = "#7a6d5f"; g.fillText(`Make yours at ${C.siteUrl.replace(/^https?:\/\//, "")}`, 540, 1275);
+  return new Promise(r => c.toBlob(r, "image/png"));
+}
+function save(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+async function share() {
+  const url = shareUrl(), file = new File([await snapBlob()], "my-handgrain-topo.png", { type: "image/png" });
+  const data = { title: "My Handgrain topo board", text: "Look what I designed 👀", url };
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ ...data, files: [file] }); } catch {} }
+  else if (navigator.share) { try { await navigator.share(data); } catch {} }
+  else copy();
+}
+async function copy() { try { await navigator.clipboard.writeText(shareUrl()); toast("Link copied — paste it anywhere"); } catch { toast("Copy the link from the address bar"); } }
+async function snap() { save(await snapBlob(), "my-handgrain-topo.png"); toast("Image saved — ready for Insta"); }
+
+/* ---------- checkout (Website lane wires the real one: the order is { kind: "topo", code: encode(), thick, place }) ---------- */
+const co = $("#checkout");
+function checkout() { $(".co-line").textContent = `Topo Map · ${placeLabel()} · $${price()}`; co.hidden = false; }
+co.addEventListener("click", e => { if (e.target === co || e.target.matches("[data-close-co]")) co.hidden = true; });
+co.querySelector("form").addEventListener("submit", e => { e.preventDefault(); co.hidden = true; toast("Order received! (demo — checkout not connected yet)"); });
+
+/* ---------- start ---------- */
+const shared = location.hash.startsWith("#t=") ? decodeOrder(location.hash.slice(3)) : null;
+if (shared) Object.assign(T, shared);
+quiet(() => map.invalidateSize({ animate: false }));
+layoutFrame();
+if (T.b) showBounds(T.b); else T.b = frameBounds();
+new ResizeObserver(() => { if (document.body.dataset.step !== "0") return; quiet(() => map.invalidateSize({ animate: false })); layoutFrame(); showBounds(T.b); }).observe($("#mapwrap"));
+new ResizeObserver(sizeView).observe($(".pv3d"));
+sizeView(); sync(); rebuild();
+if (shared) go(steps.length - 1);
+window.__topo = { T, G, encode, price };
