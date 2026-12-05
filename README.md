@@ -26,3 +26,11 @@ Midjourney renders, stand-ins until you shoot real boards:
 - `img/wood/` — top-down wood photos. The tray builder fills the board with them; the 3D wizard crops each board differently. Hard maple has no photo yet (drawn texture).
 - `img/gear/` — product cutouts that sit inside the pockets and show in the catalog and cart. Swap `paper-brown`/`paper-white` for official RAW / Zig-Zag pack shots from your supplier.
 Same file name = drop-in replacement.
+
+
+## Games builder (games.html)
+Cribbage, chess & checkers, backgammon, mancala, Go, Tafl and Nine Men's Morris, with pieces cut to match.
+- `gamekit.mjs` makes every board and piece sheet as geometry, then per-bit G-code (1/8" peg holes, V-bit lines + text, 1/4" pockets + tabbed cutout, roundover). Pure JS, tested in Node.
+- A game order is several blanks (board, light pieces, dark pieces). The shop page shows a tab per blank; batching runs every blank of every selected order with M0 swaps.
+- Prices: `GAME` + `quoteGame()` in pricing.mjs, recomputed by the checkout server.
+- Pieces are flat (2.5D) because the X-Carve has no rotary axis.

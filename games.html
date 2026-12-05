@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom Game Boards · Handgrain</title>
+<meta name="description" content="Cribbage, chess, backgammon, mancala, Go and more, cut from real hardwood with your name on it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Pacifico&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+:root{--bg:#f6f1e9;--bg2:#fbf8f3;--card:#fff;--line:#e3d8c7;--fg:#2b241d;--mut:#7a6d5f;--oak:#c89b6a;--ok:#3f7a46;--warn:#b4432c;--r:16px;--serif:'Fraunces',Georgia,serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.hgnav{position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;padding:14px 5vw;background:rgba(246,241,233,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hgnav a{color:inherit;text-decoration:none}.hglogo{font-family:var(--serif);font-size:22px;font-weight:600}.hglogo span{color:var(--oak)}
+.hgnav nav{display:flex;gap:18px;font-size:14px;align-items:center}
+.intro{text-align:center;padding:30px 20px 2px;max-width:900px;margin:0 auto}
+.intro h1{font-family:var(--serif);font-weight:600;font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0}
+.intro p{color:var(--mut);margin:8px auto 0;max-width:620px}
+.steps{display:flex;justify-content:center;align-items:center;gap:2px;margin:14px auto 6px;padding:0 20px;flex-wrap:wrap}
+.steps button{display:flex;align-items:center;gap:7px;background:none;border:0;font:inherit;color:var(--mut);padding:6px 8px;border-radius:999px;cursor:pointer;font-size:13.5px}
+.steps button i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);font-size:12px;font-weight:700;background:#fff;transition:.25s}
+.steps button.on{color:var(--fg);font-weight:600}.steps button.on i{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.steps button.done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.steps button+button:before{content:"";width:20px;height:1px;background:var(--line);margin-right:4px}
+@media(max-width:620px){.steps button span{display:none}.steps button.on span{display:inline}.steps button+button:before{width:8px;margin-right:2px}.steps button{padding:6px 4px}}
+.wrap{max-width:1200px;margin:0 auto;padding:16px 20px 110px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+body.s-1 .wrap{grid-template-columns:minmax(0,1fr);max-width:1060px}body.s-1 aside{display:none}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}body:not(.s-4) aside{display:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:18px}
+h2{font-family:var(--serif);font-weight:600;font-size:24px;margin:0 0 10px;line-height:1.1}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mut);margin:18px 0 8px;font-weight:500}h3:first-child{margin-top:0}
+.muted{color:var(--mut);font-size:13px}
+.step[hidden]{display:none}.step:not([hidden]){animation:stIn .35s ease both}@keyframes stIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* game cards */
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.gc{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:0;overflow:hidden;cursor:pointer;text-align:left;font:inherit;color:inherit;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s,border-color .2s}
+.gc:hover{transform:translateY(-3px);box-shadow:0 18px 34px -22px rgba(60,40,20,.55);border-color:var(--oak)}
+.gc .pv{aspect-ratio:4/3;background:radial-gradient(120% 90% at 50% 35%,#fff 0,#efe6d8 75%);display:grid;place-items:center;padding:14px}
+.gc .pv{position:relative}.gc .pv svg{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);display:block}
+.gc .tb{padding:12px 14px 14px}.gc b{font-family:var(--serif);font-size:18px;font-weight:600;display:block}
+.gc span{color:var(--mut);font-size:12.5px;display:block;margin-top:2px}.gc em{font-style:normal;font-weight:600;font-size:13.5px;display:block;margin-top:8px}
+.gcw .rib{position:absolute;z-index:2;top:10px;left:10px;background:var(--fg);color:var(--bg);font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
+.gcw{position:relative;display:flex}.gcw .gc{flex:1}
+/* stage */
+.stage{padding:18px}
+.pv-main{position:relative;background:radial-gradient(120% 90% at 50% 35%,#fff 0,#efe6d8 75%,#e6dac7 100%);border-radius:14px;padding:22px;display:grid;place-items:center;min-height:300px;perspective:1400px;overflow:hidden}
+.pv-main svg{width:100%;max-height:520px;display:block;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.pv-main.tilt svg{transform:rotateX(48deg) rotateZ(-8deg) scale(.92)}
+.pvbar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}.pvbar .sp{flex:1}
+.box{margin-top:14px}.box svg{max-width:100%;max-height:120px;width:auto;height:auto;display:block;margin:0 auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--bg2);border:1px solid var(--line);color:var(--fg);border-radius:999px;padding:8px 14px;cursor:pointer;font:inherit;font-size:13.5px}
+.chip:hover{border-color:var(--oak)}.chip.on{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}.chip small{opacity:.7;font-weight:400}
+.why{background:#f3ebdd;border-radius:10px;padding:9px 12px;font-size:13.5px;margin:10px 0 0}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:70px;cursor:pointer;border-radius:11px;border:2px solid transparent;padding:2px;background:none;color:var(--mut);font:inherit}
+.sw.on{border-color:var(--fg);color:var(--fg)}.sw i{display:block;height:40px;border-radius:8px;background:center/cover}
+.sw span{display:block;font-size:11px;text-align:center;margin-top:3px;line-height:1.15}.sw small{display:block;font-size:10px;color:var(--mut)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;background:var(--bg2);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;font:inherit;color:var(--fg)}
+.opt:hover{border-color:var(--oak)}.opt.on{border-color:var(--ok);background:#eef5ec}
+.opt .im{width:64px;height:48px;flex:none;display:grid;place-items:center}.opt .im svg{max-width:100%;max-height:100%}
+.opt b{display:block;font-size:14.5px}.opt small{display:block;color:var(--mut);font-size:12px}.opt .pr{margin-left:auto;font-weight:600;font-size:13.5px;white-space:nowrap}.opt.on .pr{color:var(--ok)}
+input[type=text]{font:inherit;color:var(--fg);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.engr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.engr input{flex:1;min-width:200px}
+.btn{background:var(--fg);color:var(--bg);border:0;border-radius:999px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+.btn:hover{filter:brightness(1.1)}.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);font-weight:500}.btn.sm{padding:7px 12px;font-size:13px}
+.btn.big{width:100%;padding:14px;font-size:16px;margin-top:12px}.btn:disabled{opacity:.6}
+.stepnav{display:flex;align-items:center;gap:10px;margin:6px 0 30px}.stepnav .sp{flex:1}.stepnav .btn{padding:12px 24px;font-size:15px}
+body.s-1 .stepnav,body.s-4 #stNext{display:none}
+aside{position:sticky;top:76px}
+.cart .cart-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.cart h2{margin:0;font-size:22px}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#f3e9da;color:#7a5530;border:1px solid #e3d3bb}
+.line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:14px;border-bottom:1px dashed var(--line)}.line span:last-child{white-space:nowrap}
+.sec{font-size:12px;text-transform:uppercase;letter-spacing:1.1px;color:var(--mut);margin:14px 0 2px}
+.tot{border-top:1.5px solid var(--fg);margin-top:10px;padding-top:10px}.tot .grand{display:flex;justify-content:space-between;font-family:var(--serif);font-size:30px;font-weight:600}
+.tot small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.nudge{margin:8px 0 0;font-size:12.5px;color:var(--ok);background:#e9f2e6;border-radius:8px;padding:5px 9px}
+.incl{font-size:13px;color:var(--mut);margin:8px 0 0;padding-left:18px}
+.cart input{margin-top:12px}
+.share{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.share .btn{flex:1}
+.note{background:#f3e9da;border:1px solid #e3d3bb;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px}.note.warn{background:#f7e3dc;border-color:#e7bfb2}
+.mbar{position:fixed;left:0;right:0;bottom:0;background:#f6f1e9ee;border-top:1px solid var(--line);padding:10px 16px;display:none;justify-content:space-between;align-items:center;backdrop-filter:blur(6px);z-index:5}
+.mbar b{font-family:var(--serif);font-size:22px;font-weight:600}
+@media(max-width:980px){.mbar{display:flex}aside{position:static}body.s-1 .mbar{display:none}}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:40;font-size:14px}
+.flash{animation:flash .8s}@keyframes flash{0%{background:#f3e3c4}100%{background:transparent}}
+.maker{display:none}body.maker .maker{display:block}
+.maker pre{font:11px ui-monospace,monospace;max-height:180px;overflow:auto;background:#0b0d0a;color:#b6ff3b;border-radius:10px;padding:10px}
+
+.src{font-size:12.5px;color:#3f7a46;margin:10px 0 0}.src a{color:inherit}
+.foot{color:var(--mut);font-size:12px;margin-top:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="s-1">
+<header class="hgnav"><a class="hglogo" href="index.html"><span>◐</span> Handgrain</a>
+  <nav><a href="tray.html">Rolling trays</a><a href="index.html#boards">All boards</a><a href="index.html#faq">FAQ</a></nav></header>
+<div class="intro"><h1 id="stTitle">Game night, carved.</h1><p id="stSub">Pick a game. We cut the board and the pieces from real hardwood.</p></div>
+<nav class="steps" id="steps" aria-label="Steps">
+  <button data-go="1"><i>1</i><span>Game</span></button><button data-go="2"><i>2</i><span>Size &amp; wood</span></button><button data-go="3"><i>3</i><span>Make it yours</span></button><button data-go="4"><i>4</i><span>Review</span></button>
+</nav>
+<div class="wrap">
+<main>
+  <div class="step" data-s="1"><div class="games" id="games"></div>
+    <p class="muted" style="text-align:center;margin-top:18px">Previews are drawn from your exact cut file. Every board is cut, sanded and oiled by hand.</p></div>
+  <div class="step" data-s="2 3 4"><section class="card stage">
+    <div class="pv-main" id="pv"></div>
+    <div class="pvbar"><span class="muted" id="pvCap"></span><span class="sp"></span><button class="btn ghost sm" id="tilt">Angled view</button></div>
+    <div class="box" id="box"></div>
+  </section></div>
+  <div class="step" data-s="2"><section class="card">
+    <h3>Size</h3><div class="chips" id="sizes"></div><p class="why" id="sizeWhy"></p>
+    <h3>Wood</h3><div class="swatches" id="woods"></div><p class="why" id="woodWhy"></p><p class="src">One solid slab from an American tree that had already come down. We never cut a healthy tree. <a href="index.html#wood">Our wood</a></p>
+    <h3>Thickness</h3><div class="chips" id="thicks"></div>
+  </section></div>
+  <div class="step" data-s="3">
+    <section class="card" id="piecesCard"><h3>Pieces</h3><div class="opts" id="pieces"></div>
+      <div id="pwoods"><h3>Light pieces</h3><div class="swatches" id="lightW"></div><h3>Dark pieces</h3><div class="swatches" id="darkW"></div></div></section>
+    <section class="card" id="fillCard"><h3>Finish</h3><div class="chips" id="fills"></div><p class="why" id="fillWhy"></p></section>
+    <section class="card"><h3>Engraving <span class="badge">+$15</span></h3>
+      <div class="engr"><input type="text" id="engrave" maxlength="28" placeholder="A name, a date, a house rule…"><div class="chips" id="fonts"></div></div>
+      <p class="muted" style="margin:8px 0 0">V-carved into the board, so it lasts as long as the wood.</p></section>
+    <section class="card"><h3>Extras</h3><div class="opts" id="extras"></div></section>
+  </div>
+  <div class="step" data-s="4"><section class="card"><h3>What we cut for you</h3><div id="cutList" class="muted"></div></section>
+    <section class="card maker"><h3>Maker: cut files</h3><div id="makerOut"></div></section></div>
+  <div class="stepnav"><button class="btn ghost" id="stBack">← Back</button><span class="sp"></span><button class="btn" id="stNext">Next</button></div>
+</main>
+<aside id="cart"></aside>
+</div>
+<div class="mbar"><span>Total <b id="mtotal">$0</b></span><button class="btn sm" id="mNext">Next</button></div>
+
+<script type="module">
+import { GAMES, PIECE_SETS, plan, jobsFor, partMinutes, THICK, TOOLS, JOBS } from "./gamekit.mjs";
+import { GAME, TRAY, quoteGame } from "./pricing.mjs";
+const HG = window.HG_CONFIG, $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = v => "$" + (+v).toFixed(2).replace(/\.00$/, "");
+const WOODS = Object.fromEntries(HG.woods.map(w => [w.id, w]));
+const WHY = { maple: "Pale, tight grain. Makes dark pockets and lines really pop.", oak: "Warm and open grained. A farmhouse classic.", cherry: "Starts salmon pink and deepens to red-brown over the years.", walnut: "Deep chocolate brown. The one most people pick.", spalted: "Maple marked with natural dark lines. Every board is wild.", purple: "Turns a deep purple as it meets light. A conversation piece.", shedua: "Golden-brown African hardwood with a ribbon-like grain.", burl: "Rare swirling grain from a tree's growths. No two alike." };
+const FILLS = { none: "Clean natural wood. Pockets show as subtle shadows.", black: "Pockets filled flush with black epoxy and sanded smooth. High contrast.", brown: "A softer, walnut-toned fill for an antique look.", teal: "Teal mica epoxy that shimmers in the light." };
+const FILLC = { black: "#1d1a17", brown: "#3e2718", teal: "#1f6f6b" };
+const FONTS = { serif: { n: "Serif", f: "600 1px Fraunces, Georgia, serif" }, script: { n: "Script", f: "1px Pacifico, cursive" }, block: { n: "Block", f: "1px 'Bebas Neue', sans-serif" } };
+const POPULAR = "chess";
+
+let st = { game: "chess", size: "standard", thick: "0.75", wood: "walnut", pieces: ["chess"], lightWood: "maple", darkWood: "walnut", fill: "none", engrave: "", font: "serif", extras: {} };
+let STEP = 1, TILT = false, lastTot = null, strokes = [], PLAN = null;
+
+/* ---------- text → V-carve centre lines (same method as the tray builder) ---------- */
+function distT(d, cw, ch) { const dt = new Float32Array(cw * ch); for (let i = 0; i < cw * ch; i++) dt[i] = d[i * 4 + 3] > 127 ? 1e9 : 0;
+  const at = (x, y) => x < 0 || y < 0 || x >= cw || y >= ch ? 0 : dt[y * cw + x], S2 = Math.SQRT2;
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const i = y * cw + x; if (!dt[i]) continue; dt[i] = Math.min(dt[i], at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + S2, at(x + 1, y - 1) + S2); }
+  for (let y = ch - 1; y >= 0; y--) for (let x = cw - 1; x >= 0; x--) { const i = y * cw + x; if (!dt[i]) continue; dt[i] = Math.min(dt[i], at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + S2, at(x - 1, y + 1) + S2); }
+  return dt; }
+function thin(m, w, h) { let ch = true; while (ch) { ch = false; for (let pass = 0; pass < 2; pass++) { const del = [];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (!m[i]) continue;
+    const p2 = m[i - w], p3 = m[i - w + 1], p4 = m[i + 1], p5 = m[i + w + 1], p6 = m[i + w], p7 = m[i + w - 1], p8 = m[i - 1], p9 = m[i - w - 1], B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+    if (B < 2 || B > 6) continue; const q = [p2, p3, p4, p5, p6, p7, p8, p9, p2]; let A = 0; for (let k = 0; k < 8; k++) if (!q[k] && q[k + 1]) A++; if (A !== 1) continue;
+    if (pass === 0) { if (p2 && p4 && p6) continue; if (p4 && p6 && p8) continue; } else { if (p2 && p4 && p8) continue; if (p2 && p6 && p8) continue; } del.push(i); }
+  if (del.length) { ch = true; for (const i of del) m[i] = 0; } } } return m; }
+function skel(m, w, h) { const vis = new Uint8Array(w * h), N = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const nb = i => { const x = i % w, y = (i / w) | 0, r = []; for (const [dx, dy] of N) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < w && ny < h && m[ny * w + nx]) r.push(ny * w + nx); } return r; };
+  const order = []; for (let i = 0; i < w * h; i++) if (m[i] && nb(i).length === 1) order.push(i); for (let i = 0; i < w * h; i++) if (m[i]) order.push(i);
+  const paths = []; for (const s0 of order) { if (vis[s0]) continue; let cur = s0; const p = [cur]; vis[cur] = 1; for (;;) { const n = nb(cur).filter(j => !vis[j]); if (!n.length) break; cur = n[0]; vis[cur] = 1; p.push(cur); } if (p.length > 3) paths.push(p); }
+  return paths; }
+async function textStrokes(box, text, fontKey) {
+  text = text.trim(); if (!text || !box || box.h < 5) return [];
+  const F = FONTS[fontKey] || FONTS.serif, fam = F.f.replace(/^[\d ]*(?:600 )?1px /, "");
+  const fs = Math.min(box.h * (fontKey === "script" ? 0.62 : 0.78), box.w / (text.length * (fontKey === "block" ? 0.42 : 0.56)));
+  try { await document.fonts.load(F.f.replace("1px", Math.round(fs * 8) + "px")); } catch (e) {}
+  const sc = 8, cw = Math.ceil(box.w * sc), ch = Math.ceil(box.h * sc), cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+  const g = cv.getContext("2d"); g.font = F.f.replace("1px", fs * sc + "px"); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, cw / 2, ch / 2 + (fontKey === "script" ? ch * 0.06 : 0));
+  const d = g.getImageData(0, 0, cw, ch).data, dt = distT(d, cw, ch), m = new Uint8Array(cw * ch); for (let i = 0; i < cw * ch; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0;
+  return skel(thin(m, cw, ch), cw, ch).map(p => p.filter((_, k) => k % 2 === 0 || k === p.length - 1).map(i => { const px = i % cw, py = (i / cw) | 0;
+    return [+(box.x + (px + 0.5) / sc).toFixed(2), +(box.y + box.h - (py + 0.5) / sc).toFixed(2), +Math.min(1.5, Math.max(0.2, dt[i] / sc)).toFixed(2)]; }));
+}
+
+/* ---------- drawing ---------- */
+const woodImg = id => WOODS[id]?.img ? `img/wood/${WOODS[id].img}.jpg` : null;
+let uid = 0;
+function woodDefs(id, W, H, key) {
+  const w = WOODS[id] || WOODS.maple, img = woodImg(id), pid = "w" + key;
+  if (img) return [pid, `<pattern id="${pid}" patternUnits="userSpaceOnUse" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${w.base}"/><image href="${img}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/></pattern>`];
+  let g = ""; for (let i = 0; i < 26; i++) { const y = (i + 0.3) * H / 26, a = 2 + (i * 7 % 5); g += `<path d="M0 ${y.toFixed(1)} C ${W * .3} ${(y + a).toFixed(1)}, ${W * .6} ${(y - a).toFixed(1)}, ${W} ${(y + a / 2).toFixed(1)}" stroke="${w.dark}" stroke-opacity=".22" stroke-width="${(0.6 + i % 3 * 0.4).toFixed(1)}" fill="none"/>`; }
+  return [pid, `<pattern id="${pid}" patternUnits="userSpaceOnUse" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${w.base}"/>${g}</pattern>`];
+}
+const pd = (P, close = true) => "M" + P.map(p => p[0].toFixed(2) + " " + p[1].toFixed(2)).join("L") + (close ? "Z" : "");
+function partSVG(p, o = {}) {
+  const k = "p" + (++uid), pad = o.pad ?? 8, [wid, wdef] = woodDefs(p.wood, p.W, p.H, k), fillC = FILLC[o.fill], burn = "rgba(28,14,4,.78)";
+  let b = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${p.W + 2 * pad} ${p.H + 2 * pad}"${o.mm ? ` width="${(p.W + 2 * pad).toFixed(1)}mm" height="${(p.H + 2 * pad).toFixed(1)}mm"` : ""}><defs>${wdef}
+    <filter id="${k}s" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="${(p.H * .012).toFixed(1)}" stdDeviation="${(p.H * .012 + 1).toFixed(1)}" flood-color="#3c2814" flood-opacity=".35"/></filter>
+    <filter id="${k}i"><feOffset dy="0.8"/><feGaussianBlur stdDeviation="0.9" result="o"/><feComposite in="SourceGraphic" in2="o" operator="arithmetic" k2="-1" k3="1"/></filter>
+    <radialGradient id="${k}c" cx=".5" cy=".42"><stop offset="0" stop-color="#140a03" stop-opacity=".62"/><stop offset=".8" stop-color="#140a03" stop-opacity=".4"/><stop offset="1" stop-color="#140a03" stop-opacity=".22"/></radialGradient></defs>
+    <g transform="translate(0 ${p.H}) scale(1 -1)">`;
+  p.outlines.forEach(ol => { b += `<path d="${pd(ol.poly)}" fill="url(#${wid})" filter="url(#${k}s)"/><path d="${pd(ol.poly)}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="${Math.max(0.6, p.H * .004)}"/>`; });
+  p.pockets.forEach(pk => { const c = pk.fillable && fillC; b += `<path d="${pd(pk.poly)}" fill="${c || (pk.depth > 3 ? `url(#${k}c)` : "rgba(16,8,2,.42)")}" stroke="rgba(0,0,0,.35)" stroke-width=".6"/>`;
+    if (!c) b += `<path d="${pd(pk.poly)}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width=".7" transform="translate(0 -.8)"/>`; });
+  p.lines.forEach(l => { b += `<path d="${pd(l.pts, false)}" fill="none" stroke="${fillC && o.fillLines ? fillC : burn}" stroke-width="${Math.max(1, l.depth * 2).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`; });
+  p.dots.forEach(dt => { b += `<circle cx="${dt.x}" cy="${dt.y}" r="${dt.depth}" fill="${fillC || burn}"/>`; });
+  p.holes.forEach(h => { b += `<circle cx="${h[0].toFixed(2)}" cy="${h[1].toFixed(2)}" r="1.6" fill="#1a110a"/>`; });
+  (p.text || []).forEach(s => { b += `<path d="${pd(s, false)}" fill="none" stroke="${burn}" stroke-width="${(Math.max(...s.map(q => q[2])) * 1.7).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`; });
+  return b + "</g></svg>";
+}
+// a little "in the box" lineup: one of each piece shape, light then dark
+function boxSVG(parts) {
+  const pcs = []; parts.filter(p => p.key !== "board").forEach(p => { const seen = new Set(); p.pieces.forEach((pc, i) => { if (seen.has(pc.label)) return; seen.add(pc.label); pcs.push({ p, pc, n: p.pieces.filter(q => q.label === pc.label).length }); }); });
+  if (!pcs.length) return "";
+  let x = 0, out = "", defs = "", H = 0; const gap = 10; const woodsUsed = {};
+  pcs.forEach(({ p, pc }) => { const xs = pc.poly.map(q => q[0]), ys = pc.poly.map(q => q[1]); H = Math.max(H, Math.max(...ys) - Math.min(...ys)); });
+  pcs.forEach(({ p, pc, n }) => {
+    if (!woodsUsed[p.wood]) { const [id, d] = woodDefs(p.wood, 120, 120, "b" + p.wood + (++uid)); woodsUsed[p.wood] = id; defs += d.replace('patternUnits="userSpaceOnUse"', 'patternUnits="userSpaceOnUse" patternTransform="scale(.6)"'); }
+    const xs = pc.poly.map(q => q[0]), ys = pc.poly.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+    const tr = `translate(${(x - x0).toFixed(1)} ${(H + 6 - (h < H * 0.5 ? (H - h) / 2 : 0) + y0).toFixed(1)}) scale(1 -1)`;
+    out += `<g transform="${tr}"><path d="${pd(pc.poly)}" fill="url(#${woodsUsed[p.wood]})" stroke="rgba(0,0,0,.35)" stroke-width=".6" filter="url(#bxs)"/>${pc.lines.map(l => `<path d="${pd(l, false)}" stroke="rgba(28,14,4,.7)" stroke-width="1.4" fill="none" stroke-linecap="round"/>`).join("")}</g>`;
+    out += `<text x="${(x + w / 2).toFixed(1)}" y="${H + 18}" font-size="6.5" text-anchor="middle" fill="#7a6d5f" font-family="Inter">${n > 1 ? "×" + n : ""}</text>`;
+    x += w + gap;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 0 ${x + 4} ${H + 22}"><defs>${defs}<filter id="bxs"><feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-opacity=".3"/></filter></defs>${out}</svg>`;
+}
+
+/* ---------- state + plan ---------- */
+const G = () => GAMES[st.game];
+const designFor = s => ({ ...s, pieces: (s.pieces || []).filter(k => GAMES[s.game].pieces.includes(k)), fill: GAME.fillGames.includes(s.game) ? s.fill : "none" });
+const quote = (s = st) => quoteGame(designFor(s));
+async function replan() {
+  const P0 = plan(designFor(st)); strokes = st.engrave.trim() ? await textStrokes(P0.parts[0].textBox, st.engrave, st.font) : [];
+  PLAN = plan(designFor(st), strokes); return PLAN;
+}
+function setGame(g) {
+  const keep = st.game === g; st.game = g; if (!keep) { st.size = GAMES[g].def; st.pieces = GAMES[g].pieces.slice(0, 1); st.extras = {}; st.fill = "none"; }
+}
+
+/* ---------- render ---------- */
+function renderGames() {
+  $("games").innerHTML = Object.entries(GAMES).map(([g, gm]) => {
+    const CARD = { crib: ["cherry"], chess: ["maple", "black"], backgammon: ["cherry", "black"], mancala: ["oak"], go: ["maple"], tafl: ["walnut", "teal"], morris: ["oak", "black"] }[g];
+    const p = plan({ game: g, size: gm.def, thick: "0.75", wood: CARD[0], fill: CARD[1] || "none", pieces: [] }).parts[0];
+    const from = Math.min(...Object.values(GAME.sizes[g]).map(s => s[1]));
+    return `<div class="gcw">${g === POPULAR ? '<span class="rib">Most popular</span>' : ""}<button class="gc" data-g="${g}"><div class="pv">${partSVG(p, { pad: 6, fill: CARD[1] })}</div><div class="tb"><b>${gm.n}</b><span>${gm.blurb}</span><em>from ${money(from)}</em></div></button></div>`;
+  }).join("");
+  document.querySelectorAll(".gc").forEach(b => b.onclick = () => { setGame(b.dataset.g); go(2); });
+}
+function chips(el, items, cur, on) { $(el).innerHTML = items.map(([k, label]) => `<button class="chip${k === cur ? " on" : ""}" data-k="${k}">${label}</button>`).join(""); $(el).querySelectorAll(".chip").forEach(b => b.onclick = () => on(b.dataset.k)); }
+function swatches(el, cur, on, priced) {
+  $(el).innerHTML = HG.woods.map(w => { const m = TRAY.woods[w.id][1], img = woodImg(w.id);
+    return `<button class="sw${w.id === cur ? " on" : ""}" data-k="${w.id}"><i style="${img ? `background-image:url(${img})` : `background:linear-gradient(135deg,${w.base},${w.dark})`}"></i><span>${w.name}</span>${priced ? `<small>${m === 1 ? "Included" : m > 2 ? "Premium" : "+" + Math.round((m - 1) * 100) + "%"}</small>` : ""}</button>`; }).join("");
+  $(el).querySelectorAll(".sw").forEach(b => b.onclick = () => on(b.dataset.k));
+}
+function renderControls() {
+  const gm = G(), sz = GAME.sizes[st.game];
+  chips("sizes", Object.entries(gm.sizes).map(([k, s]) => [k, `${s.n} <small>${s.d} · ${money(sz[k][1])}</small>`]), st.size, k => { st.size = k; update(); });
+  $("sizeWhy").textContent = gm.why[st.size];
+  swatches("woods", st.wood, k => { st.wood = k; update(); }, true); $("woodWhy").textContent = WHY[st.wood];
+  chips("thicks", Object.entries(TRAY.thick).map(([k, t]) => [k, `${t[0]} <small>${k === "0.75" ? "standard" : k === "0.5" ? "slim · −10%" : "heavy · +8%"}</small>`]), st.thick, k => { st.thick = k; update(); });
+  // step 3
+  const pcs = gm.pieces; $("piecesCard").hidden = !pcs.length;
+  $("pieces").innerHTML = pcs.map(k => { const pr = GAME.pieces[k], on = st.pieces.includes(k), lw = TRAY.woods[st.lightWood][1], dw = TRAY.woods[st.darkWood][1];
+    return `<button class="opt${on ? " on" : ""}" data-k="${k}"><div><b>${PIECE_SETS[k].n}</b><small>${PIECE_SETS[k].sub} · cut from two woods</small></div><span class="pr">${on ? "Added ✓" : "+" + money(Math.round(pr[1] * (lw + dw) / 2))}</span></button>`; }).join("");
+  $("pieces").querySelectorAll(".opt").forEach(b => b.onclick = () => { const k = b.dataset.k; st.pieces = st.pieces.includes(k) ? st.pieces.filter(x => x !== k) : [...st.pieces, k]; update(); });
+  $("pwoods").hidden = !st.pieces.filter(k => pcs.includes(k)).length;
+  swatches("lightW", st.lightWood, k => { st.lightWood = k; update(); }); swatches("darkW", st.darkWood, k => { st.darkWood = k; update(); });
+  $("fillCard").hidden = !GAME.fillGames.includes(st.game);
+  chips("fills", Object.entries(GAME.fills).map(([k, f]) => [k, f[0].replace(" epoxy fill", "") + (f[1] ? ` <small>+${money(f[1])}</small>` : "")]), st.fill, k => { st.fill = k; update(); });
+  $("fillWhy").textContent = FILLS[st.fill];
+  chips("fonts", Object.entries(FONTS).map(([k, f]) => [k, f.n]), st.font, k => { st.font = k; update(); });
+  $("extras").innerHTML = (GAME.extrasFor[st.game] || []).map(k => { const e = GAME.extras[k], n = st.extras[k] || 0;
+    return `<button class="opt${n ? " on" : ""}" data-k="${k}"><div><b>${e[0]}</b><small>${n ? "In your box" : "Tap to add"}</small></div><span class="pr">${n ? "Added ✓" : "+" + money(e[1])}</span></button>`; }).join("");
+  $("extras").querySelectorAll(".opt").forEach(b => b.onclick = () => { const k = b.dataset.k; st.extras[k] = st.extras[k] ? 0 : 1; update(); });
+}
+function renderPreview() {
+  if (!PLAN) return; const [board, ...rest] = PLAN.parts, sz = G().sizes[st.size];
+  $("pv").innerHTML = partSVG(board, { fill: st.fill === "none" ? null : st.fill, fillLines: st.game === "go" }); $("pv").classList.toggle("tilt", TILT);
+  $("pvCap").textContent = `${G().n} · ${sz.n} ${sz.d} · ${WOODS[st.wood].name}`;
+  const bx = boxSVG(PLAN.parts); $("box").innerHTML = bx ? `<h3 style="margin:16px 0 6px">In the box</h3>${bx}` : "";
+}
+function cartHTML(full) {
+  const q = quote(), row = (l, p) => `<div class="line"><span>${esc(l)}</span><span>${money(p)}</span></div>`;
+  let h = `<div class="card cart"><div class="cart-h"><h2>${full ? "Your order" : "Your board"}</h2><span class="badge">${esc(G().n)}</span></div>`;
+  h += row(full ? q.board[0][0].replace(/^[^·]+· /, "") : `${G().sizes[st.size].n} · ${WOODS[st.wood].name}`, q.board[0][1]);
+  q.board.slice(1).forEach(b => h += row(b[0], b[1]));
+  if (full) { q.pieces.forEach(p => h += row(p[0], p[1])); q.extras.forEach(e => h += row(e[0], e[2])); }
+  else { if (q.pieces.length) h += row(q.pieces.length > 1 ? `${q.pieces.length} piece sets` : q.pieces[0][0].split(" · ")[0], q.piecesT); if (q.extras.length) h += row(q.extras.length + " extra" + (q.extras.length > 1 ? "s" : ""), q.extrasT); }
+  if (full) h += `<ul class="incl"><li>Surfaced flat, carved, rounded edges</li><li>Hand-sanded and oiled</li><li>Ships in 7–10 days</li></ul>`;
+  h += `<div class="tot"><div class="grand"><span>Total</span><span id="totv">${money(lastTot ?? q.total)}</span></div><small>${q.ship ? "Includes $9 shipping · free over $150" : "Free shipping included"}</small>${q.ship ? `<p class="nudge">Add ${money(150 - q.sub)} more for free shipping</p>` : ""}</div>`;
+  if (full) h += `<input type="text" id="coName" placeholder="Your name" autocomplete="name" value="${esc(window._coName || "")}"><button class="btn big" id="checkout">Checkout · ${money(q.total)}</button><div id="coMsg"></div><div class="share"><button class="btn ghost sm" id="copyL">Copy link</button><button class="btn ghost sm" id="saveI">Save image</button></div><p class="foot">Each board is unique. Grain and color will vary, that's the point.</p>`;
+  else h += `<button class="btn big" id="toReview">Review &amp; checkout</button>`;
+  return h + "</div>";
+}
+function renderCart() {
+  const q = quote(); $("cart").innerHTML = cartHTML(STEP === 4); $("mtotal").textContent = money(q.total);
+  const tv = $("totv"), from = lastTot ?? q.total, to = q.total, t0 = performance.now(); lastTot = to;
+  if (from !== to) { (function tick(t) { const k = Math.min(1, (t - t0) / 450), v = from + (to - from) * (1 - Math.pow(1 - k, 3)); tv.textContent = money(Math.round(v * 100) / 100); if (k < 1) requestAnimationFrame(tick); else tv.textContent = money(to); })(t0); tv.parentNode.classList.add("flash"); }
+  if ($("toReview")) $("toReview").onclick = () => go(4);
+  if ($("checkout")) { $("checkout").onclick = checkout; $("coName").oninput = e => window._coName = e.target.value; $("copyL").onclick = copyLink; $("saveI").onclick = saveImg; }
+}
+function renderCutList() {
+  if (!PLAN) return; const n = PLAN.parts.length;
+  $("cutList").innerHTML = PLAN.parts.map(p => `<div class="line"><span>${esc(p.label)} · ${esc(WOODS[p.wood]?.name || p.wood)}</span><span>${Math.round(p.W)}×${Math.round(p.H)} mm</span></div>`).join("") + `<p class="muted" style="margin:10px 0 0">${n > 1 ? n + " pieces of wood, " : ""}cut on our CNC, then sanded and oiled by hand.</p>`;
+  if (document.body.classList.contains("maker")) {
+    $("makerOut").innerHTML = PLAN.parts.map(p => { const J = jobsFor(p, p.label); return `<p><b>${esc(p.label)}</b> · ${Math.round(p.W)}×${Math.round(p.H)}×${p.T} mm · ~${partMinutes(J)} min</p>` + JOBS.filter(x => !J[x.k].skip).map(x => `<details><summary>${x.n} · ${TOOLS[x.k].n} · ~${J[x.k].min} min</summary><pre>${esc(J[x.k].code.slice(0, 4000))}</pre></details>`).join(""); }).join("");
+  }
+}
+let busy = 0;
+async function update() { renderControls(); const my = ++busy; await replan(); if (my !== busy) return; renderPreview(); renderCart(); if (STEP === 4) renderCutList(); }
+
+/* ---------- steps ---------- */
+const TXT = { 1: ["Game night, carved.", "Pick a game. We cut the board and the pieces from real hardwood."], 2: ["Size & wood", "Tap a wood to see it on your board."], 3: ["Make it yours", "Pieces, a finish, your name. All optional."], 4: ["Ready for the bench.", "Check it over. Each one is cut and finished by hand."] };
+const NXT = { 2: "Next: make it yours", 3: "Review my board", 4: "" };
+function go(n) {
+  STEP = Math.max(1, Math.min(4, n)); document.body.classList.remove("s-1", "s-2", "s-3", "s-4"); document.body.classList.add("s-" + STEP);
+  document.querySelectorAll(".step").forEach(el => el.hidden = !el.dataset.s.split(" ").includes(String(STEP)));
+  document.querySelectorAll("#steps button").forEach(b => { const k = +b.dataset.go; b.classList.toggle("on", k === STEP); b.classList.toggle("done", k < STEP); });
+  $("stTitle").textContent = STEP === 1 ? TXT[1][0] : STEP === 2 ? G().n + ": " + TXT[2][0].toLowerCase() : TXT[STEP][0]; $("stSub").textContent = TXT[STEP][1];
+  $("stBack").hidden = STEP === 1; $("stNext").textContent = (NXT[STEP] || "Next") + " →"; $("mNext").textContent = STEP < 4 ? "Next" : "See order";
+  window.scrollTo({ top: 0, behavior: "smooth" }); if (STEP > 1) update();
+}
+document.querySelectorAll("#steps button").forEach(b => b.onclick = () => go(+b.dataset.go));
+$("stBack").onclick = () => go(STEP - 1); $("stNext").onclick = () => go(STEP + 1);
+$("mNext").onclick = () => STEP < 4 ? go(STEP + 1) : $("cart").scrollIntoView({ behavior: "smooth" });
+$("tilt").onclick = () => { TILT = !TILT; $("tilt").textContent = TILT ? "Top view" : "Angled view"; $("pv").classList.toggle("tilt", TILT); };
+let et; $("engrave").oninput = e => { st.engrave = e.target.value; clearTimeout(et); et = setTimeout(update, 250); };
+
+/* ---------- share / checkout ---------- */
+const pack = () => btoa(unescape(encodeURIComponent(JSON.stringify(designFor(st)))));
+const link = () => location.origin + location.pathname + "#g=" + pack();
+function toast(m) { let t = document.querySelector(".toast"); if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 2400); }
+async function copyLink() { try { await navigator.clipboard.writeText(link()); toast("Link copied"); } catch (e) { toast("Copy blocked here"); } }
+function saveImg() { const a = document.createElement("a"); a.href = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(partSVG(PLAN.parts[0], { fill: st.fill === "none" ? null : st.fill, mm: true })); a.download = "my-handgrain-" + st.game + ".svg"; a.click(); }
+async function checkout() {
+  const btn = $("checkout"), msg = $("coMsg"); btn.disabled = true; btn.textContent = "Preparing your cut files…";
+  try {
+    await replan(); const d = designFor(st), q = quote(), id = "HG-" + Date.now().toString(36).toUpperCase().slice(-6);
+    const parts = PLAN.parts.map(p => { const J = jobsFor(p, `${id} ${p.label}`); return { key: p.key, label: p.label, wood: p.wood, W: p.W, H: p.H, T: p.T, svg: p.key === "board" ? undefined : partSVG(p, { pad: 4, mm: true }),
+      jobs: JOBS.filter(x => !J[x.k].skip).map(x => ({ k: x.k, n: x.n, tool: TOOLS[x.k].n, rpm: TOOLS[x.k].rpm, min: J[x.k].min, code: J[x.k].code })) }; });
+    const sz = G().sizes[st.size];
+    const order = { id, kind: "game", name: ($("coName").value || "").trim() || "Guest", date: new Date().toLocaleDateString("en-CA"), status: "new", thick: THICK[st.thick], rough: 25.4,
+      priceInput: d, quote: q, summary: { game: G().n, size: sz.n + " " + sz.d, wood: WOODS[st.wood].name, thick: TRAY.thick[st.thick][0], fill: GAME.fills[d.fill][0], engrave: st.engrave.trim(), font: st.font },
+      parts, svg: partSVG(PLAN.parts[0], { fill: d.fill === "none" ? null : d.fill, pad: 4, mm: true }), pack: [...q.pieces.map(p => p[0]), ...q.extras.map(e => e[1] + "× " + e[0])] };
+    if (HG.api) { const r = await fetch(HG.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "game", order }) });
+      const j = await r.json(); if (j.url) { location.href = j.url; return; } throw new Error(j.error || "Checkout failed"); }
+    const all = JSON.parse(localStorage.getItem("hg_orders") || "[]"); all.push(order); localStorage.setItem("hg_orders", JSON.stringify(all.slice(-30)));
+    msg.innerHTML = `<div class="note">Demo mode: order ${id} saved to the shop page. <a href="shop.html">Open shop</a></div>`; btn.textContent = "Order saved ✓";
+  } catch (e) { msg.innerHTML = `<div class="note warn">${esc(e.message)}</div>`; btn.disabled = false; btn.textContent = "Checkout · " + money(quote().total); }
+}
+
+/* ---------- start ---------- */
+if (/[?&]maker\b/.test(location.search)) document.body.classList.add("maker");
+renderGames();
+const hs = location.hash.match(/^#g=(.+)/), hg = location.hash.match(/^#game=(\w+)/);
+if (hs) { try { const d = JSON.parse(decodeURIComponent(escape(atob(hs[1])))); if (GAMES[d.game]) { st = { ...st, ...d, extras: d.extras || {} }; $("engrave").value = st.engrave || ""; go(4); toast("Shared design loaded"); } else go(1); } catch (e) { go(1); } }
+else if (hg && GAMES[hg[1]]) { setGame(hg[1]); go(2); } else go(1);
+window.HG_GAMES = { st: () => st, plan: () => PLAN, go, quote, update };
+</script>
+</body>
+</html>

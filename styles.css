@@ -193,3 +193,8 @@ a.card{display:block;color:inherit}
 .masonry figure{aspect-ratio:1;border-radius:10px}
 .masonry figure.more{display:none}.masonry.all figure.more{display:block}
 @media(max-width:860px){.masonry{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* wood story */
+.wood .vs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4rem;border-top:1px solid var(--line,#e3d8c7);padding-top:2rem}
+.wood .vs b{font-family:var(--serif,Georgia);font-size:1.15rem;font-weight:600}.wood .vs p{font-size:.95rem;margin:.4rem 0 0}
+@media(max-width:860px){.wood .vs{grid-template-columns:1fr}}

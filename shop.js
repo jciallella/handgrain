@@ -34,7 +34,15 @@ function normalize(o) {
   return { ...o, kind, thick, rough, status: store.get("hg_status", {})[o.id] || o.status || "new", sample: SAMPLE.includes(o) };
 }
 function allOrders() { return [...REMOTE, ...(C.api ? [] : [...store.get("hg_orders", []), ...SAMPLE])].map(normalize); }
-let ORDERS = allOrders(), CUR = ORDERS[0]?.id, SEL = new Set(), PATHS = true;
+let ORDERS = allOrders(), CUR = ORDERS[0]?.id, SEL = new Set(), PATHS = true, PART = 0;
+// a game order is several blanks (board + piece sheets); each one is cut like a tray-builder job
+const isJobs = o => o.kind === "tray" || o.kind === "part";
+function view(o, i = 0) {
+  if (o.kind !== "game") return o; const p = (o.parts || [])[i] || o.parts[0];
+  return { ...o, kind: "part", parentKind: "game", partKey: p.key, partLabel: p.label, partIndex: i, thick: p.T, jobs: p.jobs, svg: p.svg || o.svg,
+    summary: { ...o.summary, W: p.W, H: p.H, size: o.summary?.size, wood: (C.woods.find(w => w.id === p.wood) || {}).name || p.wood } };
+}
+const viewsOf = o => o.kind === "game" ? (o.parts || []).map((_, i) => view(o, i)) : [o];
 const cur = () => ORDERS.find(x => x.id === CUR);
 async function api(path, opts = {}) {
   const r = await fetch(C.api + path, { ...opts, headers: { "content-type": "application/json", authorization: "Bearer " + TOKEN, ...(opts.headers || {}) } });
@@ -48,7 +56,7 @@ async function loadRemote() {
   catch (e) { $("#loginMsg") && ($("#loginMsg").textContent = e.message); }
 }
 async function full(o) {          // remote list is summaries; fetch the cut files when opened
-  if (!C.api || o.jobs || o.d || FULL[o.id]) return FULL[o.id] ? normalize({ ...o, ...FULL[o.id] }) : o;
+  if (!C.api || o.jobs || o.d || o.parts?.[0]?.jobs || FULL[o.id]) return FULL[o.id] ? normalize({ ...o, ...FULL[o.id] }) : o;
   FULL[o.id] = (await api("/orders?id=" + encodeURIComponent(o.id))).order; return normalize({ ...o, ...FULL[o.id] });
 }
 async function setStatus(id, s) {
@@ -60,7 +68,7 @@ function setRough(id, v) { const m = store.get("hg_rough", {}); m[id] = v; store
 
 /* ---------- geometry ---------- */
 function geom(o) {
-  if (o.kind === "tray") { const w = o.summary.W, h = o.summary.H; return { w, h, r: 12, T: o.thick, rough: o.rough, m: TRAY_MARGIN, bw: w + TRAY_MARGIN * 2, bh: h + TRAY_MARGIN * 2, cx: w / 2 + TRAY_MARGIN, cy: h / 2 + TRAY_MARGIN }; }
+  if (isJobs(o)) { const w = o.summary.W, h = o.summary.H; return { w, h, r: 12, T: o.thick, rough: o.rough, m: TRAY_MARGIN, bw: w + TRAY_MARGIN * 2, bh: h + TRAY_MARGIN * 2, cx: w / 2 + TRAY_MARGIN, cy: h / 2 + TRAY_MARGIN }; }
   const [wi, hi] = C.sizeIn[o.d.size], w = wi * IN, h = hi * IN;
   const r = { soft: 15, round: Math.min(w, h) * 0.18, square: 1.5 }[o.d.corner];
   return { w, h, r, T: o.thick, rough: o.rough, m: MARGIN, bw: w + MARGIN * 2, bh: h + MARGIN * 2, cx: w / 2 + MARGIN, cy: h / 2 + MARGIN };
@@ -189,10 +197,10 @@ function trayBody(code, dx) {
 }
 function passesOf(o) {   // {key: {ops? , body?, label[], min}}
   const out = {};
-  if (o.kind === "tray") {
+  if (isJobs(o)) {
     const g = geom(o), s = surfaceOp(g);
     if (s) out.surf = { ops: [s], labels: [s.label], min: estOps([s]) };
-    for (const j of o.jobs || []) { const k = TRAY_KEY[j.k]; if (!k) continue; out[k] = { body: trayBody(j.code, TRAY_MARGIN), labels: [TRAY_LABEL[j.k] || j.n], min: j.min }; }
+    for (const j of o.jobs || []) { const k = TRAY_KEY[j.k]; if (!k) continue; out[k] = { body: trayBody(j.code, TRAY_MARGIN), labels: [(o.kind === "part" ? j.n : TRAY_LABEL[j.k]) || j.n], min: j.min }; }
     return out;
   }
   const { P } = planBoard(o);
@@ -201,7 +209,7 @@ function passesOf(o) {   // {key: {ops? , body?, label[], min}}
 }
 function emit(o, k, lines) { const p = passesOf(o)[k]; if (!p) return false; if (p.ops) gcodeOps(p.ops, o.thick, lines); else lines.push(...p.body); return true; }
 function fileFor(o, k) {
-  const g = geom(o), l = header(TOOLS[k], `${o.id} · ${PASS_NAME[k]}`);
+  const g = geom(o), l = header(TOOLS[k], `${o.id}${o.partLabel ? " · " + o.partLabel : ""} · ${PASS_NAME[k]}`);
   l.push(`; Blank ${Math.ceil(g.bw)} x ${Math.ceil(g.bh)} mm · rough ${g.rough} mm · finished ${f(g.T)} mm`);
   emit(o, k, l); return [...l, ...footer(Math.max(g.rough, g.T))].join("\n");
 }
@@ -209,9 +217,9 @@ function batchFor(orders, k) {
   const l = header(TOOLS[k], `BATCH ${PASS_NAME[k]}`); let first = true;
   orders.filter(o => passesOf(o)[k]).forEach(o => {
     const g = geom(o);
-    if (!first) l.push("G0 Z45", "M5", "G0 X0 Y350", `M0 ; >>> SWAP BLANK: load ${o.id} (${Math.ceil(g.bw)}x${Math.ceil(g.bh)}, rough ${g.rough} mm) into jig, router ON, resume`, "M3 S18000", "G4 P3");
+    if (!first) l.push("G0 Z45", "M5", "G0 X0 Y350", `M0 ; >>> SWAP BLANK: load ${o.id}${o.partLabel ? " " + o.partLabel : ""} (${Math.ceil(g.bw)}x${Math.ceil(g.bh)}, rough ${g.rough} mm) into jig, router ON, resume`, "M3 S18000", "G4 P3");
     else l.push(`; Load ${o.id} first (${Math.ceil(g.bw)}x${Math.ceil(g.bh)} mm blank)`);
-    first = false; l.push(`; ===== ${o.id} =====`); emit(o, k, l);
+    first = false; l.push(`; ===== ${o.id}${o.partLabel ? " · " + o.partLabel : ""} =====`); emit(o, k, l);
   });
   return [...l, ...footer(40)].join("\n");
 }
@@ -237,9 +245,11 @@ function drawPreview(cv, o) {
 /* ---------- UI ---------- */
 const svgSrc = svg => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(String(svg || "").replace(/^<svg(?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg"'));
 const TYPE = { tray: "Rolling Tray", charcuterie: "Charcuterie", game: "Game Board" };
+const isGame = o => o.kind === "game" || o.parentKind === "game";
 const thickName = mm => ({ 12.7: '1/2"', 19.05: '3/4"', 22.225: '7/8"' }[+mm] || f(mm) + " mm");
 function line(o) {
   if (o.kind === "tray") return `Custom tray · ${esc(o.summary.size)} · ${esc(o.summary.wood)}`;
+  if (o.kind === "game") return `${esc(o.summary?.game)} · ${esc(o.summary?.size)} · ${esc(o.summary?.wood)}${(o.parts || []).length > 1 ? ` · ${o.parts.length} blanks` : ""}`;
   const [a, b] = C.sizeIn[o.d.size]; return `${TYPE[o.d.type]}${o.d.type === "game" ? " · " + esc(o.d.game) : ""} · ${a}×${b}" · ${esc(o.d.wood)}`;
 }
 function renderList() {
@@ -251,6 +261,8 @@ function renderList() {
   $("#counts").innerHTML = ["new", "cutting", "finishing", "shipped"].map(s => `<span class="pill ${s}">${counts[s] || 0} ${s}</span>`).join("");
 }
 function specRows(o, g) {
+  if (isGame(o)) { const s = o.summary;
+    return [["Game", s.game], ["Size", s.size], ["Wood", s.wood + " · " + (s.thick || "")], ["Finish", s.fill || "Natural"], ["Engraving", s.engrave || "—"], ["This blank", `${o.partLabel} (${Math.round(g.w)}×${Math.round(g.h)} mm)`]]; }
   if (o.kind === "tray") { const s = o.summary;
     return [["Board", "Custom-fit rolling tray"], ["Size", s.size + ` (${Math.round(g.w)}×${Math.round(g.h)} mm)`], ["Wood", s.wood], ["Style", s.style], ["Engraving", s.engrave ? `${s.engrave} (${s.font})` : "—"]]; }
   const d = o.d, [a, b] = C.sizeIn[d.size];
@@ -259,15 +271,17 @@ function specRows(o, g) {
 }
 async function renderDetail() {
   let o = cur(); if (!o) { $("#detail").innerHTML = ""; return; }
-  try { o = await full(o); } catch (e) { $("#detail").innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
+  try { o = await full(o); if (o.kind === "game") { PART = Math.min(PART, o.parts.length - 1); o = view(o, PART); } } catch (e) { $("#detail").innerHTML = `<p class="warn">${esc(e.message)}</p>`; return; }
   const g = geom(o), ps = passesOf(o), keys = PASS_ORDER.filter(k => ps[k]), total = keys.reduce((a, k) => a + ps[k].min, 0);
   const big = g.bw > WORK || g.bh > WORK, thin = g.rough < g.T;
-  const pack = o.kind === "tray" ? (o.pack || []) : [];
+  const pack = isJobs(o) ? (o.pack || []) : [];
+  const tabs = o.parentKind === "game" ? `<div class="ptabs">${(o.parts || []).map((p, i) => `<button class="btn ${i === PART ? "" : "ghost"} sm" data-part="${i}">${i + 1}. ${esc(p.label)} <small>${Math.round(p.W)}×${Math.round(p.H)}×${p.T}</small></button>`).join("")}</div><p class="muted" style="margin:6px 0 10px">Each blank is its own setup: surface it, run its files, swap to the next.</p>` : "";
   $("#detail").innerHTML = `
     <div class="dhead"><h2>${esc(o.id)} <small>${esc(o.name)} · ${esc(o.date)}</small></h2>
       <select data-status aria-label="Status">${["new", "cutting", "finishing", "shipped"].map(s => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+    ${tabs}
     <div class="grid2">
-      <div class="prev">${o.kind === "tray" ? `<div class="svgwrap"><img alt="Tray layout" src="${svgSrc(o.svg)}"></div>` : `<canvas id="pv"></canvas><label class="tog"><input type="checkbox" id="paths" ${PATHS ? "checked" : ""}> Show toolpaths</label>`}</div>
+      <div class="prev">${isJobs(o) ? `<div class="svgwrap"><img alt="Tray layout" src="${svgSrc(o.svg)}"></div>` : `<canvas id="pv"></canvas><label class="tog"><input type="checkbox" id="paths" ${PATHS ? "checked" : ""}> Show toolpaths</label>`}</div>
       <div class="spec">
         <dl>${specRows(o, g).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}
           <dt>Finished</dt><dd><b>${thickName(o.thick)}</b> thick</dd>
@@ -292,26 +306,27 @@ async function renderDetail() {
         <li>Router ON when a file starts, OFF when it ends. Dust boot on.</li>
         <li>New file? Air-cut it first.</li></ol></details>
       <details class="setup" open><summary>Finish &amp; pack</summary><ol class="checks">
-        <li>Break tabs, sand flush</li><li>Sand 120 → 180 → 220, ease edges</li><li>${o.kind === "board" && o.d.type === "game" ? "Fill dark squares (stain/epoxy), level" : "Blow out pockets"}</li>
+        <li>Break tabs, sand flush</li><li>Sand 120 → 180 → 220, ease edges</li><li>${o.kind === "board" && o.d.type === "game" ? "Fill dark squares (stain/epoxy), level" : isGame(o) && o.summary?.fill && o.summary.fill !== "Natural" ? esc(o.summary.fill) + ": fill pockets, cure, sand flush" : "Blow out pockets"}</li>
         <li>Food-safe oil, wipe off, 2 coats</li><li>Photo for the customer</li>
         ${pack.map(p => `<li>Pack: ${esc(p)}</li>`).join("")}<li>Care card + thank-you note</li></ol></details>
     </div>`;
-  requestAnimationFrame(() => o.kind !== "tray" && drawPreview($("#pv"), o));
+  requestAnimationFrame(() => !isJobs(o) && drawPreview($("#pv"), o));
 }
 function renderBatch() {
-  const sel = ORDERS.filter(x => SEL.has(x.id));
+  const sel = ORDERS.filter(x => SEL.has(x.id)).flatMap(o => viewsOf(normalize({ ...o, ...(FULL[o.id] || {}) })));
   $("#batch").hidden = sel.length < 2;
   if (sel.length < 2) return;
   const keys = PASS_ORDER.filter(k => sel.some(o => passesOf(o)[k]));
-  $("#batchBody").innerHTML = `<b>${sel.length} boards</b> → ${keys.length} files, one bit change each:
+  $("#batchBody").innerHTML = `<b>${sel.length} blanks</b> → ${keys.length} files, one bit change each:
     ${keys.map((k, i) => `<button class="btn ghost" data-bdl="${k}">${i + 1}. ${PASS_NAME[k]} ⬇</button>`).join("")}`;
 }
 function render() { renderList(); renderDetail(); renderBatch(); }
 
 document.addEventListener("click", e => {
-  const li = e.target.closest("li[data-id]"); if (li && !e.target.matches("input")) { CUR = li.dataset.id; render(); }
-  const dl = e.target.closest("[data-dl]"); if (dl) { const o = { ...cur(), ...(FULL[CUR] || {}) }, k = dl.dataset.dl; download(`${o.id}_${PASS_ORDER.indexOf(k) + 1}_${k}.nc`, fileFor(normalize(o), k)); }
-  const bd = e.target.closest("[data-bdl]"); if (bd) { const sel = ORDERS.filter(x => SEL.has(x.id)).map(o => normalize({ ...o, ...(FULL[o.id] || {}) })); download(`batch_${PASS_ORDER.indexOf(bd.dataset.bdl) + 1}_${bd.dataset.bdl}.nc`, batchFor(sel, bd.dataset.bdl)); }
+  const li = e.target.closest("li[data-id]"); if (li && !e.target.matches("input")) { if (CUR !== li.dataset.id) PART = 0; CUR = li.dataset.id; render(); }
+  const pt = e.target.closest("[data-part]"); if (pt) { PART = +pt.dataset.part; renderDetail(); }
+  const dl = e.target.closest("[data-dl]"); if (dl) { const o = view(normalize({ ...cur(), ...(FULL[CUR] || {}) }), PART), k = dl.dataset.dl; download(`${o.id}${o.partKey ? "_" + o.partKey : ""}_${PASS_ORDER.indexOf(k) + 1}_${k}.nc`, fileFor(o, k)); }
+  const bd = e.target.closest("[data-bdl]"); if (bd) { const sel = ORDERS.filter(x => SEL.has(x.id)).flatMap(o => viewsOf(normalize({ ...o, ...(FULL[o.id] || {}) }))); download(`batch_${PASS_ORDER.indexOf(bd.dataset.bdl) + 1}_${bd.dataset.bdl}.nc`, batchFor(sel, bd.dataset.bdl)); }
 });
 document.addEventListener("change", e => {
   if (e.target.dataset.sel) { e.target.checked ? SEL.add(e.target.dataset.sel) : SEL.delete(e.target.dataset.sel); renderList(); renderBatch(); }
@@ -320,5 +335,5 @@ document.addEventListener("change", e => {
   if (e.target.id === "paths") { PATHS = e.target.checked; drawPreview($("#pv"), cur()); }
 });
 $("#loginForm")?.addEventListener("submit", e => { e.preventDefault(); TOKEN = $("#pw").value; sessionStorage.setItem("hg_admin", TOKEN); loadRemote(); });
-addEventListener("resize", () => { const o = cur(); if (o && o.kind !== "tray") drawPreview($("#pv"), o); });
+addEventListener("resize", () => { const o = cur(); if (o && !isJobs(o) && o.kind !== "game") drawPreview($("#pv"), o); });
 render(); loadRemote();

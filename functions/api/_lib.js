@@ -54,7 +54,8 @@ export async function verifyStripe(raw, header, secret, toleranceSec = 300, now 
 // Orders live in KV as order:<id>; a small summary rides in the key metadata for fast listing.
 export const summaryOf = o => ({
   id: o.id, kind: o.kind, status: o.status, name: o.name, date: o.date, thick: o.thick, total: o.total,
-  ...(o.kind === "tray" ? { summary: { size: o.summary?.size, wood: o.summary?.wood, W: o.summary?.W, H: o.summary?.H, style: o.summary?.style, engrave: o.summary?.engrave, font: o.summary?.font } } : { d: o.d })
+  ...(o.kind === "tray" ? { summary: { size: o.summary?.size, wood: o.summary?.wood, W: o.summary?.W, H: o.summary?.H, style: o.summary?.style, engrave: o.summary?.engrave, font: o.summary?.font } }
+    : o.kind === "game" ? { summary: o.summary, parts: (o.parts || []).map(p => ({ key: p.key, label: p.label, wood: p.wood, W: p.W, H: p.H, T: p.T })) } : { d: o.d })
 });
 export async function saveOrder(env, o) {
   await env.ORDERS.put("order:" + o.id, JSON.stringify(o), { metadata: summaryOf(o) });

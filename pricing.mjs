@@ -66,3 +66,38 @@ export function quoteTray(d) {
   const sub = +(boardTotal + gearT).toFixed(2), sh = ship(sub);
   return { board, boardTotal, gear, extras, gearT, sub, ship: sh, total: +(sub + sh).toFixed(2) };
 }
+
+/* ---------- game boards (games.html) ---------- */
+export const GAME = {
+  sizes: {
+    crib:       { duo: ['Duo 14×3¼"', 79], trio: ['Trio 14×4¼"', 99] },
+    chess:      { travel: ['Travel 13½"', 99], standard: ['Classic 15½"', 139], grand: ['Grand 17¾"', 179] },
+    backgammon: { travel: ['Travel 12½×9"', 129], standard: ['Classic 17×12¼"', 189] },
+    mancala:    { travel: ['Travel 14×4½"', 79], classic: ['Classic 17½×5½"', 99] },
+    go:         { g9: ['9×9 · 10¼"', 89], g13: ['13×13 · 13½"', 119], g19: ['19×19 · 17¾"', 159] },
+    tafl:       { compact: ['Compact 11"', 89], standard: ['Classic 14"', 109] },
+    morris:     { compact: ['Compact 10"', 69], standard: ['Classic 12½"', 89] }
+  },
+  names: { crib: "Cribbage board", chess: "Chess & checkers board", backgammon: "Backgammon board", mancala: "Mancala board", go: "Go board", tafl: "Tafl board", morris: "Nine Men's Morris board" },
+  pieces: { chess: ["Flat chess set, 32 pieces", 109, ["chess"]], checkers: ["Checkers, 24 pieces", 39, ["chess"]], bg: ["Backgammon checkers, 30 pieces", 49, ["backgammon"]], tafl: ["Tafl pieces, 37", 49, ["tafl"]], morris: ["Morris pieces, 18", 25, ["morris"]] },
+  fills: { none: ["Natural", 0], black: ["Black epoxy fill", 25], brown: ["Walnut-brown epoxy fill", 25], teal: ["Teal mica epoxy fill", 29] },
+  fillGames: ["chess", "backgammon", "go", "tafl", "morris"],
+  engrave: 15,
+  extras: { pegs: ["Metal cribbage pegs, 6", 8.99], cards: ["Playing cards, 2 decks", 7.99], gems: ["Glass gems, 48", 7.99], stones: ["Glass Go stones, 361", 29.99], dice: ["4 dice + doubling cube", 6.99], bag: ["Cotton drawstring bag", 4.99], oil: ["Board care oil", 8.99] },
+  extrasFor: { crib: ["pegs", "cards", "oil"], chess: ["bag", "oil"], backgammon: ["dice", "bag", "oil"], mancala: ["gems", "bag", "oil"], go: ["stones", "oil"], tafl: ["bag", "oil"], morris: ["bag", "oil"] }
+};
+// input: { game, size, wood, thick, pieces:[], lightWood, darkWood, fill, engrave, extras:{id:qty} }
+export function quoteGame(d) {
+  const G = GAME, sz = G.sizes[d.game]?.[d.size], wd = TRAY.woods[d.wood], th = TRAY.thick[d.thick];
+  if (!sz || !wd || !th) throw new Error("Unknown game option");
+  const board = [[`${G.names[d.game]} · ${sz[0]} · ${th[0]} ${wd[0]}`, Math.round(sz[1] * wd[1] * th[1])]];
+  if (G.fillGames.includes(d.game) && G.fills[d.fill] && G.fills[d.fill][1]) board.push([G.fills[d.fill][0], G.fills[d.fill][1]]);
+  if (String(d.engrave || "").trim()) board.push(["Engraving", G.engrave]);
+  const lw = TRAY.woods[d.lightWood] || TRAY.woods.maple, dw = TRAY.woods[d.darkWood] || TRAY.woods.walnut, pm = (lw[1] + dw[1]) / 2;
+  const pieces = [...new Set(d.pieces || [])].filter(k => G.pieces[k] && G.pieces[k][2].includes(d.game)).map(k => [`${G.pieces[k][0]} · ${lw[0]} & ${dw[0]}`, Math.round(G.pieces[k][1] * pm)]);
+  const ok = G.extrasFor[d.game] || [];
+  const extras = Object.entries(d.extras || {}).filter(([k, q]) => ok.includes(k) && q > 0).map(([k, q]) => [G.extras[k][0], Math.min(20, q | 0), +(G.extras[k][1] * Math.min(20, q | 0)).toFixed(2)]);
+  const boardTotal = board.reduce((a, b) => a + b[1], 0), piecesT = pieces.reduce((a, b) => a + b[1], 0), extrasT = +extras.reduce((a, b) => a + b[2], 0).toFixed(2);
+  const sub = +(boardTotal + piecesT + extrasT).toFixed(2), sh = ship(sub);
+  return { board, boardTotal, pieces, piecesT, extras, extrasT, sub, ship: sh, total: +(sub + sh).toFixed(2) };
+}
