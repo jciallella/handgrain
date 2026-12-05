@@ -376,7 +376,7 @@ function setSurface(k) {
   SURF = k; document.querySelectorAll("#surf button").forEach(b => b.classList.toggle("on", b.dataset.s === k)); if (!T3) return;
   const { THREE, ground } = T3, m = ground.material;
   const tx = SURF_DEF[k].img ? new THREE.TextureLoader().load(SURF_DEF[k].img) : new THREE.CanvasTexture(surfCanvas(k));
-  tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(SURF_DEF[k].img ? 5 : 14, SURF_DEF[k].img ? 5 : 14); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+  tx.wrapS = tx.wrapT = SURF_DEF[k].img ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping; tx.repeat.set(SURF_DEF[k].img ? 5 : 14, SURF_DEF[k].img ? 5 : 14); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
   m.map = tx; m.color.set(0xffffff); m.needsUpdate = true;
 }
 function woodTex(id) {

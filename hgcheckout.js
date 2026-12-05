@@ -20,6 +20,7 @@
   .hgco-f .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .hgco-21{display:flex;gap:8px;align-items:center;font-size:13.5px}
   .hgco-fine{font-size:12px;color:#7a6d5f;margin:2px 0 0;display:flex;gap:6px;align-items:center}
+  .hgco-trust{font-size:12px;color:#3f7a46;margin:0 0 8px;text-align:center}.hgco-trust a{color:inherit}
   .hgco-msg:empty{display:none}.hgco-msg{font-size:13px;color:#b4432c;margin-top:6px}
   .hgco-pay:empty{display:none}.hgco-pay{margin-top:10px;border-radius:12px;overflow:hidden;background:#fff}
   .hgco-done{text-align:center;padding:16px 6px 4px;animation:hgIn .5s ease both}
@@ -63,7 +64,7 @@
         <div class="row2"><input type="text" name="city" placeholder="City" autocomplete="address-level2" value="${esc(S.f.city)}"><input type="text" name="zip" placeholder="State + ZIP" autocomplete="postal-code" value="${esc(S.f.zip)}"></div>` : ""}
         ${n21 ? `<label class="hgco-21"><input type="checkbox" name="age21" ${S.f.age21 ? "checked" : ""}> I'm 21 or older</label>` : ""}
         <p class="hgco-fine">${ICON.lock}${demo ? "Secure checkout by Stripe. Demo mode until Stripe is connected." : "Next: shipping and card, right here. Secure checkout by Stripe."}</p>
-      </form><div class="hgco-msg"></div><div class="hgco-pay"></div></div></div><button type="button" class="hgco-go">${S.open ? "Purchase now · " + t : "Checkout · " + t}</button></div>`;
+      </form><div class="hgco-msg"></div><div class="hgco-pay"></div></div></div><p class="hgco-trust">✓ Free shipping · ✓ <a href="guarantee.html" target="_blank">Lifetime guarantee</a> · ✓ 30-day returns</p><button type="button" class="hgco-go">${S.open ? "Purchase now · " + t : "Checkout · " + t}</button></div>`;
     const box = el.querySelector(".hgco"), btn = box.querySelector(".hgco-go"), form = box.querySelector("form"), msg = box.querySelector(".hgco-msg");
     requestAnimationFrame(() => box.classList.remove("noanim"));
     form.addEventListener("input", e => { const i = e.target; S.f[i.name] = i.type === "checkbox" ? i.checked : i.value; i.classList.remove("bad"); });

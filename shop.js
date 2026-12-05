@@ -338,7 +338,7 @@ async function renderDetail() {
       <details class="setup" open><summary>Finish &amp; pack</summary><ol class="checks">
         <li>Break tabs, sand flush</li><li>Sand 120 → 180 → 220, ease edges</li><li>${o.kind === "board" && o.d.type === "game" ? "Fill dark squares (stain/epoxy), level" : isGame(o) && o.summary?.fill && o.summary.fill !== "Natural" ? esc(o.summary.fill) + ": fill pockets, cure, sand flush" : o.kind === "topo" ? (String(o.code).split("_")[10] ? "Paint by the paint guide (colors by elevation)" : "Soft-pad sand the relief, 220 only") : "Blow out pockets"}</li>
         <li>Food-safe oil, wipe off, 2 coats</li><li>Photo for the customer</li>
-        ${pack.map(p => `<li>Pack: ${esc(p)}</li>`).join("")}<li>Care card + thank-you note</li></ol></details>
+        ${pack.map(p => `<li>Pack: ${esc(p)}</li>`).join("")}${o.kind === "board" && (o.d.extra || []).some(e => e === "knife" || e === "knives") ? `<li>Pack: ${o.d.extra.includes("knives") ? "cheese knife set of 3" : "cheese knife"}, handles in ${esc((C.woods.find(w => w.id === o.d.wood) || {}).name || o.d.wood)}</li>` : ""}<li>Care card + thank-you note</li></ol></details>
     </div>`;
   requestAnimationFrame(() => !isJobs(o) && o.kind !== "topo" && drawPreview($("#pv"), o));
   if (o.kind === "topo" && topoRes(o)) { const r = topoRes(o); import("./topo/browser.mjs").then(B => { const c = B.shadedCanvas(r.sim, r.T, r.relief.depthMm); c.style.cssText = "max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 10px 18px rgba(60,40,20,.25)"; const el = $("#topoPv"); if (el) { el.innerHTML = ""; el.appendChild(c); } }); }

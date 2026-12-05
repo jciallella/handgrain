@@ -101,7 +101,7 @@ function setSurface(k) {
   surface = k; $$("#surf button").forEach(b => b.classList.toggle("on", b.dataset.s === k));
   if (k === "studio") { ground.visible = false; floor.visible = true; return; }
   const tx = SURF[k].img ? new THREE.TextureLoader().load(SURF[k].img) : new THREE.CanvasTexture(surfCanvas(k));
-  tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(SURF[k].img ? 14 : 30, SURF[k].img ? 14 : 30); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+  tx.wrapS = tx.wrapT = SURF[k].img ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping; tx.repeat.set(SURF[k].img ? 14 : 30, SURF[k].img ? 14 : 30); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
   ground.material.map = tx; ground.material.needsUpdate = true; ground.visible = true; floor.visible = false;
 }
 $("#surf").innerHTML = '<span>Table</span>' + Object.entries(SURF).map(([k, v]) => `<button type="button" data-s="${k}" title="${v.n}" style="${v.img ? `background-image:url(${v.img})` : `background:${Array.isArray(v.c) ? v.c[0] : v.c}`}"></button>`).join("");

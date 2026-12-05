@@ -20,7 +20,7 @@ function cleanBoard(d = {}) {
     wood: pick(d.wood, Object.keys(BOARD.woodAdd), "maple"),
     text: String(d.text || "").replace(/[^\p{L}\p{N} .,'&!?:-]/gu, "").slice(0, 24),
     font: pick(d.font, ["serif", "sans", "script"], "serif"),
-    extra: (Array.isArray(d.extra) ? d.extra : []).filter(e => ["groove", "handles"].includes(e)),
+    extra: (Array.isArray(d.extra) ? d.extra : []).filter(e => ["groove", "handles", "knife", "knives"].includes(e)),
     seed: Math.abs(parseInt(d.seed) || 0) % 1e6
   };
 }
@@ -59,7 +59,8 @@ export async function onRequestPost({ request, env }) {
       pockets: (o.pockets || []).slice(0, 60).map(p => ({ n: String(p.n).slice(0, 40), d: String(p.d).slice(0, 12), bit: String(p.bit).slice(0, 6) })),
       jobs: jobs.map(j => ({ k: String(j.k), n: String(j.n).slice(0, 40), tool: String(j.tool).slice(0, 60), rpm: String(j.rpm).slice(0, 40), min: +j.min || 0, code: j.code })),
       cardText: String(o.cardText || "").replace(/[^\p{L}\p{N} .,'&!?-]/gu, "").slice(0, 20),
-      pack: [...q.gear.map(g => g[0]), ...q.extras.map(e => e[1] + "× " + e[0]), ...(o.priceInput?.extras?.cardEng && o.cardText ? ["Card engraving: \"" + String(o.cardText).replace(/[^\p{L}\p{N} .,'&!?-]/gu, "").slice(0, 20) + "\""] : [])]
+      cardStyle: { font: ["serif", "script", "block"].includes(o.cardStyle?.font) ? o.cardStyle.font : "serif", mark: ["none", "mountains", "leaf", "star", "wave"].includes(o.cardStyle?.mark) ? o.cardStyle.mark : "none" },
+      pack: [...q.gear.map(g => g[0]), ...q.extras.map(e => e[1] + "× " + e[0]), ...(o.priceInput?.extras?.cardEng && o.cardText ? ["Card engraving: \"" + String(o.cardText).replace(/[^\p{L}\p{N} .,'&!?-]/gu, "").slice(0, 20) + "\" · " + (["serif", "script", "block"].includes(o.cardStyle?.font) ? o.cardStyle.font : "serif") + " · mark: " + (["none", "mountains", "leaf", "star", "wave"].includes(o.cardStyle?.mark) ? o.cardStyle.mark : "none")] : [])]
     };
   } else if (body.kind === "game") {
     const o = body.order || {}, pi = o.priceInput || {};

@@ -209,7 +209,7 @@ function summary() {
   const w = C.woods.find(x => x.id === S.wood), [a, b] = C.sizeIn[S.size];
   const rows = [["Board", { tray: "Rolling Tray", charcuterie: "Charcuterie", game: "Game Board" }[S.type] + (S.type === "game" && S.tier === "specific" ? ` · ${S.game}` : "")],
     ["Style", S.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}" · ${C.thick[S.thick].n} thick`], ["Wood", w.name],
-    ["Text", S.text || "—"], ["Extras", S.extra.join(", ") || "—"], ["Grain #", S.seed]];
+    ["Text", S.text || "—"], ["Extras", S.extra.map(e => ({ groove: "Juice groove", handles: "Handles", knife: "Handmade cheese knife", knives: "Cheese knife set of 3", pocket: "Paper pocket", magnet: "Magnetic lid" }[e] || e)).join(", ") || "—"], ["Grain #", S.seed]];
   $(".summary").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
 }
 
