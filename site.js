@@ -55,8 +55,9 @@
 
   /* ---------- one nav + one footer for every page ---------- */
   const here = (location.pathname.split("/").pop() || "index.html").toLowerCase();
-  const LINKS = [["tray.html", "Rolling Trays"], ["games.html", "Games"], ["topo.html", "Topo Maps"], ["store.html", "Store"], ["index.html#wood", "Our Wood"], ["track.html", "Track Order"]];
-  const FOOT = [["store.html", "Store"], ["tray.html", "Rolling Trays"], ["games.html", "Games"], ["topo.html", "Topo Maps"], ["index.html#boards", "Charcuterie"], ["track.html", "Track Order"], ["returns.html", "Returns"], ["guarantee.html", "Lifetime Guarantee"], ["index.html#faq", "FAQ"], ["index.html#care", "Care"]];
+  const BOARDS = [["games.html", "Game Boards", "Chess, cribbage, meeples, hex sets"], ["index.html#design=charcuterie", "Charcuterie Boards", "Serving boards, coasters, knives"], ["index.html#design=cutting", "Cutting Boards", "One solid slab for the kitchen"]];
+  const LINKS = [["tray.html", "Rolling Trays"], ["#boards", "Boards", BOARDS], ["topo.html", "Maps"], ["store.html", "Shop"], ["index.html#wood", "Why Us"], ["track.html", "Track Order"]];
+  const FOOT = [["store.html", "Shop"], ["tray.html", "Rolling Trays"], ["games.html", "Game Boards"], ["index.html#design=charcuterie", "Charcuterie Boards"], ["index.html#design=cutting", "Cutting Boards"], ["topo.html", "Maps"], ["track.html", "Track Order"], ["returns.html", "Returns"], ["guarantee.html", "Lifetime Guarantee"], ["index.html#faq", "FAQ"], ["index.html#care", "Care"], ["admin.html", "Admin"]];
   const fcss = document.createElement("style");
   fcss.textContent = `
   .hgfoot{display:flex;justify-content:space-between;align-items:flex-start;gap:2rem;flex-wrap:wrap;padding:2.2rem 5vw;border-top:1px solid #d9cdbb;color:#7a6d5f;font:400 14.5px/1.55 Inter,system-ui,sans-serif;background:#f6f1e9}
@@ -65,11 +66,22 @@
   .hgfoot nav{display:flex;gap:.5rem 1.4rem;flex-wrap:wrap;max-width:640px}
   .hgfoot a{color:inherit;text-decoration:none}.hgfoot a:hover{color:#2b241d;text-decoration:underline}
   .nav,.hgnav,.hgfoot{padding-left:max(5vw,calc((100vw - 1240px)/2))!important;padding-right:max(5vw,calc((100vw - 1240px)/2))!important}
-  [data-hglinks] a.on{font-weight:600}
+  [data-hglinks] a.on,[data-hglinks] .dd.on>button{font-weight:600}
+  .dd{position:relative;display:inline-block}
+  .dd>button{background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:.35rem}
+  .dd>button::after{content:"";width:.4em;height:.4em;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+  .dd.open>button::after,.dd:hover>button::after{transform:translateY(1px) rotate(-135deg)}
+  .dd-menu{position:absolute;left:50%;top:calc(100% + 14px);transform:translate(-50%,6px);min-width:270px;background:#fff;border:1px solid #e3d8c7;border-radius:16px;padding:.5rem;box-shadow:0 24px 50px -22px rgba(40,25,10,.45);opacity:0;visibility:hidden;transition:opacity .18s,transform .18s,visibility .18s;z-index:60;text-align:left}
+  .dd-menu::before{content:"";position:absolute;left:0;right:0;top:-16px;height:16px}
+  .dd:hover .dd-menu,.dd.open .dd-menu,.dd:focus-within .dd-menu{opacity:1;visibility:visible;transform:translate(-50%,0)}
+  .dd-menu a{display:block!important;padding:.7rem .85rem;border-radius:10px;color:#2b241d;text-decoration:none}
+  .dd-menu a:hover,.dd-menu a:focus{background:#f6f1e9;outline:0}
+  .dd-menu a b{display:block;font:600 15px Inter,system-ui,sans-serif;color:#2b241d}.dd-menu a small{display:block;color:#7a6d5f;font-size:12.5px;margin-top:2px;font-weight:400}
+  .hgdrop .sublink{padding-left:1.8rem!important;font-size:14px!important;color:#5d5247}
   .hgmenu{display:none;background:none;border:1.5px solid #2b241d;border-radius:999px;padding:.45rem .95rem;font:500 14px Inter,system-ui,sans-serif;color:#2b241d}
   @media(max-width:860px){
     [data-hglinks]{position:relative;gap:.6rem!important}
-    [data-hglinks]>a{display:none!important}
+    [data-hglinks]>a,[data-hglinks]>.dd{display:none!important}
     .hgmenu{display:inline-block}
         [data-hglinks] .hgdrop{display:none}
     [data-hglinks].open .hgdrop{display:flex;flex-direction:column;position:absolute;right:0;top:calc(100% + 12px);background:#f6f1e9;border:1px solid #d9cdbb;border-radius:14px;padding:.5rem;min-width:210px;box-shadow:0 24px 50px -24px rgba(40,25,10,.5);z-index:50}
@@ -80,8 +92,17 @@
   document.head.appendChild(fcss);
   function chrome() {
     document.querySelectorAll("[data-mail-href]").forEach(a => { const m = window.HG_CONFIG?.contactEmail; if (m) a.href = "mailto:" + m; });
-    document.querySelectorAll("[data-hglinks]:not([data-done])").forEach(n => { n.dataset.done = 1; const links = LINKS.map(([h, t]) => `<a href="${h}"${h === here ? ' class="on" aria-current="page"' : ""}>${t}</a>`).join("");
-      n.innerHTML = links + (n.dataset.hglinks || "") + `<button class="hgmenu" aria-expanded="false" aria-label="Menu">Menu</button><div class="hgdrop">${links}</div>`;
+    document.querySelectorAll("[data-hglinks]:not([data-done])").forEach(n => { n.dataset.done = 1;
+      const cur = h => h === here ? ' class="on" aria-current="page"' : "";
+      const links = LINKS.map(([h, t, kids]) => kids
+        ? `<span class="dd${kids.some(k => k[0] === here) ? " on" : ""}"><button aria-expanded="false" aria-haspopup="true">${t}</button><span class="dd-menu" role="menu">${kids.map(([kh, kt, kd]) => `<a role="menuitem" href="${kh}"><b>${kt}</b><small>${kd}</small></a>`).join("")}</span></span>`
+        : `<a href="${h}"${cur(h)}>${t}</a>`).join("");
+      const flat = LINKS.map(([h, t, kids]) => kids ? kids.map(([kh, kt]) => `<a class="sublink" href="${kh}">${kt}</a>`).join("") : `<a href="${h}"${cur(h)}>${t}</a>`).join("");
+      n.innerHTML = links + (n.dataset.hglinks || "") + `<button class="hgmenu" aria-expanded="false" aria-label="Menu">Menu</button><div class="hgdrop">${flat}</div>`;
+      n.querySelectorAll(".dd>button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const d = b.parentNode, o = d.classList.toggle("open"); b.setAttribute("aria-expanded", o); }));
+      n.querySelectorAll(".dd-menu a").forEach(a => a.addEventListener("click", () => a.closest(".dd").classList.remove("open")));
+      document.addEventListener("click", () => n.querySelectorAll(".dd.open").forEach(d => { d.classList.remove("open"); d.firstChild.setAttribute("aria-expanded", "false"); }));
+      document.addEventListener("keydown", e => { if (e.key === "Escape") n.querySelectorAll(".dd.open").forEach(d => d.classList.remove("open")); });
       const mb = n.querySelector(".hgmenu"); mb.addEventListener("click", e => { e.stopPropagation(); const o = n.classList.toggle("open"); mb.setAttribute("aria-expanded", o); });
       document.addEventListener("click", () => { n.classList.remove("open"); mb.setAttribute("aria-expanded", "false"); }); });
     document.querySelectorAll("[data-hgfoot]:not([data-done])").forEach(f => { f.dataset.done = 1; f.className = "hgfoot"; const mail = window.HG_CONFIG?.contactEmail || "";

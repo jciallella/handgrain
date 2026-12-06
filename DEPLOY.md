@@ -22,14 +22,14 @@ GitHub Pages can only serve files. Checkout needs a tiny server, so the site run
 3. Developers → Webhooks → **Add endpoint**: `https://YOUR-DOMAIN/api/webhook`,
    event `checkout.session.completed`. Copy the signing secret (`whsec_…`) into Cloudflare.
 4. Place a test order with card `4242 4242 4242 4242`, any future date, any CVC.
-5. Open `/shop.html`, log in with `ADMIN_PASSWORD` — the order is there with its cut files.
+5. Open `/admin.html`, log in with `ADMIN_PASSWORD` — the order is there with its cut files.
 
 ## 3. Domain
 Cloudflare Pages → Custom domains → add it. If you buy the domain through Cloudflare it's one click.
 
 ## How an order flows
 customer designs → `POST /api/checkout` (server re-prices from `pricing.mjs`, checks tray cut files)
-→ Stripe Checkout → webhook marks it paid → it shows up as **new** in `shop.html` → you download the
+→ Stripe Checkout → webhook marks it paid → it shows up as **new** in `admin.html` → you download the
 files per bit (or batch several boards) → set status as you go.
 
 ## Safety rails built in

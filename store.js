@@ -41,7 +41,8 @@ function renderItem(id) {
         <p class="eyebrow">${esc(CAT_NAME[p.cat] || "")}</p>
         <h1>${esc(p.name)}</h1>
         <p class="pp">${money(p.price)}</p>
-        <p class="stock${p.stock <= 1 ? " low" : ""}">${p.stock <= 0 ? "Sold. Want one made? Design your own." : p.stock === 1 ? "One of a kind. Only this one." : `${p.stock} in stock`}</p>
+        ${p.stock === 1 ? `<p class="unique"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg><span><b>One of a kind.</b> This item is one of a kind and you will receive this exact item when you buy it.</span></p>`
+          : `<p class="stock">${p.stock <= 0 ? "Sold. Want one made? Design your own." : `${p.stock} in stock`}</p>`}
         <p class="blurb">${esc(p.blurb)}</p>
         <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
         <div class="acts">${p.stock > 1 ? `<span class="qty"><button data-q="-1" aria-label="Fewer">−</button><span id="qtyV">1</span><button data-q="1" aria-label="More">+</button></span>` : ""}
@@ -54,8 +55,8 @@ function renderItem(id) {
 function route() {
   const id = location.hash.startsWith("#p=") ? decodeURIComponent(location.hash.slice(3)) : "";
   $("#list").hidden = !!id; $("#item").hidden = !id;
-  if (id) { renderItem(id); document.title = (storeItem(id)?.name || "Store") + " · Handgrain"; window.scrollTo({ top: 0 }); }
-  else { renderList(); document.title = "Ready to Ship · Handgrain Store"; }
+  if (id) { renderItem(id); document.title = (storeItem(id)?.name || "Shop") + " · Handgrain"; window.scrollTo({ top: 0 }); }
+  else { renderList(); document.title = "Ready to Ship · Handgrain Shop"; }
 }
 
 /* ---------- bag ---------- */

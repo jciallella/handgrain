@@ -81,7 +81,8 @@ function topCanvas() {
   if (S.type === "tray" && S.tier === "specific") {
     g.strokeStyle = burn; g.lineWidth = 3; g.setLineDash([2, 10]); g.strokeRect(90, 90, W - 180, H - 180); g.setLineDash([]);
   }
-  if (S.type === "charcuterie" && S.extra.includes("groove")) {
+  const chef = S.type === "cutting" && S.tier === "specific";
+  if ((S.type === "charcuterie" || S.type === "cutting") && (S.extra.includes("groove") || chef)) {
     g.strokeStyle = "rgba(30,15,5,.55)"; g.lineWidth = 14; g.beginPath(); g.roundRect(46, 46, W - 92, H - 92, 50); g.stroke();
   }
   const carved = S.type === "charcuterie" && S.tier === "specific", [bwIn] = C.sizeIn[S.size], k = W / (bwIn * 25.4);   // canvas px per mm
@@ -134,7 +135,7 @@ function buildBoard() {
     mk(rail, h - 0.6, -w / 2 + rail / 2 + 0.3, 0); mk(rail, h - 0.6, w / 2 - rail / 2 - 0.3, 0);
     if (S.extra.includes("pocket")) mk(rail * 0.7, h - 1.4, w / 2 - 2.6, 0);
   }
-  if (S.type === "charcuterie" && S.extra.includes("handles")) {
+  if ((S.type === "charcuterie" || S.type === "cutting") && (S.extra.includes("handles") || (S.type === "cutting" && S.tier === "specific"))) {
     [-1, 1].forEach(d => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.18, 10, 24, Math.PI), sideMat);
       m.rotation.set(0, d * Math.PI / 2, 0); m.position.set(d * (w / 2 + 0.05), t / 2, 0); m.rotation.z = Math.PI / 2; grp.add(m); });
   }
@@ -184,6 +185,11 @@ if (heroCv) setInterval(() => { if (!$("#wizard").hidden) return; hi = (hi + 1) 
 const wiz = $("#wizard"); const steps = $$(".step"); let step = 0; let view;
 $(".woods").innerHTML = C.woods.map(w => `<button data-v="${w.id}"><i style="background:${w.img ? `url(img/wood/${w.img}.jpg)` : `repeating-linear-gradient(95deg,${w.base} 0 6px,${w.dark} 6px 8px,${w.base} 8px 14px)`}"></i>${w.name}<br><small>${BOARD.woodAdd[w.id] ? "+$" + BOARD.woodAdd[w.id] : "included"}</small></button>`).join("");
 
+const TIER_TXT = {
+  charcuterie: ["Classic or carved?", "Classic slab", "One clean, flat board. Your size, your wood.", "Carved serving board", "A dip well, a cracker channel and a juice groove, carved right in."],
+  cutting: ["Classic or chef's?", "Classic slab", "One clean, flat board for everyday chopping.", "Chef's board", "A deep juice groove all the way around and grips cut into both ends."],
+  game: ["Simple or designed?", "Simple", "A plain board, ready for your own pieces.", "Designed", "The playing surface carved and engraved in."],
+  tray: ["Simple or designed?", "Simple", "A flat tray with raised rails.", "Designed", "Pockets and a rolling station cut in."] };
 function open(type, keep = false) {
   if (type === "tray") { location.href = "tray.html"; return; }
   if (type === "game") { location.href = "games.html"; return; }
@@ -201,7 +207,8 @@ function sync() {
   $(".progress i").style.width = `${(step / (steps.length - 1)) * 100}%`;
   $$(".opts[data-field], .woods, .addon-grid[data-field]").forEach(box => { const f = box.dataset.field;
     $$("button", box).forEach(b => b.classList.toggle("sel", Array.isArray(S[f]) ? S[f].includes(b.dataset.v) : S[f] === b.dataset.v)); });
-  $$(".sub[data-show]").forEach(el => el.classList.toggle("on", el.dataset.show === S.type && (S.type !== "game" || true)));
+  $$(".sub[data-show]").forEach(el => el.classList.toggle("on", el.dataset.show.split(" ").includes(S.type)));
+  { const T = TIER_TXT[S.type] || TIER_TXT.charcuterie; $("#tierH").textContent = T[0]; $$("[data-field=tier] button").forEach((b, i) => { b.querySelector("b").textContent = T[1 + i * 2]; b.querySelector("span").textContent = T[2 + i * 2]; }); }
   $("[data-upcharge]").textContent = "+$" + BOARD.upcharge[S.type];
   $("[data-field=text]").value = S.text;
   $$(".price-live").forEach(el => el.textContent = "$" + price());
@@ -213,8 +220,8 @@ function sync() {
 const EXTRA_NAMES = { groove: "Juice groove", handles: "Handles", knife: "Handmade cheese knife", knives: "Cheese knife set of 3", slicer: "Cheese slicer", opener: "Bottle opener", pizza: "Pizza wheel", coasters4: "4 matching coasters", coasters6: "6 matching coasters", coasters8: "8 matching coasters", pocket: "Paper pocket", magnet: "Magnetic lid" };
 function summary() {
   const w = C.woods.find(x => x.id === S.wood), [a, b] = C.sizeIn[S.size];
-  const rows = [["Board", { tray: "Rolling Tray", charcuterie: "Charcuterie", game: "Game Board" }[S.type] + (S.type === "game" && S.tier === "specific" ? ` · ${S.game}` : "")],
-    ["Style", S.type === "charcuterie" ? (S.tier === "specific" ? "Carved serving board" : "Classic slab") : S.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}" · ${C.thick[S.thick].n} thick`], ["Wood", w.name],
+  const rows = [["Board", { tray: "Rolling Tray", charcuterie: "Charcuterie", cutting: "Cutting Board", game: "Game Board" }[S.type] + (S.type === "game" && S.tier === "specific" ? ` · ${S.game}` : "")],
+    ["Style", S.type === "cutting" ? (S.tier === "specific" ? "Chef's board" : "Classic slab") : S.type === "charcuterie" ? (S.tier === "specific" ? "Carved serving board" : "Classic slab") : S.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}" · ${C.thick[S.thick].n} thick`], ["Wood", w.name],
     ["Text", S.text ? `${S.text} (${{ serif: "Classic", sans: "Modern", script: "Script", italic: "Italic" }[S.font] || "Classic"})` : "—"], ["Extras", S.extra.map(e => EXTRA_NAMES[e] || e).join(", ") || "—"], ["Grain #", S.seed]];
   $(".summary").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
 }
@@ -239,6 +246,9 @@ wiz.addEventListener("click", e => {
 });
 $("[data-field=text]").addEventListener("input", e => { S.text = e.target.value; sync(); view.refresh(); });
 $$("[data-start]").forEach(el => el.addEventListener("click", () => open(el.dataset.start || null)));
+// deep links from the nav: index.html#design=charcuterie | cutting
+function designLink() { const m = location.hash.match(/^#design=(charcuterie|cutting)$/); if (m) open(m[1]); }
+addEventListener("hashchange", designLink); setTimeout(designLink, 0);
 
 /* ---------- share ---------- */
 function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 2200); }

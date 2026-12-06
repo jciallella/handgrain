@@ -12,7 +12,7 @@ const cents = v => Math.round(v * 100);
 function cleanBoard(d = {}) {
   const pick = (v, ok, def) => (ok.includes(v) ? v : def);
   return {
-    type: pick(d.type, ["charcuterie", "game"], null),
+    type: pick(d.type, ["charcuterie", "cutting", "game"], null),
     tier: pick(d.tier, ["generic", "specific"], "generic"),
     game: pick(d.game, ["chess", "checkers", "backgammon", "cribbage"], "chess"),
     size: pick(d.size, Object.keys(SIZE_IN), "m"),

@@ -78,7 +78,7 @@ async function api(path, opts = {}) {
 }
 async function loadRemote() {
   if (!C.api || !TOKEN) return;
-  try { REMOTE = (await api("/orders")).orders || []; ORDERS = allOrders(); CUR = CUR && cur() ? CUR : ORDERS[0]?.id; render(); }
+  try { REMOTE = (await api("/orders")).orders || []; RETURNS = (await api("/returns").catch(() => ({}))).returns || []; ORDERS = allOrders(); CUR = CUR && cur() ? CUR : ORDERS[0]?.id; render(); }
   catch (e) { $("#loginMsg") && ($("#loginMsg").textContent = e.message); }
 }
 async function full(o) {          // remote list is summaries; fetch the cut files when opened
@@ -182,9 +182,10 @@ function planBoard(o) {
     const cw = Math.min(g.w * 0.5, 190);
     P.e14.push(rasterRR(S.e14, g.cx - g.w / 2 + m + cw / 2, g.cy - g.h / 2 + m + 17, cw, 34, 17, top, top - 6, "Cracker channel (6 mm deep)"));
   }
-  if (d.type === "charcuterie" && (d.extra.includes("groove") || carved))
+  const chef = d.type === "cutting" && d.tier === "specific";
+  if ((d.type === "charcuterie" || d.type === "cutting") && (d.extra.includes("groove") || carved || chef))
     P.e14.push(contour({ ...S.e14, doc: 2 }, rr(g.cx, g.cy, g.w - 30, g.h - 30, Math.max(8, g.r - 15)), top, top - 4, "Juice groove (4 mm)"));
-  if (d.type === "charcuterie" && d.extra.includes("handles"))
+  if ((d.type === "charcuterie" || d.type === "cutting") && (d.extra.includes("handles") || chef))
     [-1, 1].forEach(s => P.e14.push(rasterRR(S.e14, g.cx + s * (g.w / 2 - 28), g.cy, 22, 90, 10.9, top, -0.3, "Handle slot (through)")));
   if (d.type === "game" && d.tier === "specific" && (d.game === "chess" || d.game === "checkers")) {
     const op = maskRaster(S.e14, g, (x, W, H) => { const sz = Math.min(W, H) - 40, q = sz / 8, x0 = (W - sz) / 2, y0 = (H - sz) / 2;
@@ -302,7 +303,7 @@ function brandInfo(o, g) {
 function cardData(o) {
   const s = o.summary || {}, wid = o.d?.wood || o.wood || s.wood, w = (C.woods || []).find(x => x.id === wid);
   if (o.kind === "store") return { name: o.name, item: (o.items || []).map(l => (l.qty > 1 ? l.qty + " × " : "") + l.name).join(", ").slice(0, 60), wood: [...new Set((o.items || []).map(l => l.wood))].join(", ").slice(0, 40), id: o.id, kind: "board" };
-  const item = o.kind === "tray" ? "Custom rolling tray" : o.kind === "topo" ? `${s.place || "Topo"} topo map` : o.kind === "board" ? (o.d?.type === "game" ? "Game board" : "Charcuterie board")
+  const item = o.kind === "tray" ? "Custom rolling tray" : o.kind === "topo" ? `${s.place || "Topo"} topo map` : o.kind === "board" ? (o.d?.type === "game" ? "Game board" : o.d?.type === "cutting" ? "Cutting board" : "Charcuterie board")
     : (o.kind === "game" || o.parentKind === "game") ? (s.game || "Game board") : "Hardwood board";
   const kind = o.kind === "board" ? (o.d?.type === "game" ? "game" : "board") : (o.kind === "game" || o.parentKind === "game") ? "game" : o.kind;
   return { name: o.name, item, wood: (w && w.name) || s.wood || "", id: o.id, kind, paint: o.kind === "topo" && !!String(o.code || "").split("_")[10],
@@ -341,7 +342,7 @@ function coasterFile(o, n) {
 
 /* ---------- UI ---------- */
 const svgSrc = svg => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(String(svg || "").replace(/^<svg(?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg"'));
-const TYPE = { tray: "Rolling Tray", charcuterie: "Charcuterie", game: "Game Board" };
+const TYPE = { tray: "Rolling Tray", charcuterie: "Charcuterie", cutting: "Cutting Board", game: "Game Board" };
 const isGame = o => o.kind === "game" || o.parentKind === "game";
 const thickName = mm => ({ 9.525: '3/8"', 12.7: '1/2"', 19.05: '3/4"', 22.225: '7/8"', 25.4: '1"', 38.1: '1-1/2"' }[+mm] || f(mm) + " mm");
 function line(o) {
@@ -370,7 +371,7 @@ function specRows(o, g) {
   if (o.kind === "tray") { const s = o.summary;
     return [["Board", "Custom-fit rolling tray"], ["Size", s.size + ` (${Math.round(g.w)}×${Math.round(g.h)} mm)`], ["Wood", s.wood], ["Style", s.style], ["Engraving", s.engrave ? `${s.engrave} (${s.font})` : "—"]]; }
   const d = o.d, [a, b] = C.sizeIn[d.size];
-  return [["Board", TYPE[d.type] + (d.type === "game" ? " · " + d.game : "")], ["Style", d.type === "charcuterie" ? (d.tier === "specific" ? "Carved serving board (dip well, channel, groove)" : "Classic slab") : d.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}" (${Math.round(g.w)}×${Math.round(g.h)} mm)`],
+  return [["Board", TYPE[d.type] + (d.type === "game" ? " · " + d.game : "")], ["Style", d.type === "cutting" ? (d.tier === "specific" ? "Chef's board (juice groove + side grips)" : "Classic slab") : d.type === "charcuterie" ? (d.tier === "specific" ? "Carved serving board (dip well, channel, groove)" : "Classic slab") : d.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}" (${Math.round(g.w)}×${Math.round(g.h)} mm)`],
     ["Wood", (C.woods.find(w => w.id === d.wood) || {}).name || d.wood], ["Corners", d.corner], ["Text", d.text ? `${d.text} (${({ serif: "Classic", sans: "Modern", script: "Script", italic: "Italic" })[d.font] || "Classic"})` : "—"], ["Extras", (d.extra || []).map(e => PACK_X[e] || ({ groove: "juice groove", handles: "handles", pocket: "paper pocket", magnet: "magnetic lid" })[e] || e).join(", ") || "—"]];
 }
 async function renderDetail() {

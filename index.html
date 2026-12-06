@@ -162,7 +162,7 @@
 
 <!-- PROMISE -->
 <section id="ready" class="section ready">
-  <div class="ready-head"><div><p class="eyebrow">Ready to ship</p><h2>Already made, ready today.</h2></div><a class="btn ghost go-arrow" href="store.html">Shop the store</a></div>
+  <div class="ready-head"><div><p class="eyebrow">Ready to ship</p><h2>Already made, ready today.</h2></div><a class="btn ghost go-arrow" href="store.html">Visit the Shop</a></div>
   <div class="ready-grid" id="readyGrid"></div>
 </section>
 <script type="module">
@@ -253,13 +253,14 @@ document.getElementById("readyGrid").innerHTML = pick.map(p => `<a class="rcard"
         <div class="opts" data-field="type">
           <button data-v="tray">Rolling Tray<span>opens the custom-fit builder</span></button>
           <button data-v="charcuterie">Charcuterie</button>
+          <button data-v="cutting">Cutting Board</button>
           <button data-v="game">Game Board</button>
           <button data-v="topo">Topo Map</button>
         </div>
       </div>
 
       <div class="step" data-step="1">
-        <h3>Classic or carved?</h3>
+        <h3 id="tierH">Classic or carved?</h3>
         <div class="opts big" data-field="tier">
           <button data-v="generic"><b>Classic slab</b><span>One clean, flat board. Your size, your wood.</span></button>
           <button data-v="specific"><b>Carved serving board</b><span>A dip well, a cracker channel and a juice groove, carved right in.</span><em data-upcharge></em></button>
@@ -322,17 +323,19 @@ document.getElementById("readyGrid").innerHTML = pick.map(p => `<a class="rcard"
             <button data-v="magnet">Magnetic lid +$20</button>
           </div>
         </div>
-        <div class="sub" data-show="charcuterie">
+        <div class="sub" data-show="charcuterie cutting">
           <h4>Extras</h4>
           <div class="opts" data-field="extra" data-multi>
             <button data-v="groove" data-tip="A shallow channel around the edge that catches juices before they reach the table.">Juice groove +$6</button>
             <button data-v="handles" data-tip="Two finger slots cut through the ends, so it lifts off the table easily.">Handles +$10</button>
           </div>
+          <div class="sub" data-show="charcuterie">
           <h4>Matching coasters <i class="tipdot" tabindex="0" data-tip="Round 4-inch coasters cut from the same wood as your board, oiled and waxed, each signed on the back." data-tip-img="img/addons/coasters.jpg" aria-label="More info">?</i></h4>
           <div class="opts" data-field="extra" data-multi data-one="coasters">
             <button data-v="coasters4">Set of 4<span>+$39</span></button>
             <button data-v="coasters6">Set of 6<span>+$55</span></button>
             <button data-v="coasters8">Set of 8<span>+$69</span></button>
+          </div>
           </div>
           <h4>Handmade knives &amp; tools</h4>
           <div class="addon-grid" data-field="extra" data-multi>

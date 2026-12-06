@@ -8,8 +8,8 @@ export const ship = () => 0;
 
 /* ---------- simple boards (charcuterie, game boards) ---------- */
 export const BOARD = {
-  base:     { tray: 45, charcuterie: 59, game: 69 },
-  upcharge: { tray: 30, charcuterie: 35, game: 45 },      // "Designed" vs "Simple"
+  base:     { tray: 45, charcuterie: 59, cutting: 55, game: 69 },
+  upcharge: { tray: 30, charcuterie: 35, cutting: 25, game: 45 },      // carved / chef's / designed vs the plain version
   sizeAdd:  { s: 0, m: 20, l: 45 },
   thickAdd: { "0.5": -5, "0.75": 0, "0.875": 8 },
   woodAdd:  { maple: 0, oak: 10, cherry: 10, walnut: 20, spalted: 30, purple: 30, shedua: 35, burl: 90 },

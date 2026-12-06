@@ -5,7 +5,7 @@ Design-your-own hand-finished wood boards — custom-fit rolling trays, charcute
 |---|---|
 | `index.html` + `app.js` | Storefront + 3D wizard (charcuterie, game boards). Thickness 1/2", 3/4", 7/8". FAQ, care. |
 | `tray.html` | **Custom-fit rolling tray builder**: layouts, piece catalog, photo tracing (lighter = ruler), rolling station (deck → sweep ramp → card gutter → card dock), 3D, gear add-ons, share link + Insta image. |
-| `shop.html` + `shop.js` | **Your shop floor**: orders, preview, blank size, per-bit `.nc` files, batching, pocket depths, packing list, status. |
+| `admin.html` + `shop.js` | **Your shop floor**: orders, preview, blank size, per-bit `.nc` files, batching, pocket depths, packing list, status. |
 | `thanks.html` | After-payment page. |
 | `pricing.mjs` | **All prices** — shared by the site and the checkout server. |
 | `config.js` | Woods (colors), sizes, domain, API switch, contact email. |

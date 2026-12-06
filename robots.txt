@@ -1,5 +1,5 @@
 User-agent: *
-Disallow: /shop.html
+Disallow: /admin.html
 Disallow: /thanks.html
 Disallow: /functions/
 Sitemap: https://handgrain.com/sitemap.xml

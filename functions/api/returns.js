@@ -1,6 +1,6 @@
 // Returns and guarantee claims.
 // POST /api/returns {id, email, type, reason, details, want}  → { rma }     (public; the order number and email must match)
-// GET  /api/returns                                            → { returns } (admin, for shop.html)
+// GET  /api/returns                                            → { returns } (admin, for admin.html)
 import { json, isAdmin, loadOrder, same } from "./_lib.js";
 
 const ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";

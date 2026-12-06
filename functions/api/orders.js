@@ -1,4 +1,4 @@
-// Admin API for shop.html.  Authorization: Bearer <ADMIN_PASSWORD>
+// Admin API for admin.html.  Authorization: Bearer <ADMIN_PASSWORD>
 // GET  /api/orders          → { orders: [summary…] }   (paid orders, newest first)
 // GET  /api/orders?id=HG-…  → { order }                 (full order incl. cut files)
 // PATCH /api/orders {id, status?, tracking?, carrier?}
