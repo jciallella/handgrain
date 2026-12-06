@@ -54,9 +54,9 @@ export const STORE = [
   { id: "scraper-card", cat: "small", name: "Stainless scraper card", wood: "Stainless steel", size: "Credit-card size", price: 15, stock: 20,
     photos: ["scraper-card.jpg", "scraper-card-b.jpg", "scraper-card-c.jpg"], blurb: "Brushed stainless with the Handgrain mark. The tool every tray owner reaches for." },
   { id: "sweep-brush", cat: "small", name: "Handgrain Sweep · pocket brush", wood: "Walnut & nylon", size: 'About 4" long', price: 10, stock: 40,
-    photos: ["sweep-brush.jpg", "sweep-brush-use.jpg", "sweep-brush-c.jpg"], blurb: "A tiny brush for the corners of your tray, game board or flight. Firm bristles on one end, a walnut scraper on the other. One comes free with every carved piece; this is a spare." },
+    photos: ["sweep-brush.jpg", "sweep-brush-c.jpg", "sweep-brush-3-c.jpg"], blurb: "A tiny brush for the corners of your tray, game board or flight. Firm bristles on one end, a walnut scraper on the other. One comes free with every carved piece; this is a spare." },
   { id: "sweep-brush-3", cat: "small", name: "Handgrain Sweep · 3 pack", wood: "Walnut & nylon", size: '3 × about 4"', price: 25, stock: 15,
-    photos: ["sweep-brush-3.jpg", "sweep-brush-3-c.jpg", "sweep-brush-use.jpg"], blurb: "One for the tray, one for the game shelf, one for the junk drawer. Stocking stuffer done." }
+    photos: ["sweep-brush-3.jpg", "sweep-brush-3-c.jpg", "sweep-brush.jpg"], blurb: "One for the tray, one for the game shelf, one for the junk drawer. Stocking stuffer done." }
 ];
 export const storeItem = id => STORE.find(p => p.id === id) || null;
 // server and client agree: [{id, qty}] → priced lines, or an error
