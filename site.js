@@ -74,6 +74,8 @@
   .hgfoot nav{display:grid;gap:.45rem;align-content:start}
   .hgfoot a{color:inherit;text-decoration:none}.hgfoot a:hover{color:#2b241d;text-decoration:underline}
   .hgfoot .base{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:.6rem;border-top:1px solid #e0d4c2;padding-top:1.1rem;margin-top:.6rem;font-size:12.5px}
+  .hgfoot .aj{display:inline-flex;align-items:center;gap:5px}.hgfoot .aj a{display:inline-flex;align-items:center;gap:5px;color:#2b241d;font-weight:500}.hgfoot .aj img{width:16px;height:16px;border-radius:3px}
+  .hgfoot .base a.mail{text-decoration:underline;text-underline-offset:3px}
   @media(max-width:900px){.hgfoot{grid-template-columns:repeat(3,1fr)}.hgfoot .brand{grid-column:1/-1}}
   @media(max-width:560px){.hgfoot{grid-template-columns:1fr 1fr}}
   .nav,.hgnav,.hgfoot{padding-left:max(5vw,calc((100vw - 1240px)/2))!important;padding-right:max(5vw,calc((100vw - 1240px)/2))!important}
@@ -121,7 +123,7 @@
       f.innerHTML = `<div class="brand"><b><img src="img/logo-mark.svg" alt="">Handgrain</b><p>Custom pieces carved from salvaged American hardwood. Handmade in the USA, one at a time.</p>
         <ul><li>One price, all in</li><li>Ships in as little as 7 days</li><li>No chemicals, ever</li><li>Lifetime guarantee</li></ul></div>`
         + FOOT.map(([h, links]) => `<div><h4>${h}</h4><nav aria-label="${h}">${links.map(([u, t]) => `<a href="${u}">${t}</a>`).join("")}</nav></div>`).join("")
-        + `<div class="base"><span>© ${new Date().getFullYear()} Handgrain</span>${mail ? `<a href="mailto:${mail}">${mail}</a>` : ""}</div>`; });
+        + `<div class="base"><span class="aj">© ${new Date().getFullYear()} Handgrain by <a href="https://jackartisan.com" target="_blank" rel="noopener"><img src="img/artisan-jack.png" alt="" width="16" height="16">Artisan Jack</a></span>${mail ? `<a class="mail" href="mailto:${mail}">${mail}</a>` : ""}</div>`; });
   }
   chrome(); document.addEventListener("DOMContentLoaded", chrome);
 
