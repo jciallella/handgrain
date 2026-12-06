@@ -109,6 +109,102 @@
       f.innerHTML = `<div><b><img src="img/logo-mark.svg" alt="">Handgrain</b><br><span>Handmade in the USA, one board at a time.</span></div><nav aria-label="Footer">${FOOT.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}${mail ? `<a href="mailto:${mail}">${mail}</a>` : ""}</nav>`; });
   }
   chrome(); document.addEventListener("DOMContentLoaded", chrome);
+
+  /* ---------- gallery viewer: any [data-gallery] container; click a photo to open ---------- */
+  const vcss = document.createElement("style");
+  vcss.textContent = `
+  [data-gallery] img,[data-gallery] figure{cursor:zoom-in}[data-gallery] figcaption{pointer-events:none}
+  .hgv{position:fixed;inset:0;z-index:10000;display:grid;grid-template-rows:auto 1fr auto;color:#f6f1e9;font:400 15px/1.45 Inter,system-ui,sans-serif;visibility:hidden}
+  .hgv.on{visibility:visible}
+  .hgv-bg{position:absolute;inset:0;background:rgba(18,13,9,.94);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);opacity:0;transition:opacity .45s cubic-bezier(.2,.8,.2,1)}
+  .hgv.on .hgv-bg{opacity:1}
+  .hgv-top{position:relative;display:flex;justify-content:space-between;align-items:center;padding:18px 22px;opacity:0;transform:translateY(-8px);transition:.4s .1s}
+  .hgv.on .hgv-top,.hgv.on .hgv-foot{opacity:1;transform:none}
+  .hgv-count{font:500 13px Inter,sans-serif;letter-spacing:.14em;color:#c8bba8}
+  .hgv-btn{width:46px;height:46px;border-radius:50%;border:1px solid rgba(246,241,233,.22);background:rgba(246,241,233,.06);color:#f6f1e9;display:grid;place-items:center;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+  .hgv-btn:hover{background:rgba(246,241,233,.16);border-color:rgba(246,241,233,.5)}
+  .hgv-btn:focus-visible{outline:2px solid #c89b6a;outline-offset:3px}
+  .hgv-btn svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none}
+  .hgv-stage{position:relative;overflow:hidden;touch-action:none}
+  .hgv-img{position:absolute;left:50%;top:50%;max-width:min(92vw,1400px);max-height:calc(100% - 24px);border-radius:14px;box-shadow:0 40px 90px -30px rgba(0,0,0,.8);transform:translate(-50%,-50%);transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .35s;user-select:none;-webkit-user-drag:none;cursor:zoom-in;will-change:transform}
+  .hgv-img.zoomed{cursor:grab;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+  .hgv-img.drag{transition:none;cursor:grabbing}
+  .hgv-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2}
+  .hgv-prev{left:22px}.hgv-next{right:22px}
+  .hgv-nav:hover{transform:translateY(-50%) scale(1.06)}
+  .hgv-foot{position:relative;padding:14px 22px 22px;display:grid;gap:14px;justify-items:center;opacity:0;transform:translateY(8px);transition:.4s .12s}
+  .hgv-cap{font:500 20px/1.3 Fraunces,Georgia,serif;text-align:center;min-height:1.3em;max-width:46rem}
+  .hgv-cap small{display:block;font:400 13px Inter,sans-serif;color:#c8bba8;margin-top:4px}
+  .hgv-strip{display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:4px;scrollbar-width:none}.hgv-strip::-webkit-scrollbar{display:none}
+  .hgv-strip button{flex:none;width:64px;height:48px;padding:0;border-radius:8px;overflow:hidden;border:2px solid transparent;opacity:.45;cursor:pointer;background:#2b241d;transition:opacity .2s,border-color .2s,transform .2s}
+  .hgv-strip button:hover{opacity:.85}.hgv-strip button.on{opacity:1;border-color:#c89b6a;transform:translateY(-2px)}
+  .hgv-strip img{width:100%;height:100%;object-fit:cover;display:block}
+  .hgv-hint{transition:opacity .8s;position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:12px;color:#a89a87;opacity:.8;pointer-events:none}
+  @media(max-width:700px){.hgv-nav{display:none}.hgv-img{max-width:94vw}.hgv-cap{font-size:17px}.hgv-strip button{width:52px;height:40px}}
+  @media(prefers-reduced-motion:reduce){.hgv *,.hgv-bg{transition:none!important}}`;
+  document.head.appendChild(vcss);
+  const ICON = { x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>', l: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', r: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>' };
+  let V = null;
+  function buildViewer() {
+    const el = document.createElement("div"); el.className = "hgv"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Photo viewer");
+    el.innerHTML = `<div class="hgv-bg"></div><div class="hgv-top"><span class="hgv-count" aria-live="polite"></span><button class="hgv-btn hgv-x" aria-label="Close">${ICON.x}</button></div>
+      <div class="hgv-stage"><button class="hgv-btn hgv-nav hgv-prev" aria-label="Previous photo">${ICON.l}</button><img class="hgv-img" alt=""><button class="hgv-btn hgv-nav hgv-next" aria-label="Next photo">${ICON.r}</button><span class="hgv-hint">${matchMedia("(hover:none)").matches ? "Swipe to browse · tap to zoom" : "Click to zoom · ← → to browse"}</span></div>
+      <div class="hgv-foot"><div class="hgv-cap"></div><div class="hgv-strip" role="tablist"></div></div>`;
+    document.body.appendChild(el);
+    const q = c => el.querySelector(c);
+    V = { el, img: q(".hgv-img"), cap: q(".hgv-cap"), count: q(".hgv-count"), strip: q(".hgv-strip"), stage: q(".hgv-stage"), items: [], i: 0, z: 1, tx: 0, ty: 0, from: null, last: null };
+    q(".hgv-x").onclick = closeViewer; q(".hgv-prev").onclick = () => go(V.i - 1); q(".hgv-next").onclick = () => go(V.i + 1);
+    q(".hgv-bg").onclick = closeViewer;
+    V.stage.addEventListener("click", e => { if (e.target === V.stage) closeViewer(); });
+    V.strip.addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(+b.dataset.i); });
+    // zoom: click toggles 2.2x toward the pointer; drag to pan; swipe to browse when not zoomed
+    let down = null, moved = false;
+    V.img.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, tx: V.tx, ty: V.ty }; moved = false; V.img.setPointerCapture(e.pointerId); if (V.z > 1) V.img.classList.add("drag"); });
+    V.img.addEventListener("pointermove", e => { if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+      if (V.z > 1) { V.tx = down.tx + dx; V.ty = down.ty + dy; apply(); } else if (moved) { V.img.classList.add("drag"); V.img.style.transform = `translate(calc(-50% + ${dx}px),-50%)`; V.img.style.opacity = String(1 - Math.min(.5, Math.abs(dx) / 600)); } });
+    V.img.addEventListener("pointerup", e => { V.img.classList.remove("drag"); const dx = e.clientX - (down ? down.x : e.clientX); const was = down; down = null;
+      if (!moved) { if (V.z > 1) { V.z = 1; V.tx = V.ty = 0; V.img.classList.remove("zoomed"); } else { const r = V.img.getBoundingClientRect(); V.z = 2.2; V.tx = (r.left + r.width / 2 - e.clientX) * 1.2; V.ty = (r.top + r.height / 2 - e.clientY) * 1.2; V.img.classList.add("zoomed"); } apply(); return; }
+      if (V.z === 1 && was) { V.img.style.opacity = ""; if (dx < -70) go(V.i + 1); else if (dx > 70) go(V.i - 1); else apply(); } });
+    V.img.addEventListener("wheel", e => { if (!V.el.classList.contains("on")) return; e.preventDefault(); V.z = Math.max(1, Math.min(4, V.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); if (V.z === 1) V.tx = V.ty = 0; V.img.classList.toggle("zoomed", V.z > 1); apply(); }, { passive: false });
+    document.addEventListener("keydown", e => { if (!V.el.classList.contains("on")) return;
+      if (e.key === "Escape") closeViewer(); else if (e.key === "ArrowRight") go(V.i + 1); else if (e.key === "ArrowLeft") go(V.i - 1);
+      else if (e.key === "Tab") { const f = [...V.el.querySelectorAll("button")].filter(b => b.offsetParent); const k = f.indexOf(document.activeElement); if (e.shiftKey && k <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && k === f.length - 1) { e.preventDefault(); f[0].focus(); } } });
+  }
+  function apply() { V.img.style.transform = `translate(calc(-50% + ${V.tx}px),calc(-50% + ${V.ty}px)) scale(${V.z})`; }
+  function capOf(it) { return `${it.title ? escH(it.title) : ""}${it.sub ? `<small>${escH(it.sub)}</small>` : ""}`; }
+  const escH = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function go(i, instant) {
+    const n = V.items.length; if (!n) return; V.i = (i + n) % n; const it = V.items[V.i];
+    V.z = 1; V.tx = V.ty = 0; V.img.classList.remove("zoomed");
+    const swap = () => { V.img.src = it.src; V.img.alt = it.title || ""; V.cap.innerHTML = capOf(it); V.count.textContent = `${String(V.i + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}`;
+      [...V.strip.children].forEach((b, k) => { b.classList.toggle("on", k === V.i); b.setAttribute("aria-selected", k === V.i); }); V.strip.children[V.i]?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+      V.img.style.opacity = "1"; apply(); [1, -1].forEach(d => { const nb = V.items[(V.i + d + n) % n]; if (nb) { const im = new Image(); im.src = nb.src; } }); };
+    if (instant) swap(); else { V.img.style.opacity = "0"; setTimeout(swap, 160); }
+  }
+  function openViewer(items, i, fromEl) {
+    if (!V) buildViewer();
+    V.items = items; V.last = document.activeElement;
+    V.strip.innerHTML = items.length > 1 ? items.map((it, k) => `<button role="tab" data-i="${k}" aria-label="Photo ${k + 1}"><img src="${it.src}" alt="" loading="lazy"></button>`).join("") : "";
+    V.el.querySelectorAll(".hgv-nav").forEach(b => b.hidden = items.length < 2);
+    go(i, true);
+    // grow from the thumbnail
+    const r = fromEl && fromEl.getBoundingClientRect();
+    V.el.classList.add("on"); document.documentElement.style.overflow = "hidden";
+    if (r && r.width) { V.img.style.transition = "none"; const done = () => { const t = V.img.getBoundingClientRect(); if (!t.width) return requestAnimationFrame(done);
+        const s = r.width / t.width, dx = r.left + r.width / 2 - (t.left + t.width / 2), dy = r.top + r.height / 2 - (t.top + t.height / 2);
+        V.img.style.transform = `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(${s})`; V.img.getBoundingClientRect(); V.img.style.transition = ""; requestAnimationFrame(apply); };
+      V.img.complete ? done() : V.img.addEventListener("load", done, { once: true }); }
+    setTimeout(() => V.el.querySelector(".hgv-x").focus(), 50); const hint = V.el.querySelector(".hgv-hint"); hint.style.opacity = ".8"; clearTimeout(V.ht); V.ht = setTimeout(() => hint.style.opacity = "0", 2600);
+  }
+  function closeViewer() { if (!V) return; V.el.classList.remove("on"); document.documentElement.style.overflow = ""; if (V.last && V.last.focus) V.last.focus({ preventScroll: true }); }
+  HG.openViewer = openViewer;
+  document.addEventListener("click", e => {
+    if (e.target.closest?.(".hgv")) return; const tile = e.target.closest?.("[data-gallery] figure, [data-gallery] img"); const img = tile && (tile.tagName === "IMG" ? tile : tile.querySelector("img")); if (!img) return;
+    const box = img.closest("[data-gallery]"), imgs = [...box.querySelectorAll("img")].filter(x => x.offsetParent !== null || box.classList.contains("all"));
+    const list = imgs.length ? imgs : [img];
+    e.preventDefault(); e.stopPropagation();
+    openViewer(list.map(x => { const fig = x.closest("figure"); return { src: x.dataset.full || x.currentSrc || x.src, title: x.dataset.title || fig?.querySelector("figcaption")?.textContent || x.alt || "", sub: x.dataset.sub || box.dataset.gallerySub || "" }; }), Math.max(0, list.indexOf(img)), img);
+  }, true);
   // helper for building a small "?" dot in template strings
   HG.tip = (text, img) => `<i class="tipdot" tabindex="0" data-tip="${String(text).replace(/"/g, "&quot;")}"${img ? ` data-tip-img="${img}"` : ""} aria-label="More info">?</i>`;
 })();

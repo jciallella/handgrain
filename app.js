@@ -295,13 +295,7 @@ document.querySelectorAll("[data-renders]").forEach(el => el.hidden = C.rendersN
 /* ---------- footer contact ---------- */
 document.querySelectorAll("[data-mail]").forEach(el => el.textContent = C.contactEmail || "");
 
-/* gallery lightbox + reveal on scroll */
-const lb = $("#lightbox");
-if (lb) {
-  $$("#masonry img").forEach(im => im.addEventListener("click", () => { lb.querySelector("img").src = im.src; lb.querySelector("img").alt = im.alt; lb.hidden = false; }));
-  lb.addEventListener("click", e => { if (e.target !== lb.querySelector("img")) lb.hidden = true; });
-  addEventListener("keydown", e => { if (e.key === "Escape") lb.hidden = true; });
-}
+/* reveal on scroll (the photo viewer lives in site.js: any [data-gallery]) */
 $$(".section").forEach(el => { el.classList.add("reveal"); new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { el.classList.add("in"); ob.disconnect(); } }, { threshold: 0.06 }).observe(el); });
 // compact gallery: first 12, rest behind "Show more"
 { const figs = $$("#masonry figure"), more = $("#galMore");
