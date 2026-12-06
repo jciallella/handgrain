@@ -356,7 +356,11 @@ function cardData(o) {
 /* ---------- files: one builder for downloads and for the Machine page (same names, same text) ---------- */
 // the topo engine numbers its files 1..n in its own run order; renumber to the shop's pass numbers so extras (frame text) slot in before the cut out
 const topoName = (name, k) => name.replace(new RegExp(`_(\\d+)_${k}(?=[._])`), `_${PASS_ORDER.indexOf(k) + 1}_${k}`);
-const XNUM = { rim: PASS_ORDER.indexOf("v90") + 1, brand: PASS_ORDER.length + 1, coasters: PASS_ORDER.length + 2 };   // frame text before the cut out, brand after everything, coasters on their own blank
+const XNUM = { rim: PASS_ORDER.indexOf("v90") + 1, brand: PASS_ORDER.length + 1, coasters: PASS_ORDER.length + 2, lid: PASS_ORDER.length + 3 };   // frame text before the cut out, brand after everything, coasters on their own blank
+// matching lid (second blank, same board): built from the tray's size by make.mjs; XY zero = the lid blank's front-left corner
+function lidFiles(o) { const W = o.summary?.W, H = o.summary?.H; if (!W || !MK) return [];
+  const L = MK.lidJobs(W, H, o.thick, o.lid?.text || "", "classic", o.id);
+  return Object.entries(L.jobs).filter(([, j]) => !j.skip).map(([k, j], i) => ({ name: `${o.id}_${XNUM.lid}${String.fromCharCode(97 + i)}_lid-${k}.nc`, text: j.code, min: j.min })); }
 async function orderFiles(which = "all") {
   const base = normalize({ ...cur(), ...(FULL[CUR] || {}) }), o = view(base, PART), out = [];
   const tag = `${o.id}${o.partKey ? "_" + o.partKey : ""}`;
@@ -371,6 +375,7 @@ async function orderFiles(which = "all") {
     const T2 = await import("./topoextras.mjs"); out.push({ name: `${o.id}_${XNUM.rim}_frame-text.nc`, text: T2.rimFile({ id: o.id, code: base.code, eng: base.x.eng, thick: base.thick, tool: TOOLS.v90 }) }); }
   if (want("coasters") && base.kind === "board" && (base.d?.extra || []).some(e => e.startsWith("coasters"))) {
     const n = +base.d.extra.find(e => e.startsWith("coasters")).slice(8); out.push({ name: `${o.id}_${XNUM.coasters}_coasters.nc`, text: coasterFile(base, n) }); }
+  if (want("lid") && base.kind === "tray" && base.lid && MK) out.push(...lidFiles(base));
   if (want("brand")) { const B = await brandMod(), bi = brandInfo(o, geom(o)); if (bi) out.push({ name: `${tag}_${XNUM.brand}_brand.nc`, text: B.brandFile({ id: o.id, title: o.name, width: bi.width, text: bi.text }) }); }
   return out;
 }
@@ -504,7 +509,11 @@ async function renderDetail() {
       <div class="pass" style="--c:${TOOLS.e14.color}">
         <span class="n">+</span><div class="pbody"><b>${n} matching coasters</b><small>${TOOLS.e14.name} · separate blank · 3/8" stock</small>
         <ul><li>Blank ${Math.ceil(pl.bw)} × ${Math.ceil(pl.bh)} mm in the same wood, surfaced to 9.5 mm</li><li>${n} rounds, 4" across, 3 tabs each. Sand, ease the edges, oil.</li></ul></div>
-        <div class="pend"><span>~${n * 3} min</span><button class="btn" data-coasters="${n}">⬇ .nc</button><button class="btn ghost xs" data-send="coasters" title="Send to the Machine page">▶</button></div></div>`; })() : ""}${TX && o.x?.eng?.where === "rim" && o.code ? `
+        <div class="pend"><span>~${n * 3} min</span><button class="btn" data-coasters="${n}">⬇ .nc</button><button class="btn ghost xs" data-send="coasters" title="Send to the Machine page">▶</button></div></div>`; })() : ""}${o.kind === "tray" && o.lid && MK ? (() => { const lf = lidFiles(o); return `
+      <div class="pass" style="--c:${TOOLS.e14.color}">
+        <span class="n">+</span><div class="pbody"><b>Matching lid${o.lid.bookmatch ? " · bookmatch if the wood allows" : ""}</b><small>Second blank from the same board · ${lf.length} files (${lf.map(f => f.name.split("_lid-")[1].replace(".nc", "")).join(", ")})</small>
+        <ul><li>Cut a blank ${Math.ceil(o.summary.W + 24)} × ${Math.ceil(o.summary.H + 24)} mm from the same board as the tray, surfaced to the same thickness</li><li>XY zero = front-left corner of the lid blank, Z zero = spoilboard</li>${o.lid.text ? `<li>Lid engraving: “${esc(o.lid.text)}”</li>` : ""}<li>Magnets: 4 × 10 mm, 3 mm deep, tray top corners + lid underside, lined up</li></ul></div>
+        <div class="pend"><span>~${lf.reduce((a, f) => a + f.min, 0)} min</span><button class="btn" data-lidfiles>⬇ .nc</button><button class="btn ghost xs" data-send="lid" title="Send to the Machine page">▶</button></div></div>`; })() : ""}${TX && o.x?.eng?.where === "rim" && o.code ? `
       <div class="pass" style="--c:${TOOLS.v90.color}">
         <span class="n">★</span><div class="pbody"><b>Engrave the frame</b><small>${TOOLS.v90.name} · DeWalt ${TOOLS.v90.rpm} · same zero · run before the cut out</small>
         <ul>${[o.x.eng.l1 && "Bottom: " + o.x.eng.l1, (o.x.eng.l2 || o.x.eng.coords) && "Top: " + [o.x.eng.l2, o.x.eng.coords ? TX.coordsText(o.code) : ""].filter(Boolean).join(" · ")].filter(Boolean).map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
@@ -551,6 +560,7 @@ document.addEventListener("click", e => {
   if (e.target.id === "setupSheet") { const r = topoRes(cur()); if (r) download(cur().id + "_setup.txt", r.setup); }
   if (e.target.id === "paintGuide") { const o = cur(); import("./topo/core.mjs").then(async Cm => { const B = await import("./topo/browser.mjs"), ord = Cm.decodeOrder(o.code), prep = await Cm.previewHeights(ord, B.getTile, { cells: 400 });
     B.paintGuideCanvas(prep, ord, `${o.id} · ${o.summary?.place || "Topo"} · paint guide`).toBlob(b => download(o.id + "_paint-guide.png", b)); }); }
+  if (e.target.closest("[data-lidfiles]")) { const o = normalize({ ...cur(), ...(FULL[CUR] || {}) }); lidFiles(o).forEach((f, i) => setTimeout(() => download(f.name, f.text), i * 400)); return; }
   const cb = e.target.closest("[data-coasters]"); if (cb) { const o = cur(); download(`${o.id}_${XNUM.coasters}_coasters.nc`, coasterFile(o, +cb.dataset.coasters)); return; }
   if (e.target.closest("[data-rim]")) { const o = normalize({ ...cur(), ...(FULL[CUR] || {}) }); import("./topoextras.mjs").then(T2 => download(`${o.id}_${XNUM.rim}_frame-text.nc`, T2.rimFile({ id: o.id, code: o.code, eng: o.x.eng, thick: o.thick, tool: TOOLS.v90 }))); return; }
   if (e.target.closest("[data-card]")) { window.open("card.html#" + encodeURIComponent(JSON.stringify(cardData(cur()))), "_blank"); return; }

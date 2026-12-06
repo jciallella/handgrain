@@ -154,7 +154,7 @@ a.card{display:block;color:inherit}
 .btn.ghost.light{background:transparent;color:#f6f1e9;border-color:#f6f1e9}.btn.ghost.light:hover{background:#f6f1e9;color:#2b241d}
 @media(max-width:700px){.hero2{min-height:88vh}.hero-bg{object-position:72% 50%}.hero2:after{background:linear-gradient(0deg,rgba(20,14,9,.92) 15%,rgba(20,14,9,.35) 70%)}}
 /* kits */
-.kit-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2rem;align-items:stretch}
+.kit-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.2rem;align-items:stretch}
 .kit{position:relative;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s}
 .kit:hover{transform:translateY(-4px);box-shadow:0 20px 40px -24px rgba(60,40,20,.5)}
 .kit img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#efe6d8}.kit div{padding:1.1rem 1.2rem 1.3rem;display:flex;flex-direction:column;gap:.4rem;flex:1}
@@ -265,3 +265,4 @@ button,input,select,textarea{color:inherit}.opts button{color:var(--ink)}.opts b
 .opts.shapes button.sel svg{fill:#c9a676;stroke:#f6f1e9}
 .opts button:disabled{opacity:.4;cursor:not-allowed}
 .more-h{margin-top:3rem}
+@media(max-width:1100px) and (min-width:861px){.kit-row{grid-template-columns:1fr 1fr}}

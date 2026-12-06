@@ -271,3 +271,12 @@ export function partSVG(p) {
   for (const [hx, hy] of p.holes) s += `<circle cx="${hx}" cy="${y(hy)}" r="1.8" fill="#3b2717"/>`;
   return s + "</svg>";
 }
+
+/* ---------- matching lid for a rolling tray: the second piece, cut from the same board ---------- */
+export function lidPart(W, H, T, text = "", font = "classic") {
+  const p = part("Matching lid", "", W, H, T); finish(p, rrect(0, 0, W, H, 12, 10));
+  if (String(text).trim()) { const EL = engraveLines(text, font, W / 2, H / 2, Math.min(18, H * 0.12), W * 0.7); for (const l of EL.lines) if (l.pts.length > 1) p.lines.push({ pts: l.pts, depth: 1.0 }); }
+  p.pack = ["Lid: cut from the same board as the tray (bookmatch if the customer asked and the wood allows)", "Magnets: drill 4 × 10 mm holes, 3 mm deep, in the tray's top corners and the lid's underside so they line up; epoxy in, poles opposite"];
+  return p;
+}
+export function lidJobs(W, H, T, text, font, id = "") { const p = lidPart(W, H, T, text, font), J = jobsFor(p, `${id} Matching lid`.trim()); return { part: p, jobs: J, minutes: partMinutes(J) }; }

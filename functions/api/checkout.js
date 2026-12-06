@@ -60,6 +60,7 @@ export async function onRequestPost({ request, env }) {
       id, kind: "tray", status: "pending", date, thick: T, rough: Math.min(40, Math.max(T, +o.rough || 25.4)), total: q.total,
       summary: { size: TRAY.sizes[o.priceInput.size][0], wood: TRAY.woods[o.priceInput.wood][0], thick: TRAY.thick[o.priceInput.thick][0],
         style: TRAY.styles[o.priceInput.style][0], engrave: String(o.priceInput.engrave || "").slice(0, 24), font: o.summary?.font, W, H },
+      lid: o.priceInput.lid ? { text: String(o.priceInput.lidText || "").replace(/[^\p{L}\p{N} .,'&!?-]/gu, "").slice(0, 24), bookmatch: !!o.priceInput.bookmatch } : null,
       quote: q, design: o.design, svg: String(o.svg || "").slice(0, 400_000).replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\son\w+=/gi, " data-x="),
       pockets: (o.pockets || []).slice(0, 60).map(p => ({ n: String(p.n).slice(0, 40), d: String(p.d).slice(0, 12), bit: String(p.bit).slice(0, 6) })),
       jobs: jobs.map(j => ({ k: String(j.k), n: String(j.n).slice(0, 40), tool: String(j.tool).slice(0, 60), rpm: String(j.rpm).slice(0, 40), min: +j.min || 0, code: j.code })),

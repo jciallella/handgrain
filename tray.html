@@ -145,7 +145,7 @@ textarea{width:100%;height:110px;font:11px ui-monospace,monospace;margin-top:8px
 .step-h{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}.step-h h2{margin:0}.step-h p{margin:2px 0 0}
 .sn{flex:none;width:30px;height:30px;border-radius:50%;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px;margin-top:2px}
 .or{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 10px;position:relative}.or:before,.or:after{content:"";position:absolute;top:50%;width:28%;height:1px;background:var(--line)}.or:before{left:8%}.or:after{right:8%}
-.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+.tiers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
 .tier{position:relative;border:1.5px solid var(--line);border-radius:18px;background:var(--bg2);overflow:hidden;cursor:pointer;text-align:left;font:inherit;color:inherit;padding:0;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s,border-color .2s}
 .tier:hover{transform:translateY(-3px);box-shadow:0 18px 34px -22px rgba(60,40,20,.55)}
 .tier.best{border-color:var(--fg);box-shadow:0 18px 40px -24px rgba(60,40,20,.7)}.tier.on{border-color:var(--oak);box-shadow:0 0 0 3px #c89b6a55}
@@ -270,7 +270,10 @@ body.s-2 #board,body.s-4 #board{max-width:520px;margin:0 auto}
 .exmore{margin-top:12px}
 body.s-5 .cart .have,body.s-5 .cart .empty a{display:none}
 .mini .nudge{margin-top:8px}
-.hgmark{display:inline-block;vertical-align:-6px;margin-right:6px;height:1.3em;width:auto}</style>
+.hgmark{display:inline-block;vertical-align:-6px;margin-right:6px;height:1.3em;width:auto}.lidpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lidopt{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;background:var(--bg2,#fbf8f3);text-align:center;transition:border-color .2s,transform .2s}
+.lidopt:hover{border-color:var(--oak);transform:translateY(-2px)}.lidopt.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg);background:#fff}.lidopt svg{width:80px;height:50px;display:block;margin:0 auto 4px}.lidopt b{display:block;font-size:14px}.lidopt small{color:var(--mut);font-size:12px}
+.lidmore{grid-column:1/-1;display:grid;gap:8px;margin-top:2px}.lidmore .chk{display:flex;gap:8px;align-items:center;font-size:13.5px}.lidmore .chk small{color:var(--mut)}.lidmore input[type=text],.lidmore #lidText{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+</style>
 </head>
 <body>
 <header class="hgnav"><a class="hglogo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a>
@@ -344,6 +347,8 @@ body.s-5 .cart .have,body.s-5 .cart .empty a{display:none}
     <h3>Wood <span class="tip" data-tip="All solid hardwood. Price goes up with how rare and figured the wood is. Burl is the rarest.">?</span></h3><div class="swatches" id="woods"></div><p class="why" id="woodWhy"></p><p class="src">One solid slab from an American tree that had already come down. We never cut a healthy tree. <a href="index.html#wood">Our wood</a></p>
     <h3>Style <span class="tip" data-tip="Classic is one solid board. Butcher block glues up strips of two woods for a striped look.">?</span></h3><div class="chips" id="styles"></div>
     <div id="riverRow" class="hide"><h3>Resin color</h3><div class="chips" id="rivers"></div></div>
+    <h3>Matching lid <span class="tip" data-tip="A second piece cut beside your tray from the same board, so the grain carries over. Magnets hold it closed and seal your tray in.">?</span></h3>
+    <div class="lidpick" id="lidPick"></div>
     </section></div>
 <div class="step" data-s="4"><section class="card"><h3>Engraving <span class="badge">+$15</span> <span class="tip" data-tip="Carved into the rolling deck with a V-bit, so it lasts as long as the wood.">?</span></h3>
     <div class="row" style="margin-top:0"><input id="engrave" maxlength="24" placeholder="Your name, a date, a quote…" style="flex:1;min-width:180px">
@@ -593,7 +598,7 @@ const TEMPLATES=[
   {id:'pocket',n:'Pocket Pal',d:'Travel size, fits a backpack',size:'pocket',wood:'shedua',style:'classic',zone:'right',items:['bicmini','rawsw','pokers']}
 ];
 
-const st={showGear:true,mode:'layout',tpl:'classic',size:'medium',wood:'walnut',style:'classic',river:'teal',thick:'0.75',zone:'bottom',roll:'auto',gutter:'right',card:'short',engrave:'',font:'script',items:[],extras:{},sel:null,clr:1.5,notchD:22,slotW:3.175,miss:[]};
+const st={lid:false,bookmatch:true,lidText:'',showGear:true,mode:'layout',tpl:'classic',size:'medium',wood:'walnut',style:'classic',river:'teal',thick:'0.75',zone:'bottom',roll:'auto',gutter:'right',card:'short',engrave:'',font:'script',items:[],extras:{},sel:null,clr:1.5,notchD:22,slotW:3.175,miss:[]};
 const ph={cv:null,w:0,h:0,refPt:null,mmpp:null,dets:[],demoPick:null};
 
 // ---------- geometry ----------
@@ -710,6 +715,13 @@ function money(v){return '$'+v.toFixed(2).replace(/\.00$/,'');}
 // house rule (pricing.mjs): our work in round $5, retail gear in whole dollars
 function R5(v){return v>0?Math.max(5,Math.round(v/5)*5):0;}
 var _priced=false;function syncPrices(){if(_priced)return;_priced=true;for(const k in CAT){const p=CAT[k].prod;if(p)p.p=Math.max(1,Math.round(p.p));}for(const k in EXTRAS)EXTRAS[k].p=['stash','grinderWood','cardEng','card'].includes(k)?R5(EXTRAS[k].p):Math.max(1,Math.round(EXTRAS[k].p));}
+function lidPrice(s=st){const sz=SIZES[s.size],wd=WOODS[s.wood];return R5(R5(sz.p*wd.m*THICK[s.thick].m)*0.6)+15;}
+function renderLid(){const el=$('lidPick');if(!el)return;
+  el.innerHTML='<div class="lidopt'+(st.lid?'':' on')+'" data-lid="0"><svg viewBox="0 0 80 50"><rect x="6" y="18" width="68" height="22" rx="5" fill="#d9b98c" stroke="#8a6a45"/></svg><b>Open tray</b><small>Just the tray</small></div>'+
+   '<div class="lidopt'+(st.lid?' on':'')+'" data-lid="1"><svg viewBox="0 0 80 50"><rect x="6" y="24" width="68" height="18" rx="5" fill="#d9b98c" stroke="#8a6a45"/><rect x="6" y="8" width="68" height="12" rx="5" fill="#c9a676" stroke="#8a6a45" transform="rotate(-6 40 14)"/></svg><b>Tray + matching lid</b><small>+'+money(lidPrice())+' · 2 pieces, same board</small></div>'+
+   (st.lid?'<div class="lidmore"><label class="chk"><input type="checkbox" id="bookm"'+(st.bookmatch?' checked':'')+'> Bookmatch the lid when the wood allows <small>(free, mirror-image grain)</small></label><input id="lidText" maxlength="24" placeholder="Engrave the lid (optional, +$15)" value="'+esc(st.lidText)+'"></div>':'');
+  el.querySelectorAll('[data-lid]').forEach(b=>b.onclick=()=>{st.lid=b.dataset.lid==='1';renderLid();renderCart(true);window.v3dUpdate&&window.v3dUpdate();});
+  const bm=$('bookm');if(bm)bm.onchange=()=>{st.bookmatch=bm.checked;renderCart(true);};const lt=$('lidText');if(lt)lt.oninput=()=>{st.lidText=lt.value;renderCart(true);};}
 function quote(s=st){syncPrices();
   const sz=SIZES[s.size],wd=WOODS[s.wood],sty=STYLES[s.style],on=onItems(s),board=[];
   board.push([sz.n+' '+sz.d+' · '+THICK[s.thick].n+' '+wd.n,R5(sz.p*wd.m*THICK[s.thick].m)]);
@@ -717,6 +729,7 @@ function quote(s=st){syncPrices();
   const extraP=Math.max(0,on.length-6);if(extraP)board.push([extraP+' extra pocket'+(extraP>1?'s':'')+' · $5 ea',extraP*5]);
   const ph_=on.filter(i=>i.kind==='photo').length;if(ph_)board.push(['Custom-fit tracing · '+ph_+' pocket'+(ph_>1?'s':''),ph_*5]);
   if(s.engrave.trim())board.push(['Engraving: "'+s.engrave.trim()+'"',15]);
+  if(s.lid){board.push(['Matching lid, cut beside your tray from the same board'+(s.bookmatch?' (bookmatched when the wood allows)':'')+' · magnet close',lidPrice(s)]);if((s.lidText||'').trim())board.push(['Lid engraving: "'+s.lidText.trim()+'"',15]);}
   const boardTotal=board.reduce((a,b)=>a+b[1],0);
   const gear=on.filter(i=>i.buy&&product(i)).map(i=>[product(i).n,product(i).p]);
   const extras=Object.entries(s.extras).filter(e=>e[1]>0).map(([k,q])=>[EXTRAS[k].n,q,EXTRAS[k].p*q]);
@@ -867,7 +880,7 @@ function renderBoard(){
   if(window.v3dUpdate)window.v3dUpdate();
   if(window.gStale)window.gStale();
 }
-function renderAll(){renderModes();renderControls();renderBoard();}
+function renderAll(){renderModes();renderControls();renderBoard();renderLid();}
 function renderModes(){
   document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('on',b.dataset.mode===st.mode));
   ['layout','pieces','photo'].forEach(m=>$('panel-'+m).classList.toggle('hide',st.mode!==m));
@@ -1268,9 +1281,9 @@ window.hgPurchase=async(info)=>{
     await genAll();
     const q=quote(),D=jobSheetData();
     const order={id:HGSite.orderId(),kind:'tray',name:(info.name||'').trim()||'Guest',email:info.email,date:new Date().toLocaleDateString('en-CA'),status:'new',
-      thick:THICK[st.thick].mm,rough:+$('rough').value||25.4,design:packDesign(),quote:q,
+      thick:THICK[st.thick].mm,rough:+$('rough').value||25.4,design:packDesign(),quote:q,lid:st.lid?{text:(st.lidText||'').slice(0,24),bookmatch:!!st.bookmatch}:null,
       summary:{size:SIZES[st.size].n+' '+SIZES[st.size].d,wood:WOODS[st.wood].n,thick:THICK[st.thick].n,style:STYLES[st.style].n+(st.style==='river'?' · '+RIVERS[st.river].n:''),engrave:st.engrave,font:st.font,W:D.W,H:D.H},
-      priceInput:{size:st.size,wood:st.wood,thick:st.thick,style:st.style,river:st.river,engrave:st.engrave,items:onItems().map(i=>({kind:i.kind,cat:i.cat,type:i.type,buy:!!(i.buy&&product(i))})),extras:st.extras},
+      priceInput:{lid:st.lid,bookmatch:st.bookmatch,lidText:st.lidText,size:st.size,wood:st.wood,thick:st.thick,style:st.style,river:st.river,engrave:st.engrave,items:onItems().map(i=>({kind:i.kind,cat:i.cat,type:i.type,buy:!!(i.buy&&product(i))})),extras:st.extras},
       pockets:D.pockets,svg:boardSVG(st,{id:'o',small:true,plain:true}),
       jobs:JOBS.filter(J=>!GJOBS[J.k].skip).map((J,i)=>({k:J.k,n:J.n,tool:TOOLS[J.k].n,rpm:TOOLS[J.k].rpm,min:GJOBS[J.k].min,code:GJOBS[J.k].code})),
       cardText:(st.cardText||'').slice(0,20),cardStyle:{font:st.cardFont||'serif',mark:st.cardMark||'none'},pack:[...q.gear.map(g=>g[0]),...q.extras.map(e=>e[1]+'× '+e[0]),...(st.extras.cardEng&&st.cardText?['Card engraving: "'+st.cardText.slice(0,20)+'" · '+(st.cardFont||'serif')+' · mark: '+(st.cardMark||'none')]:[])]};
@@ -1292,12 +1305,15 @@ var TIERS=[
  {id:'signature',n:'The Signature',sub:'The one most people pick',best:1,img:'img/photos/tier-signature.jpg',fb:'img/photos/tray-walnut.jpg',
   cfg:{size:'medium',wood:'walnut',thick:'0.75',style:'classic',zone:'bottom',items:['bic','rawkss','g25','cvs','pokers','scissors'],buy:false,extras:{},engrave:''},
   yes:['16×10" black walnut','Rolling station + card gutter','6 pockets, room for a grinder + CVault']},
+ {id:'collector',n:'The Collector\'s Set',sub:'Everything, with a matching lid',img:'img/photos/tier-heirloom.jpg',fb:'img/photos/tray-burl.jpg',
+  cfg:{size:'large',wood:'walnut',thick:'0.875',style:'classic',zone:'bottom',items:['clipper','rawkss','zzkss','rawcones','g3','cvm','chika','bic','ash'],buy:true,extras:{stash:1,grinderWood:1,cardEng:1},engrave:'',lid:true},
+  yes:['18×12" black walnut tray + matching lid from the same board','Magnet close, bookmatched when the wood allows','Stash box, wood-cap grinder, engraved card','Every pocket stocked with gear']},
  {id:'heirloom',n:'The Heirloom',sub:'One of a kind',img:'img/photos/tier-heirloom.jpg',fb:'img/photos/tray-burl.jpg',
   cfg:{size:'large',wood:'burl',thick:'0.875',style:'classic',zone:'bottom',items:['bic','rawkss','zzkss','rawcones','g3','cvm','chika','pokers','ash'],buy:false,extras:{},engrave:''},
   yes:['18×12" figured burl, 7/8" thick','9 pockets incl. an ash well','The rarest wood we cut']}
 ];
-function tierState(t){const c=t.cfg;return {...st,...c,river:'teal',items:c.items.map(k=>({kind:'cat',cat:k,on:true,buy:c.buy&&!!CAT[k].prod})),extras:{...c.extras}};}
-const tierPrice=t=>quote(tierState(t)).boardTotal;
+function tierState(t){const c=t.cfg;return {...st,lid:!!c.lid,lidText:'',...c,river:'teal',items:c.items.map(k=>({kind:'cat',cat:k,on:true,buy:c.buy&&!!CAT[k].prod})),extras:{...c.extras}};}
+const tierPrice=t=>t.cfg.lid?quote(tierState(t)).total:quote(tierState(t)).boardTotal;
 function renderTiers(){
   $('tierRow').innerHTML=TIERS.map(t=>'<button class="tier'+(t.best?' best':'')+(st.tier===t.id?' on':'')+'" data-t="'+t.id+'">'+(t.best?'<span class="rib">Most popular</span>':'')+
     '<div class="ph" style="background-image:url('+(assetOK(t.img)?t.img:t.fb)+')"></div><div class="tb"><h4>'+t.n+'</h4><span class="sub">'+t.sub+'</span>'+
@@ -1305,7 +1321,7 @@ function renderTiers(){
     '<div class="go"><span>'+(st.tier===t.id?'Selected ✓':'Start with this')+'</span></div></div></button>').join('');
   $('tierRow').querySelectorAll('.tier').forEach(b=>b.onclick=()=>applyTier(TIERS.find(t=>t.id===b.dataset.t)));
 }
-function applyTier(t){const c=t.cfg;Object.assign(st,{size:c.size,wood:c.wood,thick:c.thick,style:c.style,zone:c.zone,engrave:c.engrave,tier:t.id,tpl:null,sel:null,mode:'pieces'});
+function applyTier(t){const c=t.cfg;st.lid=!!c.lid;Object.assign(st,{size:c.size,wood:c.wood,thick:c.thick,style:c.style,zone:c.zone,engrave:c.engrave,tier:t.id,tpl:null,sel:null,mode:'pieces'});
   st.items=c.items.map(k=>{const it=newItem(k);it.buy=c.buy&&!!CAT[k].prod;return it;});st.extras={...c.extras};arrange(st,false);
   $('engrave').value=st.engrave;renderAll();renderCart();renderAddons();renderTiers();window.v3dUpdate&&window.v3dUpdate();
   toast(t.n+' loaded');hgGo(2);
@@ -1592,6 +1608,10 @@ function build(reframe){
       const cap=gearCap(p.it,g,sp);const m=new THREE.Mesh(geo,cap?[cap,sp.mat]:sp.mat);m.castShadow=true;m.receiveShadow=true;group.add(m);}}
   if(mode==='loaded'){const geo=new THREE.BoxGeometry(85.6,54,0.9);const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xc9ccd0,metalness:0.9,roughness:0.28,envMapIntensity:1.5}));
     m.position.set(S.dock.x+44-W/2,T-S.dock.d+27,S.dock.y+0.9-H/2);m.castShadow=true;group.add(m);}
+  if(st.lid){const lg=new THREE.ExtrudeGeometry(toShape(outline(W,H,12,null),THREE.Shape),{depth:T,bevelEnabled:true,bevelThickness:1.2,bevelSize:1.2,bevelSegments:3,curveSegments:10});
+    lg.rotateX(-Math.PI/2);lg.translate(-W/2,0,-H/2);const lm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.5});
+    new THREE.TextureLoader().load(WOODS[st.wood].img?'img/wood/'+WOODS[st.wood].img+'.jpg':'img/wood/oak.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/W,1/H);lm.map=t;if(!WOODS[st.wood].img)lm.color.set(WOODS[st.wood].base);lm.needsUpdate=true;});
+    const lid=new THREE.Mesh(lg,[lm,sideMat]);lid.castShadow=true;lid.position.set(0,T+70,-H*0.18);lid.rotation.x=-0.22;group.add(lid);}
   if(reframe)frame(false);
   document.getElementById('v3msg').textContent=(mode==='loaded'?'Loaded':'Empty')+' · '+SIZES[st.size].d+' · '+wd.n+' · '+THICK[st.thick].n+' thick';
 }

@@ -41,6 +41,8 @@ export const TRAY = {
   styles: { classic: ["Classic", 0], butcher: ["Butcher block", 25], river: ["Resin river", 45] },
   rivers: { teal: "Ocean", purple: "Galaxy", green: "Moss" },
   freePockets: 6, pocketAdd: 5, tracedAdd: 5, engrave: 15,
+  // matching lid: a second piece cut beside the tray from the same board (bookmatched when the wood allows), magnets to close
+  lid: { share: 0.6, magnets: 15, engrave: 15 },
   gear: {   // catalog id -> [product, price]  (placeholder prices: set your real ones)
     bic: ["BIC Classic lighter", 2.49], bicmini: ["BIC Mini lighter", 1.99], clipper: ["Clipper lighter", 2.99],
     rawsw: ["RAW Classic Single Wide", 1.99], raw114: ["RAW Classic 1¼", 2.29], rawkss: ["RAW Classic King Size Slim", 2.79],
@@ -68,6 +70,8 @@ export function quoteTray(d) {
   const traced = items.filter(i => i.kind === "photo").length;
   if (traced) board.push([`Custom-fit tracing · ${traced} pocket${traced > 1 ? "s" : ""}`, traced * T.tracedAdd]);
   if (String(d.engrave || "").trim()) board.push(["Engraving", T.engrave]);
+  if (d.lid) { board.push([`Matching lid, cut beside your tray from the same board${d.bookmatch ? " (bookmatched when the wood allows)" : ""} · magnet close`, r5(r5(sz[1] * wd[1] * th[1]) * T.lid.share) + T.lid.magnets]);
+    if (String(d.lidText || "").trim()) board.push(["Lid engraving", T.lid.engrave]); }
   const gear = items.filter(i => i.buy).map(i => T.gear[i.kind === "photo" ? T.photoGear[i.type] : i.cat]).filter(Boolean).map(g => [g[0], g[1]]);
   const extras = Object.entries(d.extras || {}).filter(([k, q]) => T.extras[k] && q > 0).map(([k, q]) => [T.extras[k][0], Math.min(20, q | 0), +(T.extras[k][1] * Math.min(20, q | 0)).toFixed(2)]);
   const boardTotal = board.reduce((a, b) => a + b[1], 0);
