@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Topo order → cut files, from the command line. Same engine as the shop page (topo/core.mjs).
 //
-//   node tools/topo-cut.mjs <order code> [--id HG-T1] [--out cut-files] [--thick 19.05] [--rough 25.4] [--split 250000] [--check]
+//   node tools/topo-cut.mjs <order code> [--id HG-T1] [--out cut-files] [--thick 19.05|25.4|38.1] [--rough mm] [--relief mm] [--ball-loc mm] [--ball-shank mm] [--split 250000] [--check]
 //   --check also writes target.f32 + meta.json so `python3 tools/gsim.py <out>` can re-simulate the files independently.
 //
 // Writes one .nc per bit (run them in the numbered order), a setup sheet and a picture of the simulated carve.
@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { decodeOrder, cutJob, passFiles, setupSheet, TERRARIUM, TOPO_DEFAULTS } from "../topo/core.mjs";
+import { decodeOrder, cutJob, passFiles, setupSheet, TERRARIUM, TOPO_DEFAULTS, TOPO_TOOLS } from "../topo/core.mjs";
 import { decodePNG, encodePNG } from "./png.mjs";
 
 const args = process.argv.slice(2), flag = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args[i + 1] : d; };
@@ -30,7 +30,9 @@ async function getTile(z, x, y) {
 }
 
 const t0 = Date.now();
-const opt = { thickMm: +flag("thick", TOPO_DEFAULTS.thickMm), roughStockMm: +flag("rough", TOPO_DEFAULTS.roughStockMm) };
+const thickMm = +flag("thick", TOPO_DEFAULTS.thickMm), RELIEF = { 19.05: 12.7, 25.4: 19.05, 38.1: 25.4 };   // same table as shop.js TOPO_RELIEF
+const opt = { thickMm, roughStockMm: +flag("rough", thickMm + 6.35), maxReliefMm: +flag("relief", RELIEF[thickMm] || Math.min(12.7, thickMm - 6.35)),
+  tools: flag("ball-loc") || flag("ball-shank") ? { ball: { ...TOPO_TOOLS.ball, loc: +flag("ball-loc", TOPO_TOOLS.ball.loc), shankDia: +flag("ball-shank", TOPO_TOOLS.ball.shankDia) } } : undefined };
 const plan = await cutJob(order, getTile, opt);
 const written = [];
 for (const k of plan.runOrder) for (const f of passFiles(plan, k, id, { maxLines: +flag("split", 0) || undefined })) { writeFileSync(join(out, f.name), f.text); written.push(f.name); }
@@ -50,7 +52,8 @@ writeFileSync(join(out, `${id}_plan.json`), JSON.stringify({ engine: plan.engine
 
 if (args.includes("--check")) {      // extra files for the independent checker: python3 tools/gsim.py <out>
   const t = plan.target; writeFileSync(join(out, "target.f32"), Buffer.from(t.a.buffer, t.a.byteOffset, t.a.byteLength));
-  writeFileSync(join(out, "meta.json"), JSON.stringify({ nx: t.nx, ny: t.ny, g: t.g, T: plan.T, rough: plan.rough, layout: plan.layout, runOrder: plan.runOrder }));
+  const ball = { ...TOPO_TOOLS.ball, ...(opt.tools?.ball || {}) };
+  writeFileSync(join(out, "meta.json"), JSON.stringify({ nx: t.nx, ny: t.ny, g: t.g, T: plan.T, rough: plan.rough, layout: plan.layout, runOrder: plan.runOrder, guide: plan.guide, ball: { loc: ball.loc, shankDia: ball.shankDia } }));
 }
 console.log(setupSheet(plan, id));
 console.log(`\nWrote ${written.length} files to ${out}/ in ${((Date.now() - t0) / 1000).toFixed(1)} s:\n  ` + written.join("\n  "));

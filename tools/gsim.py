@@ -53,7 +53,7 @@ class Sim:
         bite = float(np.max(np.where(cov, blk - zmin, -1e9))) if cov.any() else 0.0
         np.minimum(blk, np.where(cov, zmin, np.inf).astype(np.float32), out=blk)
         return bite
-    def ball(s, a, b, R):
+    def ball(s, a, b, R, shank=None):
         (x0, y0, z0), (x1, y1, z1) = a, b
         L = math.dist((x0, y0, z0), (x1, y1, z1)); n = max(1, int(math.ceil(L / 0.15)))
         best = 0.0
@@ -66,6 +66,10 @@ class Sim:
             d2 = (X[None] - px[:, None, None]) ** 2 + (Y[None] - py[:, None, None]) ** 2
             surf = np.where(d2 <= R * R, pz[:, None, None] + R - np.sqrt(np.maximum(R * R - d2, 0)), np.inf).min(axis=0).astype(np.float32)
             blk = s.S[j0:j1, i0:i1]; cov = np.isfinite(surf)
+            if shank:                                             # stepped shank: stock inside its radius above tip + loc = a rub
+                loc, rs = shank; inside = d2 <= rs * rs
+                rub = np.where(inside, blk[None] - (pz[:, None, None] + loc), -1e9).max()
+                s.rub = max(getattr(s, "rub", 0.0), float(rub))
             if cov.any(): best = max(best, float(np.max(np.where(cov, blk - surf, -1e9))))
             np.minimum(blk, surf, out=blk)
         return best
@@ -88,16 +92,17 @@ def main(d):
     for path in files:
         key = re.search(r"_\d+_([a-z0-9]+)(?:_part\d+of\d+)?\.nc$", path).group(1)
         if key == "round": report.append((os.path.basename(path), "roundover — edge profile, not simulated")); continue
-        kind, r = TOOLS[key]; rapid_hits = 0; worst_rapid = 0.0; bites = []; oob = 0; zlo = 1e9; n = 0
+        kind, r = TOOLS[key]; rapid_hits = 0; worst_rapid = 0.0; bites = []; oob = 0; zlo = 1e9; n = 0; sim.rub = 0.0
+        b_ = meta.get("ball") or {}; shank = (b_["loc"], b_["shankDia"] / 2) if kind == "ball" and b_.get("loc") and (b_.get("shankDia") or 0) > 3.175 else None
         for g, a, b, f in moves(path):
             if None in a or None in b or a == b: continue
             n += 1; zlo = min(zlo, b[2])
             if not (-0.01 <= b[0] <= L["bw"] + 0.01 and -0.01 <= b[1] <= L["bh"] + 0.01): oob += 1
-            bite = sim.flat(a, b, r) if kind == "flat" else sim.ball(a, b, r)
+            bite = sim.flat(a, b, r) if kind == "flat" else sim.ball(a, b, r, shank)
             if g == "G0" and bite > 0.05: rapid_hits += 1; worst_rapid = max(worst_rapid, bite)
             if g == "G1": bites.append(bite)
         bites = np.array(bites) if bites else np.zeros(1)
-        report.append((os.path.basename(path), f"{n} moves · rapids into stock: {rapid_hits} (worst {worst_rapid:.2f} mm) · deepest bite {bites.max():.2f} mm (99.9%: {np.percentile(bites, 99.9):.2f}) · lowest Z {zlo:.2f} · out of blank: {oob}"))
+        report.append((os.path.basename(path), f"{n} moves · rapids into stock: {rapid_hits} (worst {worst_rapid:.2f} mm) · deepest bite {bites.max():.2f} mm (99.9%: {np.percentile(bites, 99.9):.2f}) · lowest Z {zlo:.2f} · out of blank: {oob}" + (f" · shank rub: {'none' if sim.rub <= 0.05 else f'{sim.rub:.2f} mm'}" if shank else "")))
         shade(sim.S, 0.25, T, 12.7).resize((sim.nx // 2, sim.ny // 2)).save(f"{d}/after_{key}.png")
     # compare to target inside the board (target grid may be 0.5 mm: sample it)
     gt = meta["g"]; S = sim.S
@@ -112,8 +117,19 @@ def main(d):
         for di in (-2, -1, 0, 1, 2):
             sh = np.roll(np.roll(Zt, dj, 0), di, 1); zmax = np.maximum(zmax, sh); zmin_ = np.minimum(zmin_, sh)
     open_ = inner & ((zmax - zmin_) <= 0.6)
-    d_ = (S - Zt)[open_]; dw = (S - Zt)[inner & ~open_]
+    gd = meta.get("guide") or {}; guide = np.zeros_like(open_)
+    if gd.get("levels"):                                      # cells within ~1.2 mm of a guide line (the target crosses its level nearby)
+        lo5 = Zt.copy(); hi5 = Zt.copy()
+        for dj in range(-5, 6):
+            for di in range(-5, 6):
+                if di * di + dj * dj > 25: continue
+                sh = np.roll(np.roll(Zt, dj, 0), di, 1); lo5 = np.minimum(lo5, sh); hi5 = np.maximum(hi5, sh)
+        for zl in gd["levels"]: guide |= (lo5 <= zl) & (hi5 >= zl)
+        guide &= open_ & ((S - Zt) >= -(gd["depth"] + 0.06))
+        open_ = open_ & ~guide
+    d_ = (S - Zt)[open_]; dw = (S - Zt)[inner & ~open_ & ~guide]
     report.append(("vs target (open surface)", f"gouge min {d_.min():.3f} mm · cells below −0.05: {(d_ < -0.05).mean() * 100:.3f}% · median left {np.median(d_):.3f} mm · 95% {np.percentile(d_, 95):.3f} · 99% {np.percentile(d_, 99):.3f} · >0.5 mm: {(d_ > 0.5).mean() * 100:.2f}%"))
+    if guide.any(): report.append(("guide-line grooves (intended)", f"{int(guide.sum())} cells · deepest {float((S - Zt)[guide].min()):.3f} mm (planned {gd['depth']:.2f})"))
     if dw.size: report.append(("vs target (wall cells)", f"{dw.size} cells · below −0.3: {(dw < -0.3).mean() * 100:.2f}% · above +0.5: {(dw > 0.5).mean() * 100:.2f}%"))
     shade(S, 0.25, T, 12.7).save(f"{d}/final.png")
     for k, v in report: print(f"  {k}: {v}")

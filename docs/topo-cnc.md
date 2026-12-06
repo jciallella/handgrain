@@ -1,5 +1,7 @@
 # Topo Map boards: from map to X-Carve
 
+> **Owner: Website lane** (since Dec 5; the Topo lane was folded in). Engine `topo/core.mjs` v1.1. Full handoff notes: project doc `claude/topo-handoff-to-website.md`.
+
 One engine, `topo/core.mjs`, does everything from the order code to the G-code. The designer uses it for the 3D preview, the shop uses it for the cut files, and the CLI uses it offline. So the preview is the board that gets cut.
 
 ```
@@ -12,7 +14,7 @@ order code ─► map bounds ─► elevation tiles ─► board heights ─► 
 | | |
 |---|---|
 | Sizes | S 10×7", M 14×10", L 18×12" (wide or tall). The long side always runs along X with the grain. Tall maps are turned 90° so north points to +X. |
-| Stock | 3/4" finished (19.05 mm). Max carve depth 1/2" (12.7 mm) with 1/4" of solid wood under the deepest valley. |
+| Stock | 3/4" (19.05 mm, carve 12.7), 1" (25.4, carve 19.05) or 1-1/2" (38.1, carve 25.4); shop passes `thickMm`, `maxReliefMm`, `roughStockMm` = thickness + 6.35. At least 1/4" of solid wood stays under the deepest valley. |
 | Blank | Board + 12 mm all round (M = 380 × 278 mm, L = 481 × 329 mm). Fits the 500 mm work area. |
 | Zero | Same as every Handgrain job: X/Y = jig corner, Z = spoilboard. Re-zero Z after each bit change. |
 | Styles | **Smooth** (ball-nose finish) or **Stepped** (flat terraces, 8 levels). **Natural edge** (terrain runs off the edge) or **Framed rim** (12.7 mm flat rim, rounded over). |
@@ -36,9 +38,21 @@ order code ─► map bounds ─► elevation tiles ─► board heights ─► 
 | 4 | `_4_e14.nc` | 1/4" flat end mill (3–4) | Cut out with 4 tabs. Skips the air layers above the edge. |
 | 5 | `_5_round.nc` *(framed)* | 1/8" roundover (3–4) | Rounds over the rim edge. Natural-edge boards are eased by hand. |
 
-Feeds, depths and stepovers come from the shop's `TOOLS` table (shop.js) when it passes them in. Defaults are in `TOPO_TOOLS` (core.mjs). The ball nose defaults are new: 1800 mm/min, plunge 300, dial 2.
+Feeds, depths and stepovers come from the shop's `TOOLS` table (shop.js) when it passes them in. They merge field by field over `TOPO_TOOLS` (core.mjs). The ball nose defaults are new: 1800 mm/min, plunge 300, dial 2.
+
+**Deep boards (v1.1).** Each bit has `loc` (cutting length) and `shankDia`. Defaults: 1/8" ball and 1/8" flat are 12.7 mm long on a 6.35 mm shank; the 1/4" is 19.05 mm long.
+
+- Where a stepped shank would touch the wood, the engine lifts the bit 0.3 mm clear and leaves that spot proud. It also warns with the share of the surface affected.
+- The setup sheet lists how far below the top each bit must reach. It warns when a 1/4" needs more stickout.
+- Set `loc` and `shankDia` in shop.js TOOLS to Jack's real bits. A long-reach 1/8" ball (25.4 mm or more) removes the limit.
+- Test results:
+  - Crater Lake 1" framed: 1.7% left proud with the standard ball, clean with a 25.4 mm ball.
+  - Yosemite 1-1/2": no shank contact, but ~10.4 h total.
 
 ## Machine time
+
+1" boards add ~1.5–2 h; 1-1/2" boards roughly double the time (Yosemite M at 1-1/2" ≈ 10.4 h, Grand Canyon stepped ≈ 9.2 h).
+
 
 Estimates include the X-Carve's slow Z axis ($112 = 500 mm/min) and 1" rough stock.
 
@@ -74,7 +88,7 @@ Every test order's G-code was re-simulated by `tools/gsim.py`, a separate Python
 | `topo/worker.mjs` | Runs a cut job off the main thread (3–10 s) and posts back files, bodies, setup sheet and simulation. |
 | `topo.html`, `topo.js`, `topo.css` | Customer designer (reference build, ready to restyle). |
 | `tools/topo-cut.mjs` | CLI: `node tools/topo-cut.mjs <code> --id HG-1042 --out cut-files [--rough 25.4] [--split 200000]`. Behind a proxy, prefix with `NODE_USE_ENV_PROXY=1`. |
-| `tools/gsim.py` | Independent G-code checker (numpy, Pillow): `node tools/topo-cut.mjs <code> --out dir --check && python3 tools/gsim.py dir`. |
+| `tools/gsim.py` | Independent G-code checker (numpy, Pillow): `node tools/topo-cut.mjs <code> [--thick 25.4] [--ball-loc 25.4] --out dir --check && python3 tools/gsim.py dir`. It reports paint guide grooves apart from the open surface, and ball shank rubs. |
 
 ## Order code
 
