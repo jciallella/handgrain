@@ -10,7 +10,7 @@ import { Brush, Evaluator, SUBTRACTION } from "three-bvh-csg";
 import { buildBoardGeometry } from "./maker3d-geo.js";
 
 const clipperReady = window.ClipperLib ? Promise.resolve(window.ClipperLib) : new Promise((res, rej) => { const s = document.createElement("script"); s.src = "vendor/clipper.js"; s.onload = () => res(window.ClipperLib); s.onerror = rej; document.head.appendChild(s); });
-const BEERS = [0xc77b0c, 0x8f3a0c, 0xd99a1c, 0x1e0b04, 0xb5600e, 0x6b200a, 0xe0a52a, 0x3f1606];
+const BEERS = [0xd08a10, 0x9a3a0a, 0xe2a81c, 0x1a0a04, 0xc06a0c, 0x701c08, 0xe6b02a, 0x3a1406];
 const imgCache = {};
 function loadImg(src) { if (!src) return Promise.resolve(null); return imgCache[src] ||= new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
 
@@ -26,20 +26,30 @@ function noiseTex(size = 256, k = 0.5) { const c = Object.assign(document.create
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 
 /* ---------- props ---------- */
+// beer: light passes through, so it glows brighter and more saturated toward the top and the rim, darker at the base
+function beerMat(c, real) {
+  const cv = Object.assign(document.createElement("canvas"), { width: 64, height: 256 }), g = cv.getContext("2d"), gr = g.createLinearGradient(0, 256, 0, 0);
+  const hsl = {}; c.getHSL(hsl); const col = (l, s = 1) => `hsl(${hsl.h * 360},${Math.min(100, hsl.s * 100 * s)}%,${Math.min(92, l * 100)}%)`;
+  gr.addColorStop(0, col(hsl.l * 0.6, 1.2)); gr.addColorStop(0.6, col(hsl.l * 0.95, 1.3)); gr.addColorStop(1, col(Math.min(0.62, hsl.l * 1.15 + 0.04), 1.35));
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+  for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,248,220,${Math.random() * 0.35})`; g.beginPath(); g.arc(Math.random() * 64, Math.random() * 256, Math.random() * 1.2 + 0.3, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: real ? 0.5 : 0.3, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.5 });
+}
 function glass(r, h, beerColor, real) {
   const g = new THREE.Group(), wall = 1.4, base = 4;
   const prof = [[0, 0], [r * 0.96, 0], [r, 1.2], [r * 1.12, h * 0.55], [r * 1.18, h], [r * 1.18 - wall, h], [r * 1.12 - wall, h * 0.55], [r - wall, base], [0, base]].map(([a, b]) => new THREE.Vector2(a, b));
-  const gm = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0, metalness: 0, envMapIntensity: real ? 2.2 : 1.2, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0, transparent: true, opacity: real ? 0.16 : 0.2, depthWrite: false, side: THREE.DoubleSide });
+  const gm = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0, metalness: 0, envMapIntensity: real ? 2.2 : 1.2, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0, transparent: true, opacity: real ? 0.06 : 0.16, depthWrite: false, side: THREE.DoubleSide });
   const shell = new THREE.Mesh(new THREE.LatheGeometry(prof, 64), gm); shell.castShadow = true; g.add(shell);
   const fill = 0.8, lr = t => (r - wall) + r * 0.12 * Math.min(1, t / 0.55) + r * 0.06 * Math.max(0, (t - 0.55) / 0.45);
   const lp = [[0, base + 0.2], [r - wall - 0.2, base + 0.2], ...[0.1, 0.3, 0.55, fill].map(t => [lr(t) - wall * 0.15, h * t]), [0, h * fill]].map(([a, b]) => new THREE.Vector2(a, b));
   const c = new THREE.Color(beerColor);
-  const beer = new THREE.Mesh(new THREE.LatheGeometry(lp, 48), new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.1, emissive: c, emissiveIntensity: 0.16, envMapIntensity: 0.35 }));
+  const beer = new THREE.Mesh(new THREE.LatheGeometry(lp, 48), beerMat(c, real));
   g.add(beer);
   const fr = lr(fill) - wall * 0.15, fh = h * 0.06, fp = Array.from({ length: 10 }, (_, i) => { const t = i / 9; return new THREE.Vector2(fr * Math.cos(t * Math.PI / 2), h * fill + fh * Math.sin(t * Math.PI / 2) * 0.7 + fh * 0.3); });
   fp.unshift(new THREE.Vector2(fr, h * fill - 0.5));
   const bump = noiseTex(256, 0.9); bump.repeat.set(3, 1);
-  g.add(new THREE.Mesh(new THREE.LatheGeometry(fp, 48), new THREE.MeshStandardMaterial({ color: 0xf1e6cc, roughness: 0.95, bumpMap: bump, bumpScale: 0.6, envMapIntensity: 0.4 })));
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(fp, 48), new THREE.MeshStandardMaterial({ color: real ? 0xf3ead6 : 0xf1e6cc, roughness: 0.95, bumpMap: bump, bumpScale: 0.6, envMapIntensity: 0.3 })));
   if (real) {
     const n = 70, bub = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 6, 6), new THREE.MeshStandardMaterial({ color: 0xfff6dc, roughness: 0.2, emissive: 0xfff2c8, emissiveIntensity: 0.5, transparent: true, opacity: 0.7 }), n), m = new THREE.Matrix4();
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, y = base + 1 + Math.random() * (h * fill - base - 3), rr = lr(y / h) - wall * 0.15 + 0.12; m.makeTranslation(Math.cos(a) * rr, y, Math.sin(a) * rr); bub.setMatrixAt(i, m); }   // bubbles clinging to the glass
@@ -127,8 +137,9 @@ export function createViewer(el, { kind }) {
     if (!isWall) ground.rotation.x = -Math.PI / 2; scene.add(ground);
     let S;
     if (isWall) { S = new THREE.Vector3(-R * 1.8, R * 1.1, R * 1.0); cam.position.set(R * 0.42, -R * 0.08, R * 2.0); ctl.target.set(0, 0, 0); hemi.intensity = 0.4; fill.intensity = 0.15; renderer.toneMappingExposure = 1.05; }
+    else if (plate && kind === "flight") { S = new THREE.Vector3(-R * 2.2, R * 1.3, -R * 0.6); cam.fov = 38; cam.updateProjectionMatrix(); cam.position.set(0, R * 0.62, R * 1.32); ctl.target.set(0, p.glassD * 0.35, R * 0.02); root.position.set(R * 0.02, 0, R * 0.08); hemi.intensity = 0.9; hemi.color.set(0xffd4a0); fill.position.set(R, R * 0.3, -R); fill.intensity = 0.8; fill.color.set(0xffc58a); renderer.toneMappingExposure = 1.22; }
     else { S = new THREE.Vector3(-R * 1.2, R * 1.7, R * 0.6); const gl = !!p.spots; cam.position.set(R * 0.5, R * (gl ? 0.62 : 0.8), R * (gl ? 1.25 : 1.15)); ctl.target.set(0, gl ? p.glassD * 0.9 : 0, R * 0.02); hemi.intensity = 0.5; fill.position.set(R, R * 0.5, -R); fill.intensity = 0.3; renderer.toneMappingExposure = surf === "bar" ? 1.12 : 1.02; }
-    cam.lookAt(ctl.target); sun.intensity = isWall ? 3.4 : 2.8;
+    cam.lookAt(ctl.target); sun.intensity = isWall ? 3.4 : plate ? 2.2 : 2.8; sun.color.set(plate ? 0xffd9a8 : 0xfff0dc);
     el.classList.add("rendering"); still.classList.remove("on");
     const w = renderer.domElement.width, h = renderer.domElement.height, acc = Object.assign(document.createElement("canvas"), { width: w, height: h }), ag = acc.getContext("2d");
     const N = 36, jit = R * 0.05;
