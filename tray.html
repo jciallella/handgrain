@@ -340,7 +340,7 @@ body.s-5 .cart .have,body.s-5 .cart .empty a{display:none}
     </details></section></div>
 <div class="step" data-s="2"><section class="card">
     
-    <h3>Size <span class="tip" data-tip="Outside size of the tray. Bigger trays fit more gear and a bigger rolling deck.">?</span></h3><div class="chips" id="sizes"></div><p class="why" id="sizeWhy"></p>
+    <h3>Size <span class="tip" data-tip="Outside size of the tray. Bigger trays fit more gear and a bigger rolling deck. Shipping is built into the price: bigger trays cost a little more because they&#39;re heavier to ship, and we use our own discounted rates to keep it low. One number, all in.">?</span></h3><div class="chips" id="sizes"></div><p class="why" id="sizeWhy"></p>
     <h3>Thickness <span class="tip" data-tip="Thicker boards allow deeper pockets, so your gear sits lower and the tray feels heavier.">?</span></h3><div class="chips" id="thicks"></div><p class="why" id="thickWhy"></p>
     <div class="note warn hide" id="thickTip">Heads up on 1/2": pockets max out at 8.7 mm, so a lighter sits about 5 mm proud and stand-up papers only get an 8.7 mm slot. Go 3/4" if you want the paper slot to really hold.</div>
     
@@ -525,7 +525,7 @@ async function loadAsset(path){if(DATA[path]||MISSING.has(path))return;try{const
   const im=new Image();im.src=DATA[path];await im.decode().catch(()=>{});IMGEL[path]=im;}catch(e){MISSING.add(path);}}
 const assetOK=path=>!!DATA[path];
 let UID=1;
-const SIZES={pocket:{n:'Pocket',d:'9×6"',in:[9,6],p:65,why:'Travel size. A lighter, papers and pokers. Fits a backpack.'},small:{n:'Small',d:'12×8"',in:[12,8],p:90,why:'Your daily tray. Room for a grinder and a small CVault next to a full rolling deck.'},medium:{n:'Medium',d:'16×10"',in:[16,10],p:110,why:'Most popular. Your whole kit plus a big rolling deck, with space to spare.'},large:{n:'Large',d:'18×12"',in:[18,12],p:140,why:'The session tray. Fits a 3" grinder, a 2-liter CVault and everything else.'},xl:{n:'XL',d:'18×15"',in:[18,15],p:170,why:'Coffee-table statement piece. Two of everything, still easy to carry.'}};
+const SIZES={pocket:{n:'Pocket',d:'9×6"',in:[9,6],p:65,why:'Travel size. A lighter, papers and pokers. Fits a backpack.'},small:{n:'Small',d:'12×8"',in:[12,8],p:90,why:'Your daily tray. Room for a grinder and a small CVault next to a full rolling deck.'},medium:{n:'Medium',d:'16×10"',in:[16,10],p:110,why:'Most popular. Your whole kit plus a big rolling deck, with space to spare.'},large:{n:'Large',d:'18×12"',in:[18,12],p:150,why:'The session tray. Fits a 3" grinder, a 2-liter CVault and everything else.'},xl:{n:'XL',d:'18×15"',in:[18,15],p:185,why:'Coffee-table statement piece. Two of everything, still easy to carry.'}};
 const WOODS={
   maple:{n:'Hard maple',base:'#e4cfa4',dark:'#b08d5c',m:1},
   oak:{n:'White oak',base:'#c9a978',dark:'#8a6a42',m:1,img:'oak'},

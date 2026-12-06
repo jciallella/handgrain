@@ -15,7 +15,7 @@ export const ship = () => 0;
 export const BOARD = {
   base:     { tray: 45, charcuterie: 60, cutting: 55, game: 70 },
   upcharge: { tray: 30, charcuterie: 35, cutting: 25, game: 45 },      // carved / chef's / designed vs the plain version
-  sizeAdd:  { s: 0, m: 20, l: 45 },
+  sizeAdd:  { s: 0, m: 20, l: 55 },   // large includes its heavier shipping
   thickAdd: { "0.5": -5, "0.75": 0, "0.875": 10 },
   woodAdd:  { maple: 0, oak: 10, cherry: 10, walnut: 20, spalted: 30, purple: 30, shedua: 35, burl: 90 },
   // knife/knives/slicer/opener/pizza: stainless hardware, handles cut from the board's wood. coastersN: N round 4" coasters in the board's wood.
@@ -35,7 +35,7 @@ export function priceBoard(d) {
 
 /* ---------- custom-fit rolling trays (tray.html) ---------- */
 export const TRAY = {
-  sizes:  { pocket: ["Pocket 9×6\"", 65], small: ["Small 12×8\"", 90], medium: ["Medium 16×10\"", 110], large: ["Large 18×12\"", 140], xl: ["XL 18×15\"", 170] },
+  sizes:  { pocket: ["Pocket 9×6\"", 65], small: ["Small 12×8\"", 90], medium: ["Medium 16×10\"", 110], large: ["Large 18×12\"", 150], xl: ["XL 18×15\"", 185] },   // big pieces include their (heavier) shipping
   woods:  { maple: ["Hard maple", 1], oak: ["White oak", 1], cherry: ["Cherry", 1.15], walnut: ["Black walnut", 1.35], spalted: ["Spalted maple", 1.45], purple: ["Purpleheart", 1.5], shedua: ["Shedua", 1.55], burl: ["Burl", 2.56] },
   thick:  { "0.5": ["1/2\"", 0.9], "0.75": ["3/4\"", 1], "0.875": ["7/8\"", 1.08] },
   styles: { classic: ["Classic", 0], butcher: ["Butcher block", 25], river: ["Resin river", 45] },
@@ -136,7 +136,7 @@ export function quoteGame(d) {
 /* ---------- topo maps (topo.html) ---------- */
 // Machine time (Topo lane): S ~2 h, M ~5.4 h, L framed + painted ~8 h. Prices: Jack's call (these are a starting point).
 export const TOPO = {
-  base: { s: 150, m: 250, l: 350 },            // hard maple, smooth carve, natural edge, 3/4", unpainted
+  base: { s: 150, m: 250, l: 365 },   // large includes its heavier shipping            // hard maple, smooth carve, natural edge, 3/4", unpainted
   sizes: { s: 'Small 10×7"', m: 'Medium 14×10"', l: 'Large 18×12"' },
   woodShare: 0.35,                              // wood upcharge applies to this share of the price
   framed: 25, stepped: 0,

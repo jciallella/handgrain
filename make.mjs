@@ -11,7 +11,7 @@ const woodsOf = ids => Object.fromEntries(ids.map(k => [k, TRAY.woods[k]]));
 export const MAKE = {
   plaque: {
     name: "Address plaque",
-    sizes:  { s: ["Small 12×6\"", 12, 6, 90], m: ["Medium 16×7\"", 16, 7, 119], l: ["Large 20×8\"", 20, 8, 150], xl: ["Extra large 24×10\"", 24, 10, 190] },
+    sizes:  { s: ["Small 12×6\"", 12, 6, 90], m: ["Medium 16×7\"", 16, 7, 119], l: ["Large 20×8\"", 20, 8, 155], xl: ["Extra large 24×10\"", 24, 10, 205] },
     woods:  woodsOf(["oak", "walnut", "cherry", "purple"]),
     shapes: { rect: ["Clean rectangle", 0], soft: ["Soft corners", 0], arch: ["Arch top", 15], oval: ["Oval", 15] },
     orient: { h: "Horizontal", v: "Vertical" },
@@ -24,7 +24,7 @@ export const MAKE = {
   },
   serving: {
     name: "Serving tray",
-    sizes:   { s: ["Small 16×10\"", 16, 10, 80], m: ["Medium 20×12\"", 20, 12, 99], l: ["Large 24×14\"", 24, 14, 130] },
+    sizes:   { s: ["Small 16×10\"", 16, 10, 80], m: ["Medium 20×12\"", 20, 12, 99], l: ["Large 24×14\"", 24, 14, 145] },
     woods:   woodsOf(["maple", "oak", "cherry", "walnut", "spalted", "purple", "shedua"]),
     shapes:  { rect: ["Rounded rectangle", 0], oval: ["Oval", 10], stadium: ["Stadium", 5] },
     handles: { cut: ["Carved hand-holds", 0], brass: ["Brass bar handles", 25], none: ["No handles", 0] },

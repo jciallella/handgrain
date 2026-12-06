@@ -94,3 +94,4 @@ input.big{font-size:26px;font-family:var(--serif);letter-spacing:.04em;padding:1
 .stage .hint3,.stage .busy{position:absolute;right:12px;top:10px;font-size:11.5px;background:rgba(255,255,255,.85);padding:3px 10px;border-radius:999px;display:none}
 .stage.m3 .hint3{display:block}.stage.loading .busy{display:block}.stage.loading .hint3{display:none}
 .stage.real{box-shadow:0 40px 70px -40px rgba(30,18,8,.7)}
+

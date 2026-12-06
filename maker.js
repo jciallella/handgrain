@@ -41,6 +41,7 @@ const ICON_SVG = { none: "", mountain: "M4 30 15 12 21 20 28 8 40 30", wave: "M4
   sun: "M22 13a7 7 0 1 0 .1 0M22 3v5M22 36v5M3 22h5M36 22h5M9 9l3 3M32 32l3 3M9 35l3-3M32 12l3-3", paw: "M16 30a6 5 0 1 0 12 0a6 5 0 1 0-12 0M10 20a2.6 3 0 1 0 .1 0M17 14a2.6 3 0 1 0 .1 0M27 14a2.6 3 0 1 0 .1 0M34 20a2.6 3 0 1 0 .1 0",
   star: "M22 4l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z" };
 const iconTile = k => `<svg viewBox="0 0 44 44"><path d="${ICON_SVG[k]}" fill="none" stroke="#5a3d26" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${k === "none" ? '<text x="22" y="27" font-size="11" text-anchor="middle" fill="#9a8b7a">none</text>' : ""}</svg>`;
+const SHIPDOT = ` <i class="tipdot" tabindex="0" data-tip="Shipping is built into every price. Bigger pieces cost a little more because they&#39;re heavier to ship, and we use our own discounted rates to keep it as low as we can. One number, all in." aria-label="About shipping">?</i>`;
 const priceTag = v => v ? `+${money(v)}` : "";
 
 const UI = {
@@ -102,7 +103,7 @@ function set(patch, soft) {
 function markOn() { $$("[data-k]").forEach(b => b.classList.toggle("on", String(D[b.dataset.k]) === b.dataset.v)); }
 function renderOpts() {
   const box = $("#opts"), y = scrollY;
-  box.innerHTML = UI.map(([t, h], i) => `<section class="card"><h3><i>${i + 1}</i>${t}</h3>${h()}</section>`).join("");
+  box.innerHTML = UI.map(([t, h], i) => `<section class="card"><h3><i>${i + 1}</i>${t}${t === "Size" || t === "Glasses" ? SHIPDOT : ""}</h3>${h()}</section>`).join("");
   UI.forEach(u => u[2] && u[2]());
   box.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { if (b.disabled) return; set({ [b.dataset.k]: b.dataset.v }, !["size", "wood", "count", "layout", "shape"].includes(b.dataset.k)); });
   box.querySelectorAll("[data-s]").forEach(s => s.onchange = () => set({ [s.dataset.s]: s.value }, true));

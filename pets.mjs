@@ -2,7 +2,7 @@
 // Shared by pets.html, the checkout server and the admin. Heights travel as a small 8-bit grid (0 = background floor).
 import { TRAY, r5 } from "./pricing.mjs";
 export const PET = {
-  sizes: { s: ["8×10\"", 10, 8, 150], m: ["11×14\"", 14, 11, 220], q: ["12×12\" square", 12, 12, 200] },   // landscape inches [long, short]
+  sizes: { s: ["8×10\"", 10, 8, 150], m: ["11×14\"", 14, 11, 230], q: ["12×12\" square", 12, 12, 200] },   // landscape inches [long, short]
   woods: ["maple", "cherry", "walnut", "oak"],
   edges: { f: ["Framed (flat rim)", 0], e: ["Edge to edge", 0] },
   orient: { p: "Portrait", l: "Landscape" },
