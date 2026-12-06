@@ -468,7 +468,7 @@ function renderCart() {
   const tv = $("totv"), from = lastTot ?? q.total, to = q.total, t0 = performance.now(); lastTot = to;
   if (from !== to) { (function tick(t) { const k = Math.min(1, (t - t0) / 450), v = from + (to - from) * (1 - Math.pow(1 - k, 3)); tv.textContent = money(Math.round(v * 100) / 100); if (k < 1) requestAnimationFrame(tick); else tv.textContent = money(to); })(t0); tv.parentNode.classList.add("flash"); }
   if ($("toReview")) $("toReview").onclick = () => go(4);
-  if ($("coBox")) { HGCheckout.mount($("coBox"), { state: CO, total: () => quote().total, needs21: () => false, purchase }); HGCheckout.bindShare($("cart"), { share: shareIt, save: saveImg, copy: copyLink }); }
+  if ($("coBox")) { HGCheckout.mount($("coBox"), { state: CO, total: () => quote().total, needs21: () => false, purchase }); HGCheckout.bindShare($("cart"), { share: shareIt, save: saveImg, copy: copyLink, url: link }); }
 }
 function renderCutList() {
   if (!PLAN) return; const n = PLAN.parts.length;

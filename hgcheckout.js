@@ -40,18 +40,78 @@
   .hgshare button:hover{background:#fff;border-color:#c89b6a;transform:translateY(-2px);box-shadow:0 10px 18px -12px rgba(60,40,20,.45)}
   .hgshare button:active{transform:none}
   .hgshare svg{width:19px;height:19px;flex:none;color:#8a6a45}
+  .hgss{position:fixed;inset:0;z-index:10003;display:grid;place-items:end center;background:rgba(24,17,11,0);transition:background .25s}
+  .hgss.on{background:rgba(24,17,11,.45)}
+  .hgss-card{position:relative;width:min(100%,460px);background:#fbf8f3;border-radius:22px 22px 0 0;padding:22px 18px 26px;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);font:14px/1.45 Inter,system-ui,sans-serif;color:#2b241d}
+  @media(min-width:600px){.hgss{place-items:center}.hgss-card{border-radius:22px;transform:translateY(20px) scale(.98);opacity:0;transition:transform .3s,opacity .25s}.hgss.on .hgss-card{opacity:1}}
+  .hgss.on .hgss-card{transform:none}
+  .hgss-h{display:block;font:600 20px Fraunces,Georgia,serif;text-align:center;margin-bottom:14px}
+  .hgss-x{position:absolute;right:12px;top:10px;border:0;background:none;font-size:24px;color:#7a6d5f;cursor:pointer}
+  .hgss-native{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:999px;background:#2b241d;color:#f6f1e9;font:inherit;font-weight:700;padding:12px;margin-bottom:14px;cursor:pointer}.hgss-native svg{width:18px;height:18px}
+  .hgss-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .hgss-grid button{border:1px solid #e3d8c7;background:#fff;border-radius:14px;padding:12px 4px 10px;display:grid;justify-items:center;gap:6px;font:inherit;font-size:12.5px;font-weight:600;color:#2b241d;cursor:pointer;transition:transform .15s,border-color .15s}
+  .hgss-grid button:hover{transform:translateY(-2px);border-color:var(--c)}
+  .hgss-grid i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff}.hgss-grid svg{width:20px;height:20px}
+  .hgss-note{margin:12px 2px 0;font-size:12px;color:#7a6d5f;text-align:center}.hgss-note.ok{color:#3f7a46;font-weight:600}
+  .hgss-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10003;max-width:min(92vw,460px);background:#2b241d;color:#f6f1e9;border-radius:14px;padding:12px 16px;font:14px/1.45 Inter,sans-serif;box-shadow:0 18px 40px -16px rgba(0,0,0,.5)}
+  .hgss-toast kbd{background:#f6f1e9;color:#2b241d;border-radius:5px;padding:1px 6px;font:600 12px Inter,sans-serif}
   @media (prefers-reduced-motion:reduce){.hgco-panel{transition:none}}`;
   if (!document.getElementById("hgco-css")) { const st = document.createElement("style"); st.id = "hgco-css"; st.textContent = css; document.head.appendChild(st); }
 
+  const SOC = {
+    fb: ["Facebook", "#1877f2", '<path d="M14 8h3V4h-3c-2.8 0-4.5 1.8-4.5 4.6V11H7v4h2.5v8h4v-8h3l.5-4h-3.5V9c0-.6.4-1 1-1z" fill="currentColor"/>'],
+    ig: ["Instagram", "#d6249f", '<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/>'],
+    tt: ["TikTok", "#111", '<path d="M15.5 3c.4 2.3 1.9 3.9 4.5 4.1v3.4c-1.6.1-3.1-.4-4.5-1.3v6.3c0 3.7-3 6-6.1 5.5-2.7-.4-4.6-2.9-4.3-5.6.3-3 3-5.2 6.1-4.7v3.5c-1.2-.4-2.6.3-2.8 1.6-.2 1.2.7 2.3 1.9 2.3 1.2 0 2.1-.9 2.1-2.2V3z" fill="currentColor"/>'],
+    pin: ["Pinterest", "#e60023", '<path d="M12 2.5a9.5 9.5 0 0 0-3.4 18.4c-.1-.8-.2-2 0-2.9l1.2-5s-.3-.6-.3-1.5c0-1.4.8-2.5 1.8-2.5.9 0 1.3.6 1.3 1.4 0 .9-.5 2.1-.8 3.3-.2 1 .5 1.8 1.5 1.8 1.8 0 3.1-1.9 3.1-4.6 0-2.4-1.7-4.1-4.2-4.1-2.9 0-4.5 2.2-4.5 4.4 0 .9.3 1.8.8 2.3.1.1.1.2.1.3l-.3 1.2c0 .2-.2.3-.4.2-1.3-.6-2.1-2.5-2.1-4 0-3.3 2.4-6.3 6.9-6.3 3.6 0 6.4 2.6 6.4 6 0 3.6-2.3 6.5-5.4 6.5-1.1 0-2.1-.6-2.4-1.2l-.7 2.5c-.2.9-.9 2.1-1.3 2.8A9.5 9.5 0 1 0 12 2.5z" fill="currentColor"/>'],
+    x: ["X", "#111", '<path d="M4 4h4.2l3.9 5.4L16.6 4H20l-6.3 7.3L20.5 20h-4.2l-4.3-5.9L6.9 20H3.5l6.8-7.8z" fill="currentColor"/>'],
+    wa: ["WhatsApp", "#25d366", '<path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm4.3 12.4c-.2.5-1 1-1.5 1-.4.1-.9.1-1.5-.1-1.7-.6-3.4-2-4.4-3.6-.5-.8-.9-1.8-.8-2.6.1-.6.4-1.1.8-1.4.2-.1.6-.2.8 0l.9 1.9c.1.2 0 .4-.1.6l-.5.6c.6 1.1 1.5 2 2.6 2.6l.6-.7c.2-.2.4-.2.6-.1l1.9.9c.2.1.3.4.1.9z" fill="currentColor"/>'],
+    sms: ["Text", "#3f7a46", '<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'],
+    mail: ["Email", "#8a6a45", '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 6.5 12 13l8.5-6.5" fill="none" stroke="currentColor" stroke-width="2"/>'],
+    link: ["Copy link", "#2b241d", '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>']
+  };
   const ICON = {
+    bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>',
     save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg>',
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>',
     lock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
     check: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
   };
-  const shareHTML = () => `<div class="hgshare"><p class="hs-h">Not ready yet? Keep your design</p><div class="hs-row"><button type="button" class="hs-share" data-hs="share">${ICON.share}Share</button><button type="button" class="hs-save" data-hs="save">${ICON.save}Save image</button><button type="button" class="hs-copy" data-hs="copy">${ICON.copy}Copy link</button></div></div>`;
-  function bindShare(root, h) { root.querySelectorAll("[data-hs]").forEach(b => b.onclick = () => h[b.dataset.hs] && h[b.dataset.hs]()); }
+  const shareHTML = () => `<div class="hgshare"><p class="hs-h">Not ready yet? Keep your design</p><div class="hs-row"><button type="button" class="hs-share" data-hs="share">${ICON.share}Share</button><button type="button" class="hs-save" data-hs="save">${ICON.save}Save image</button><button type="button" class="hs-copy" data-hs="bookmark">${ICON.bookmark}Bookmark</button></div></div>`;
+  /* share sheet: every network, plus the phone's own share menu where there is one */
+  function shareSheet(h) {
+    document.querySelector(".hgss")?.remove();
+    const url = (h.url && h.url()) || location.href, title = "Look what I designed at Handgrain", u = encodeURIComponent(url), t = encodeURIComponent(title);
+    const links = { fb: `https://www.facebook.com/sharer/sharer.php?u=${u}`, pin: `https://www.pinterest.com/pin/create/button/?url=${u}&description=${t}`, x: `https://twitter.com/intent/tweet?url=${u}&text=${t}`,
+      wa: `https://wa.me/?text=${t}%20${u}`, sms: `sms:?&body=${t}%20${u}`, mail: `mailto:?subject=${t}&body=${t}%0A%0A${u}` };
+    const el = document.createElement("div"); el.className = "hgss"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Share your design");
+    el.innerHTML = `<div class="hgss-card"><button class="hgss-x" aria-label="Close">×</button><b class="hgss-h">Share your design</b>
+      ${navigator.share ? `<button class="hgss-native">${ICON.share} Share with your phone's apps</button>` : ""}
+      <div class="hgss-grid">${Object.entries(SOC).map(([k, [n, c, svg]]) => `<button data-k="${k}" style="--c:${c}"><i><svg viewBox="0 0 24 24">${svg}</svg></i><span>${n}</span></button>`).join("")}</div>
+      <p class="hgss-note">Instagram and TikTok: we save your design image and copy the link, then open the app so you can post it.</p></div>`;
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
+    const close = () => { el.classList.remove("on"); setTimeout(() => el.remove(), 250); };
+    el.onclick = e => { if (e.target === el || e.target.closest(".hgss-x")) close(); };
+    el.querySelector(".hgss-native")?.addEventListener("click", () => { close(); h.share && h.share(); });
+    const copy = async () => { try { await navigator.clipboard.writeText(url); } catch {} };
+    const flash = m => { const n = el.querySelector(".hgss-note"); n.textContent = m; n.classList.add("ok"); };
+    el.querySelectorAll("[data-k]").forEach(b => b.onclick = async () => { const k = b.dataset.k;
+      if (links[k]) { window.open(links[k], "_blank", "noopener,width=640,height=640"); return; }
+      if (k === "link") { await copy(); flash("Link copied. Paste it anywhere."); return; }
+      await copy(); h.save && h.save();
+      flash(`Image saved and link copied. Opening ${k === "ig" ? "Instagram" : "TikTok"}…`);
+      setTimeout(() => window.open(k === "ig" ? "https://www.instagram.com/" : "https://www.tiktok.com/upload", "_blank", "noopener"), 900); });
+  }
+  function bookmark(h) {
+    const url = (h.url && h.url()) || location.href;
+    try { const list = JSON.parse(localStorage.getItem("hg_saved") || "[]"); list.unshift({ url, at: Date.now(), page: document.title }); localStorage.setItem("hg_saved", JSON.stringify(list.slice(0, 20))); } catch {}
+    try { history.replaceState(null, "", url.replace(location.origin, "")); } catch {}
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), m = document.createElement("div"); m.className = "hgss-toast";
+    m.innerHTML = `<b>Design saved on this device.</b> To bookmark it, press <kbd>${mac ? "⌘" : "Ctrl"}</kbd> + <kbd>D</kbd>${/Mobi/.test(navigator.userAgent) ? " (or use your browser's share menu → Add bookmark)" : ""}. Come back anytime and it opens just like this.`;
+    document.body.appendChild(m); setTimeout(() => m.remove(), 6000);
+  }
+  function bindShare(root, h) { root.querySelectorAll("[data-hs]").forEach(b => b.onclick = () => { const k = b.dataset.hs;
+    if (k === "share") shareSheet(h); else if (k === "bookmark") bookmark(h); else h[k] && h[k](); }); }
 
   let stripeP = null;
   const stripe = () => !C.stripePk ? null : (stripeP = stripeP || new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://js.stripe.com/v3/"; s.onload = () => res(window.Stripe(C.stripePk)); s.onerror = rej; document.head.appendChild(s); }));
@@ -73,9 +133,9 @@
         <p class="hgco-fine">${ICON.lock}${demo ? "Secure checkout by Stripe. Demo mode until Stripe is connected." : "Next: shipping and card, right here. Secure checkout by Stripe."}</p>
       </form><div class="hgco-msg"></div><div class="hgco-pay"></div></div></div><p class="hgco-allin"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span><b>One price, all in.</b> What you see is what you pay. Nothing added at checkout.</span></p><ul class="hgco-trust">
         <li><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><b>Secure checkout</b>Powered by Stripe</span></li>
-        <li><a href="guarantee.html" target="_blank" style="display:contents"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span><b>Lifetime guarantee</b>Cracks or splits, we fix it</span></a></li>
+        <li><a href="guarantee.html" target="_blank" style="display:contents"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span><b>Lifetime guarantee</b>Cracks &amp; splits, we fix!</span></a></li>
         <li><svg viewBox="0 0 24 24"><path d="M4 9h11a5 5 0 0 1 0 10H9"/><path d="M8 5L4 9l4 4"/></svg><span><b>30-day returns</b>On ready-made pieces</span></li>
-        <li><svg viewBox="0 0 24 24"><path d="M3 20c3-1 4-4 7-4s2 3 5 3 4-3 6-4"/><path d="M14 4l5 5-8 8-5 1 1-5z"/></svg><span><b>Signed by hand</b>Branded on the back</span></li></ul><button type="button" class="hgco-go">${S.open ? "Purchase now · " + t : "Checkout · " + t}</button></div>`;
+        <li><svg viewBox="0 0 24 24"><path d="M3 20c3-1 4-4 7-4s2 3 5 3 4-3 6-4"/><path d="M14 4l5 5-8 8-5 1 1-5z"/></svg><span><b>Maker's mark</b>Branded on the back</span></li></ul><button type="button" class="hgco-go">${S.open ? "Purchase now · " + t : "Checkout · " + t}</button></div>`;
     const box = el.querySelector(".hgco"), btn = box.querySelector(".hgco-go"), form = box.querySelector("form"), msg = box.querySelector(".hgco-msg");
     requestAnimationFrame(() => box.classList.remove("noanim"));
     form.addEventListener("input", e => { const i = e.target; S.f[i.name] = i.type === "checkbox" ? i.checked : i.value; i.classList.remove("bad"); });

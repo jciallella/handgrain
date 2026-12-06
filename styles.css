@@ -149,7 +149,7 @@ a.card{display:block;color:inherit}
 @keyframes heroIn{to{transform:scale(1)}}
 .hero2:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,14,9,.88) 0%,rgba(20,14,9,.55) 42%,rgba(20,14,9,.05) 75%),linear-gradient(0deg,rgba(20,14,9,.55),transparent 40%)}
 .hero-in{position:relative;z-index:1;padding:0 5vw 9vh;max-width:640px}
-.hero2 .eyebrow{color:#e3c08f}.hero2 .lede{color:#e8ddcc}.hero-fine{margin-top:1.4rem;font-size:.85rem;color:#cdbfa9}
+.hero2 .eyebrow{color:#e3c08f}.hero2 .lede{color:#e8ddcc}.hero-fine{margin:1.4rem 0 0;padding:0;list-style:none;display:grid;gap:.4rem;font-size:.92rem;color:#e8ddcc}.hero-fine li{display:flex;align-items:center;gap:.55rem}.hero-fine li:before{content:"✓";display:grid;place-items:center;width:1.25rem;height:1.25rem;border-radius:50%;background:rgba(227,192,143,.22);color:#e3c08f;font-size:.75rem;font-weight:700;flex:none}
 .btn.light{background:#f6f1e9;color:#2b241d}.btn.light:hover{background:#fff}
 .btn.ghost.light{background:transparent;color:#f6f1e9;border-color:#f6f1e9}.btn.ghost.light:hover{background:#f6f1e9;color:#2b241d}
 @media(max-width:700px){.hero2{min-height:88vh}.hero-bg{object-position:72% 50%}.hero2:after{background:linear-gradient(0deg,rgba(20,14,9,.92) 15%,rgba(20,14,9,.35) 70%)}}
@@ -266,3 +266,8 @@ button,input,select,textarea{color:inherit}.opts button{color:var(--ink)}.opts b
 .opts button:disabled{opacity:.4;cursor:not-allowed}
 .more-h{margin-top:3rem}
 @media(max-width:1100px) and (min-width:861px){.kit-row{grid-template-columns:1fr 1fr}}
+/* hero: keep the text column a comfortable width at any screen size */
+.hero-in{max-width:none;width:100%;box-sizing:border-box}
+.hero-in>*{max-width:620px}
+.hero2 h1{font-size:clamp(2.6rem,5.2vw,4.6rem)}
+@media(min-width:1600px){.hero2{min-height:min(80vh,820px)}}

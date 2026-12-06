@@ -206,7 +206,7 @@ function mountCheckout() {
     const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"); list.unshift(order); localStorage.setItem("hg_orders", JSON.stringify(list.slice(0, 30)));
     return { demo: true, id };
   } });
-  const sh = $("#share"); if (sh && !sh.firstChild) { sh.innerHTML = HGCheckout.shareHTML(); HGCheckout.bindShare(sh, { share, save: snap, copy }); }
+  const sh = $("#share"); if (sh && !sh.firstChild) { sh.innerHTML = HGCheckout.shareHTML(); HGCheckout.bindShare(sh, { share, save: snap, copy, url: shareUrl }); }
 }
 
 /* ---------- start ---------- */

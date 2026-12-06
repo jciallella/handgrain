@@ -294,7 +294,7 @@ function mountCheckout() {
     list.unshift({ id, kind: "board", name: info.name, email: info.email, address: [info.addr, info.city, info.zip].join(", "), date: new Date().toLocaleDateString("en-CA"), status: "new", thick: C.thick[S.thick].mm, rough: 25.4, d: { ...S } });
     localStorage.setItem("hg_orders", JSON.stringify(list.slice(0, 30))); return { demo: true, id };
   } });
-  const sh = $("#wizShare"); if (sh && !sh.firstChild) { sh.innerHTML = HGCheckout.shareHTML(); HGCheckout.bindShare(sh, { share, save: snap, copy }); }
+  const sh = $("#wizShare"); if (sh && !sh.firstChild) { sh.innerHTML = HGCheckout.shareHTML(); HGCheckout.bindShare(sh, { share, save: snap, copy, url: shareUrl }); }
 }
 
 /* ---------- open shared design ---------- */

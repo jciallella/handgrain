@@ -940,13 +940,13 @@ function renderCart(){
   h+='<div class="total"><span>Total</span><span>'+money(q.total)+'</span></div>';
   h+='<div class="co-f"><input id="coName" placeholder="Your name" autocomplete="name"><label><input type="checkbox" id="co21"> I\'m 21 or older</label></div>';
   h+='<button class="btn big" id="checkout">Checkout</button><div id="coMsg"></div>';
-  h+='<div class="share"><button class="btn ghost sm" id="shareT">Share</button><button class="btn ghost sm" id="snapT">Save image</button><button class="btn ghost sm" id="copyT">Copy link</button></div>';
+  h+='<div class="share"><button class="btn ghost sm" id="shareT">Share</button><button class="btn ghost sm" id="snapT">Save image</button><button class="btn ghost sm" id="copyT">Bookmark</button></div>';
   h+='<div class="muted" style="margin-top:10px">Rolling accessories are sold for tobacco use only. You must be 21+ to order gear.</div></div>';
   $('cart').innerHTML=h;$('mtotal').textContent=money(q.total);
   $('cart').querySelectorAll('.tog').forEach(t=>t.querySelectorAll('button').forEach(b=>b.onclick=()=>{const it=st.items.find(i=>i.u===+t.dataset.u);it.buy=b.dataset.b==='1';renderSel();renderCart();}));
   $('cart').querySelectorAll('.qty button').forEach(b=>b.onclick=()=>{const k=b.dataset.x;st.extras[k]=Math.max(0,(st.extras[k]||0)+ +b.dataset.d);renderCart();});
   $('checkout').onclick=()=>window.hgCheckout&&window.hgCheckout();
-  $('shareT').onclick=()=>hgShare();$('snapT').onclick=()=>hgSnap();$('copyT').onclick=()=>hgCopy();
+  $('shareT').onclick=()=>hgShare();$('snapT').onclick=()=>hgSnap();$('copyT').onclick=()=>hgCopy();{const sb=document.createElement('div');sb.innerHTML=HGCheckout.shareHTML();HGCheckout.bindShare(sb,{share:hgShare,save:hgSnap,copy:hgCopy,url:tShareUrl});$('shareT').onclick=()=>sb.querySelector('[data-hs=share]').click();$('copyT').onclick=()=>sb.querySelector('[data-hs=bookmark]').click();}
 }
 function renderCatalog(){
   const groups={};for(const [k,c] of Object.entries(CAT))(groups[c.g]=groups[c.g]||[]).push([k,c]);
@@ -1377,7 +1377,7 @@ function renderCart(flash){
   C_.querySelectorAll('[data-info]').forEach(el=>el.onclick=()=>showInfo(el.dataset.info));
   if($('cardTx'))$('cardTx').oninput=e=>st.cardText=e.target.value;
   HGCheckout.mount($('coBox'),{state:(window.CO_T=window.CO_T||{}),total:()=>quote().total,needs21:()=>needs21,purchase:info=>window.hgPurchase(info)});
-  HGCheckout.bindShare(C_,{share:hgShare,save:hgSnap,copy:hgCopy});
+  HGCheckout.bindShare(C_,{share:hgShare,save:hgSnap,copy:hgCopy,url:tShareUrl});
 }
 {const _ra=renderAll;renderAll=function(){_ra();renderCart();renderTiers();};
  const _rc=renderControls;renderControls=function(){_rc();$('sizeWhy').textContent=SIZES[st.size].why;$('thickWhy').textContent=THICK[st.thick].why+' Every board is surfaced flat to exact thickness first.';
