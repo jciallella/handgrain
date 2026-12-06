@@ -1380,7 +1380,7 @@ function renderCart(flash){
   C_.querySelectorAll('[data-info]').forEach(el=>el.onclick=()=>showInfo(el.dataset.info));
   if($('cardTx'))$('cardTx').oninput=e=>st.cardText=e.target.value;
   HGCheckout.mount($('coBox'),{state:(window.CO_T=window.CO_T||{}),total:()=>quote().total,needs21:()=>needs21,purchase:info=>window.hgPurchase(info)});
-  HGCheckout.bindShare(C_,{share:hgShare,save:hgSnap,copy:hgCopy,url:tShareUrl});
+  HGCheckout.bindShare(C_,{share:hgShare,save:hgSnap,copy:hgCopy,url:()=>tShareUrl()});
 }
 {const _ra=renderAll;renderAll=function(){_ra();renderCart();renderTiers();};
  const _rc=renderControls;renderControls=function(){_rc();$('sizeWhy').textContent=SIZES[st.size].why;$('thickWhy').textContent=THICK[st.thick].why+' Every board is surfaced flat to exact thickness first.';
