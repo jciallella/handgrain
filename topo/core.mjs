@@ -764,6 +764,22 @@ export function setupSheet(plan, id, opt = {}) {
 }
 
 /** One call: order → files. getTile(z,x,y) → RGBA. */
+/** Photo relief (pet portraits). hm = { w, h, data } heights 0..255, row 0 = top of the photo, 0 = flat background floor.
+ *  Same layout, smoothing and passes as a map; the photo stands in for elevation. */
+export function portraitJob(hm, order, opt = {}) {
+  const o = { ...TOPO_DEFAULTS, maxReliefMm: 9, ...opt, maxExag: 1e9, sourceM: 0.4 }, L = layout(order, o), g = o.gridMm, R = reliefRect(L, order.edge, o.rimMm);
+  const nx = Math.max(2, Math.ceil(L.bw / g - 1e-9)), ny = Math.max(2, Math.ceil(L.bh / g - 1e-9)), m = new Float32Array(nx * ny), Rw = R.x1 - R.x0, Rh = R.y1 - R.y0;
+  const at = (u, v) => { const x = Math.min(hm.w - 1.001, Math.max(0, u * hm.w - 0.5)), y = Math.min(hm.h - 1.001, Math.max(0, v * hm.h - 0.5)), i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, d = hm.data, W = hm.w;
+    return (d[j * W + i] * (1 - fx) + d[j * W + i + 1] * fx) * (1 - fy) + (d[(j + 1) * W + i] * (1 - fx) + d[(j + 1) * W + i + 1] * fx) * fy; };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = (i + 0.5) * g, y = (j + 0.5) * g; if (x < R.x0 || x > R.x1 || y < R.y0 || y > R.y1) continue;
+    const rx = (x - R.x0) / Rw, ry = (y - R.y0) / Rh;
+    m[j * nx + i] = at(L.rot ? 1 - ry : rx, L.rot ? 1 - rx : 1 - ry) / 255 * 100;      // rotated boards: photo "up" points to +X
+  }
+  const prep = prepare({ m, nx, ny, g, zoom: 0, metersPerMm: 1 }, order, L, { ...o, smoothMm: o.smoothMm ?? 0.4 });
+  return planCut(prep, L, order, o);
+}
+
 export async function cutJob(order, getTile, opt = {}) {
   const o = { ...TOPO_DEFAULTS, ...opt }, L = layout(order, o), g = order.style === "st" ? 0.5 : o.gridMm;
   const elev = await sampleElevation(order, L, g, getTile, o), prep = prepare(elev, order, L, o);

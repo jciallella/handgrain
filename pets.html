@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pet Portraits Carved in Wood · Handgrain</title>
+<link rel="canonical" href="https://handgrain.com/pets.html">
+<meta name="description" content="Upload a photo of your dog or cat and we carve it in relief from solid hardwood, like a topo map of your best friend.">
+<meta property="og:title" content="Pet Portraits Carved in Wood · Handgrain"><meta property="og:description" content="Upload a photo of your dog or cat and we carve it in relief from solid hardwood, like a topo map of your best friend."><meta property="og:type" content="website"><meta property="og:site_name" content="Handgrain">
+<meta property="og:url" content="https://handgrain.com/pets.html"><meta property="og:image" content="https://handgrain.com/img/make/pet-hero.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b241d">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="maker.css">
+<script src="config.js"></script>
+<script src="site.js"></script>
+<script src="hgcheckout.js"></script>
+</head>
+<body data-kind="pet">
+<header class="hgnav"><a class="hglogo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a>
+  <nav data-hglinks></nav></header>
+<section class="mhero"><img src="img/make/pet-hero.jpg" alt="Carved walnut relief portrait of a dog on a wall">
+  <div class="in"><p class="eyebrow">Pet portraits</p><h1>Your best friend, carved in wood.</h1><p class="sub">Upload a photo. We turn it into a 3D relief and carve it from solid hardwood, the same way we carve mountains.</p>
+  <a class="btn light" href="#build">Start with a photo</a><div class="pts"><span>Real 3D relief, not a print</span><span>Preview before you buy</span><span>Ships in 10–14 days</span></div></div></section>
+<section class="bld" id="build">
+  <div class="bld-h reveal"><h2>Make your portrait</h2><p>Three quick steps. Everything happens on your device, your photo isn't uploaded until you order.</p></div>
+  <div class="opts">
+    <section class="card" id="step1"><h3><i>1</i>Your photo</h3>
+      <label class="drop" id="drop"><input type="file" id="file" accept="image/*" hidden>
+        <b>Drop a photo here</b><span>or tap to pick one</span><small>Best: your pet facing the camera, plain background, good light.</small></label>
+      <p class="note">Tip: a photo taken from your pet's eye level carves best.</p></section>
+    <section class="card" id="step2"><h3><i>2</i>Frame it</h3>
+      <div class="pre"><span class="cw"><canvas id="crop"></canvas><canvas id="maskov"></canvas></span><p class="empty">Your photo shows up here</p></div>
+      <div class="ctl"><label>Zoom <input type="range" id="zoom" min="1" max="4" step="0.01" value="1"></label><span class="muted">Drag the photo to move it.</span></div>
+      <h4>Cut out the background</h4>
+      <div class="ctl"><label>Background pickiness <input type="range" id="tol" min="8" max="90" value="34"></label></div>
+      <div class="chips"><button class="chip" data-brush="keep">🖌 Brush back in</button><button class="chip" data-brush="erase">⌫ Erase background</button><button class="chip" id="reset">Undo brush</button>
+        <label class="muted" style="display:flex;gap:6px;align-items:center">Brush <input type="range" id="bsize" min="6" max="60" value="18"></label></div>
+      <p class="note">The dark area is background: it's carved away flat. Your pet stays raised.</p></section>
+    <section class="card"><h3><i>3</i>Size &amp; wood</h3>
+      <div class="chips" id="oSize"></div><div class="chips" id="oOri" style="margin-top:8px"></div><div class="chips" id="oEdge" style="margin-top:8px"></div>
+      <div class="swatches" id="oWood" style="margin-top:12px"></div></section>
+    <section class="card"><h3><i>4</i>Carve style</h3>
+      <div class="ctl"><label>Depth &amp; roundness <input type="range" id="s-vol" min="0" max="1" step="0.01"></label></div>
+      <div class="ctl"><label>Fur &amp; face detail <input type="range" id="s-det" min="0" max="1" step="0.01"></label></div>
+      <div class="ctl"><label>Smoothness <input type="range" id="s-smooth" min="0.3" max="3" step="0.05"></label></div>
+      <p class="note">Carved 9 mm deep with a 1/8″ ball nose bit. Very fine whiskers soften; eyes, ears, nose and fur shape come through.</p></section>
+  </div>
+  <div class="view">
+    <div class="stage wood" id="rstage"><canvas id="relief"></canvas><img class="ph" src="img/make/pet-hero.jpg" alt=""><span class="dims" id="dims"></span><span class="lt">Move over it to change the light</span></div>
+    <div class="card sum" style="margin-top:14px"><div id="lines"></div><div class="grand"><span>Total</span><span id="grand">$0</span></div>
+      <ul class="incl"><li>Free shipping</li><li>Hanging hardware included</li><li>Lifetime guarantee</li></ul><div id="co"></div></div>
+  </div>
+</section>
+<section class="sect reveal"><p class="eyebrow">How it works</p><h2>From photo to heirloom.</h2>
+  <div class="how"><div><em>01</em><b>Photo</b><p>Pick a clear photo. We find your pet and cut out the background.</p></div><div><em>02</em><b>Relief</b><p>Your photo becomes a height map: nose and cheeks rise, eyes sink, fur gets texture.</p></div><div><em>03</em><b>Carve</b><p>Our CNC carves it from solid walnut, cherry, oak or maple with a tiny ball nose bit.</p></div><div><em>04</em><b>Hang</b><p>Sanded, oiled, ready to hang. Ships in 10–14 days.</p></div></div></section>
+<section class="sect reveal faq" style="padding-bottom:80px"><p class="eyebrow">Questions</p><h2>Good to know</h2>
+  <details><summary>Which photos work best?</summary><p>Your pet facing the camera, in good light, with a plain background that's a different color from their fur. Phone photos are perfect.</p></details>
+  <details><summary>Will it look exactly like my pet?</summary><p>It's a sculpture, not a print: shape, face and fur come through in wood. We check every file by hand before carving and email you if a photo needs help.</p></details>
+  <details><summary>Cats? Horses? People?</summary><p>Cats and other pets work great. For people, email us first.</p></details>
+  <details><summary>Is my photo private?</summary><p>Your photo stays on your device. Only the carving file (a small height map) is sent with your order.</p></details></section>
+<div class="mbar"><div><small style="color:var(--mut)">Your portrait</small><br><b id="mTot">$0</b></div><button class="btn" id="mGo">Checkout</button></div>
+<footer data-hgfoot></footer>
+<style>
+.drop{display:grid;place-items:center;text-align:center;gap:4px;border:2px dashed var(--line);border-radius:16px;padding:34px 16px;cursor:pointer;background:var(--bg2);transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--oak);background:#fff}.drop b{font-family:var(--serif);font-size:20px}.drop span{color:var(--mut)}.drop small{color:var(--mut);font-size:12px}
+.pre{position:relative;border-radius:12px;overflow:hidden;background:#eee6d9;display:grid;place-items:center;min-height:200px}
+.pre .cw{position:relative;display:inline-block;max-width:100%}.pre canvas{display:block;max-width:100%;max-height:440px;width:auto;height:auto;touch-action:none}#maskov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:auto}
+.pre .empty{position:absolute;color:var(--mut);margin:0}body.has-photo .pre .empty{display:none}body:not(.has-photo) #crop{display:none}
+body.mode-brush #crop{cursor:crosshair}#crop{cursor:grab}
+.ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0}.ctl label{display:flex;gap:10px;align-items:center;font-size:13.5px;flex:1;min-width:220px}.ctl input[type=range]{flex:1;accent-color:var(--fg)}
+.card h4{font-size:13px;margin:16px 0 6px}.muted{color:var(--mut);font-size:12.5px}
+.stage.wood{aspect-ratio:auto;min-height:340px;padding:22px;background:linear-gradient(160deg,#e9e3da,#d7cfc3)}
+#relief{max-width:100%;max-height:560px;display:none;border-radius:6px;box-shadow:0 22px 40px -18px rgba(30,18,8,.6)}body.has-photo #relief{display:block}
+.stage .ph{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}body.has-photo .stage .ph{display:none}
+.stage .lt{position:absolute;right:12px;top:10px;font-size:11.5px;background:rgba(255,255,255,.8);padding:3px 9px;border-radius:999px;display:none}body.has-photo .stage .lt{display:block}
+</style>
+<script type="module" src="pets.js"></script>
+</body>
+</html>

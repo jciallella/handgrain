@@ -4,6 +4,7 @@ import { priceBoard, quoteTray, quoteGame, priceTopo, TOPO, BOARD, TRAY, GAME, s
 import { decodeOrder } from "../../topo/core.mjs";
 import { quoteStore } from "../../store-items.mjs";
 import { quoteMake, makeSummary, MAKE } from "../../make.mjs";
+import { quotePet, decodeHM, encodeHM, petCode, PET } from "../../pets.mjs";
 import { json, newId, stripe, saveOrder, checkGcode } from "./_lib.js";
 
 const THICK_MM = { "0.5": 12.7, "0.75": 19.05, "0.875": 22.225 };
@@ -100,6 +101,14 @@ export async function onRequestPost({ request, env }) {
     lines = [{ name: `Topo map · ${place || "custom area"} · ${summary.size} · ${th.n} ${woodName}`.slice(0, 120), amount: price, qty: 1 }];
     shipping = 0;
     order = { id, kind: "topo", status: "pending", date, code, x, thick: th.mm, rough: +(th.mm + 6.35).toFixed(2), total: price, summary };
+  } else if (body.kind === "pet") {
+    // pet portrait: the height grid (8-bit, ≤260×260) travels with the order; the shop carves it with the topo engine
+    const hm = decodeHM(body.order?.hm); if (!hm) return json({ error: "Your pet's carving didn't come through. Please go back and try again." }, 400);
+    let lit = 0; for (const v of hm.data) if (v) lit++; if (lit < hm.data.length * 0.03) return json({ error: "We couldn't find your pet in that photo." }, 400);
+    const q = quotePet(body.order?.x || {}), s = PET.sizes[q.x.size], [a, b] = q.x.orient === "p" ? [s[2], s[1]] : [s[1], s[2]];
+    lines = q.lines.map(l => ({ name: l[0], amount: l[1], qty: 1 })); shipping = 0;
+    order = { id, kind: "topo", status: "pending", date, pet: encodeHM(hm), px: q.x, code: petCode(q.x), x: {}, thick: 19.05, rough: 25.4, total: q.total,
+      summary: { place: `Pet portrait${q.x.name ? " · " + q.x.name : ""}`, size: `${a}×${b}"`, wood: TRAY.woods[q.x.wood][0], edge: PET.edges[q.x.edge][0] } };
   } else if (body.kind === "make") {
     // plaques, serving trays, flight trays: only the design travels; the shop rebuilds the cut files from it (make.mjs)
     if (!MAKE[body.product]) return json({ error: "Unknown product" }, 400);
@@ -121,7 +130,7 @@ export async function onRequestPost({ request, env }) {
   const params = {
     mode: "checkout",
     ...(embedded ? { ui_mode: "embedded", return_url: `${origin}/thanks.html?o=${id}&session_id={CHECKOUT_SESSION_ID}` }
-      : { success_url: `${origin}/thanks.html?o=${id}`, cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : body.kind === "game" ? "games.html" : body.kind === "store" ? "store.html" : body.kind === "make" ? ({ plaque: "plaques.html", serving: "serving.html", flight: "flight.html" }[body.product] || "") : body.kind === "topo" ? "topo.html#t=" + order.code + "&x=" + btoa(unescape(encodeURIComponent(JSON.stringify(order.x)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_") : ""}` }),
+      : { success_url: `${origin}/thanks.html?o=${id}`, cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : body.kind === "game" ? "games.html" : body.kind === "store" ? "store.html" : body.kind === "pet" ? "pets.html" : body.kind === "make" ? ({ plaque: "plaques.html", serving: "serving.html", flight: "flight.html" }[body.product] || "") : body.kind === "topo" ? "topo.html#t=" + order.code + "&x=" + btoa(unescape(encodeURIComponent(JSON.stringify(order.x)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_") : ""}` }),
     customer_email: email,
     client_reference_id: id,
     metadata: { order_id: id },
