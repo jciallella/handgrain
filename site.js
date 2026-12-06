@@ -213,6 +213,26 @@
   }
   function closeViewer() { if (!V) return; V.el.classList.remove("on"); document.documentElement.style.overflow = ""; if (V.last && V.last.focus) V.last.focus({ preventScroll: true }); }
   HG.openViewer = openViewer;
+
+  /* ---------- 21+ gate: one tap, remembered for 30 days (rolling trays + gear) ---------- */
+  const is21 = () => { try { return Date.now() - (+localStorage.getItem("hg_21") || 0) < 30 * 864e5; } catch { return false; } };
+  function ageGate() {
+    if (is21()) return;
+    const css = document.createElement("style");
+    css.textContent = `.hgage{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;padding:20px;background:rgba(24,17,11,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:hgaIn .35s ease both}
+    @keyframes hgaIn{from{opacity:0}to{opacity:1}}.hgage>div{background:#fbf8f3;border-radius:22px;max-width:400px;width:100%;padding:30px 26px 24px;text-align:center;box-shadow:0 40px 80px -30px rgba(0,0,0,.6);font:15px/1.5 Inter,system-ui,sans-serif;color:#2b241d}
+    .hgage img{height:42px;width:auto;margin-bottom:10px}.hgage h2{font:600 26px/1.15 Fraunces,Georgia,serif;margin:0 0 8px}.hgage p{color:#7a6d5f;margin:0 0 20px;font-size:14px}
+    .hgage button{display:block;width:100%;border:0;border-radius:999px;padding:14px;font:inherit;font-weight:700;cursor:pointer;margin-top:8px}.hgage .y{background:#2b241d;color:#f6f1e9}.hgage .n{background:none;color:#7a6d5f;font-weight:500}`;
+    document.head.appendChild(css);
+    const el = document.createElement("div"); el.className = "hgage"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+    el.innerHTML = `<div><img src="img/logo-mark.svg" alt=""><h2>Are you 21 or older?</h2><p>Rolling trays and the gear we stock in them are for adults 21+.</p><button class="y">Yes, I'm 21+</button><button class="n">No, take me to the boards</button></div>`;
+    document.body.appendChild(el); document.documentElement.style.overflow = "hidden"; el.querySelector(".y").focus();
+    el.querySelector(".y").onclick = () => { try { localStorage.setItem("hg_21", Date.now()); } catch {} el.remove(); document.documentElement.style.overflow = ""; };
+    el.querySelector(".n").onclick = () => { location.href = "index.html#boards"; };
+  }
+  HG.is21 = is21; HG.ageGate = ageGate;
+  if (document.body?.dataset.age21 !== undefined) ageGate(); else document.addEventListener("DOMContentLoaded", () => { if (document.body.dataset.age21 !== undefined) ageGate(); });
+
   document.addEventListener("click", e => {
     if (e.target.closest?.(".hgv")) return; const tile = e.target.closest?.("[data-gallery] figure, [data-gallery] img"); const img = tile && (tile.tagName === "IMG" ? tile : tile.querySelector("img")); if (!img) return;
     const box = img.closest("[data-gallery]"), imgs = [...box.querySelectorAll("img")].filter(x => x.offsetParent !== null || box.classList.contains("all"));

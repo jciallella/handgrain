@@ -62,7 +62,7 @@
     const S = o.state; S.f = S.f || {};
     if (S.stage === "done") { el.innerHTML = S.doneHTML; return; }
     if (S.stage === "paying" && el.querySelector(".hgco-pay iframe")) return;
-    const t = money(o.total()), n21 = o.needs21 && o.needs21(), demo = !live();
+    const t = money(o.total()), n21 = o.needs21 && o.needs21() && !(window.HGSite?.is21 && HGSite.is21()), demo = !live();
     el.innerHTML = `<div class="hgco${S.open ? " open noanim" : ""}">
       <div class="hgco-panel"><div class="hgco-in"><form class="hgco-f" novalidate>
         <input type="text" name="name" placeholder="Full name" autocomplete="name" value="${esc(S.f.name)}">
@@ -88,7 +88,7 @@
       if (n21 && !S.f.age21) { msg.textContent = "Please confirm you're 21 or older to order gear."; return; }
       msg.textContent = ""; btn.disabled = true; btn.textContent = "Securing your order…";
       try {
-        const r = await o.purchase({ ...S.f, embedded: live() });
+        const r = await o.purchase({ ...S.f, age21: !!(S.f.age21 || (window.HGSite?.is21 && HGSite.is21())), embedded: live() });
         if (r.clientSecret && live()) {
           S.stage = "paying"; const sp = await stripe(), ck = await sp.initEmbeddedCheckout({ clientSecret: r.clientSecret });
           form.style.display = "none"; btn.style.display = "none"; ck.mount(box.querySelector(".hgco-pay")); return;
