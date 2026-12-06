@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Handgrain · Machine</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#121410;--bg2:#1a1d17;--card:#1f231b;--line:#33392c;--fg:#f0f2ea;--mut:#9ba390;--ok:#8fd61a;--acc:#c89b6a;--warn:#ffb020;--bad:#ff5a4a;--r:14px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#121410f2;z-index:5}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;color:var(--fg);text-decoration:none}.logo img{height:26px;width:auto}.logo span{color:var(--acc);font-weight:600}
+.back{color:var(--mut);font-size:13px;text-decoration:none}.back:hover{color:var(--fg)}
+.pill{padding:5px 12px;border-radius:999px;font-weight:700;font-size:13px;background:#333;color:#fff}
+.pill.Idle{background:#2e5a12}.pill.Run,.pill.Jog,.pill.Home{background:#1f5f8a}.pill.Hold{background:#8a6a10}.pill.Alarm,.pill.Door{background:#8a1d14}.pill.Check{background:#555}
+.dro{display:flex;gap:14px;font:600 18px ui-monospace,Consolas,monospace}.dro small{color:var(--mut);font-size:11px;margin-right:3px}
+.sp{flex:1}
+button{font:inherit;color:var(--fg);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:9px 13px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.4;cursor:not-allowed}
+.pri{background:var(--ok);color:#152005;border-color:var(--ok);font-weight:700}
+.stop{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:800;font-size:17px;padding:10px 22px;letter-spacing:1px}
+.hold{background:var(--warn);border-color:var(--warn);color:#2a1c00;font-weight:800}
+.wrap{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+@media(max-width:1000px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:17px}h3{margin:14px 0 6px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--mut);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.muted{color:var(--mut);font-size:13px}
+input,select{font:inherit;color:var(--fg);background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:7px 9px}
+input[type=number]{width:84px}
+.jog{display:grid;grid-template-columns:repeat(3,56px) 20px 56px;grid-template-rows:repeat(3,48px);gap:6px}
+.jog button{padding:0;font-size:18px}
+.steps button.on{background:var(--acc);color:#1a1206;border-color:var(--acc);font-weight:700}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--mut);cursor:pointer;display:block}
+.drop.over,.drop:hover{border-color:var(--acc);color:var(--fg)}
+.job{display:flex;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:11px;margin-top:8px;cursor:pointer;background:var(--bg2)}
+.job.sel{border-color:var(--acc)}.job .n{width:26px;height:26px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
+.job.done .n{background:var(--ok);color:#152005}.job.running .n{background:#1f5f8a}
+.job .b{flex:1;min-width:0}.job .b small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:11px;background:var(--bg2);border:1px solid var(--line);margin-top:8px}
+.chk .dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center;font-size:13px}
+.chk.ok .dot{background:var(--ok);border-color:var(--ok);color:#152005}
+.chk .t{flex:1}.chk .t b{display:block}
+.bar{height:12px;border-radius:99px;background:var(--bg2);overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--ok);width:0}
+canvas{width:100%;height:auto;display:block;border-radius:10px;background:#0c0e0a}
+#log{height:170px;overflow:auto;font:12px ui-monospace,Consolas,monospace;background:#0c0e0a;border-radius:10px;padding:8px;white-space:pre-wrap}
+#log .tx{color:#8ab4ff}#log .err{color:var(--bad)}#log .sys{color:var(--acc)}
+.note{border:1px solid #c89b6a55;background:#c89b6a14;border-radius:11px;padding:10px 12px;font-size:13px;margin-top:8px}
+.note.bad{border-color:#ff5a4a66;background:#ff5a4a14}
+.modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:520px;width:100%}
+.modal h2{font-size:20px}.hide{display:none!important}
+.led{display:inline-block;width:12px;height:12px;border-radius:50%;background:#444;vertical-align:middle;margin-right:6px}.led.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+kbd{background:#2a2e24;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--acc);color:#1a1206;font-weight:700;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="admin.html" title="Back to Admin"><img src="img/logo-mark-light.svg" alt="">Handgrain <span>· Machine</span></a>
+  <a class="back" href="admin.html">← Admin</a>
+  <button class="pri" id="connect">🔌 Connect X-Carve</button>
+  <button id="simBtn" title="Practice with a pretend machine">🧪 Simulator</button>
+  <span class="pill" id="state">Disconnected</span>
+  <div class="dro"><span><small>X</small><b id="wx">—</b></span><span><small>Y</small><b id="wy">—</b></span><span><small>Z</small><b id="wz">—</b></span></div>
+  <span class="sp"></span>
+  <button class="hold" id="pauseBtn" disabled>⏸ Pause</button>
+  <button class="stop" id="stopBtn" disabled>■ STOP</button>
+</header>
+
+<div class="wrap">
+<aside>
+  <section class="card">
+    <h2>Machine</h2>
+    <div class="row"><button id="homeBtn" disabled>🏠 Home</button><button id="unlockBtn" disabled>🔓 Unlock</button><button id="resetBtn" disabled>↺ Reset</button></div>
+    <h3>Jog</h3>
+    <div class="jog">
+      <span></span><button data-jog="Y+">▲</button><span></span><span></span><button data-jog="Z+">Z▲</button>
+      <button data-jog="X-">◀</button><button id="goZero" title="Go to X/Y zero (lifts Z first)">⌖</button><button data-jog="X+">▶</button><span></span><span class="muted" style="text-align:center;align-self:center;font-size:11px">Z</span>
+      <span></span><button data-jog="Y-">▼</button><span></span><span></span><button data-jog="Z-">Z▼</button>
+    </div>
+    <div class="row steps" id="steps"><span class="muted">Step</span><button data-st="0.1">0.1</button><button data-st="1">1</button><button data-st="10" class="on">10</button><button data-st="50">50</button><span class="muted">mm</span></div>
+    <h3>Zero</h3>
+    <div class="row"><button id="zeroXY" disabled>Set X/Y zero here</button></div>
+    <div class="row"><button id="probeBtn" disabled>⬇ Probe Z (touch plate)</button></div>
+    <div class="row"><label class="muted">Plate thickness</label><input type="number" id="plate" step="0.01" min="0" max="40"><span class="muted">mm</span></div>
+    <div class="row muted"><span class="led" id="probeLed"></span>Plate contact (touch the plate to the bit to test)</div>
+    <div class="note">X/Y zero = jig corner (front-left of the blank). Z zero = <b>spoilboard</b>, re-probed after every bit change. Back-brand files say "Z = top of the wood": the app asks you to probe on the wood for those.</div>
+  </section>
+  <section class="card">
+    <h2>Console</h2>
+    <div id="log"></div>
+    <div class="row"><input id="cmd" placeholder="Send a command, e.g. $$ or G0 Z10" style="flex:1"><button id="sendCmd" disabled>Send</button></div>
+    <div class="muted"><kbd>Space</kbd> pause / resume · <kbd>Esc</kbd> stop</div>
+  </section>
+</aside>
+
+<main>
+  <section class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Jobs</h2><span class="muted" id="jobTotal"></span></div>
+    <label class="drop" id="drop">⬇ Drop the shop's .nc files here, or tap to pick them<br><small>Or press "Send to X-Carve ▶" on an order in Admin. Files line up by the number in the file name.</small><input type="file" id="files" accept=".nc,.gcode,.ngc,.tap,.txt" multiple class="hide"></label>
+    <div id="jobs"></div>
+  </section>
+
+  <section class="card" id="runCard">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0" id="jobTitle">Pick a job</h2><span class="muted" id="jobMeta"></span></div>
+    <div id="checklist"></div>
+    <div class="row" style="margin-top:12px">
+      <label class="muted"><input type="checkbox" id="air"> Air cut (runs everything <input type="number" id="airMm" value="25" style="width:60px"> mm higher)</label>
+    </div>
+    <div class="row"><button class="pri" id="startBtn" disabled>▶ Start job</button><span class="muted" id="startWhy"></span></div>
+    <div class="bar" style="margin-top:10px"><i id="prog"></i></div>
+    <div class="row muted" id="progTxt"></div>
+    <canvas id="pv" width="1000" height="620" style="margin-top:8px"></canvas>
+    <div id="warns"></div>
+  </section>
+</main>
+</div>
+
+<div class="modal hide" id="modal"><div class="box"><h2 id="mTitle"></h2><div id="mBody"></div><div class="row" id="mBtns" style="margin-top:14px;justify-content:flex-end"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem('hgm.'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem('hgm.'+k,JSON.stringify(v));}catch(e){}}};
+const RX=120,WORK=500;
+const S={port:null,writer:null,reader:null,sim:null,connected:false,v11:true,ver:'',state:'Disconnected',sub:'',mpos:[0,0,0],wpos:[0,0,0],wco:[0,0,0],pn:'',buf:'',queue:[],inflight:[],rxUsed:0,run:null,jobs:[],sel:-1,step:10,zTool:null,zMode:null,probeWait:null,userHold:false,savedXY:null,homed:false,poll:null};
+const fmt=v=>(Math.round(v*1000)/1000).toFixed(3);
+
+/* ---------- log ---------- */
+function log(t,cls){const el=$('#log'),d=document.createElement('div');if(cls)d.className=cls;d.textContent=t;el.appendChild(d);while(el.childNodes.length>400)el.removeChild(el.firstChild);el.scrollTop=el.scrollHeight;}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2200);}
+
+/* ---------- transport ---------- */
+async function connectUSB(){
+  if(!('serial' in navigator)){modal('This browser can\'t talk to USB','<p>Open this page in <b>Chrome</b> or <b>Edge</b> on Windows. Firefox and Safari don\'t support Web Serial.</p>',[['OK']]);return;}
+  try{
+    const port=await navigator.serial.requestPort();
+    await port.open({baudRate:115200});
+    S.port=port;S.writer=port.writable.getWriter();S.sim=null;onConnected('USB');
+    readLoop(port.readable.getReader());
+    port.addEventListener('disconnect',()=>onDisconnected('USB cable unplugged'));
+  }catch(e){if(e&&e.name!=='NotFoundError')log('Connect failed: '+e.message,'err');}
+}
+async function readLoop(reader){S.reader=reader;const dec=new TextDecoder();
+  try{for(;;){const {value,done}=await reader.read();if(done)break;feed(dec.decode(value));}}catch(e){log('Read error: '+e.message,'err');}
+  onDisconnected('Connection closed');}
+function feed(txt){S.buf+=txt;let i;while((i=S.buf.search(/\r?\n/))>=0){const ln=S.buf.slice(0,i).trim();S.buf=S.buf.slice(i+1).replace(/^\n/,'');if(ln)onLine(ln);}}
+function raw(str){if(S.sim){S.sim.recv(str);return;}if(S.writer)S.writer.write(new TextEncoder().encode(str)).catch(e=>log('Write error: '+e.message,'err'));}
+function onConnected(kind){S.connected=true;resetQueues();log('Connected ('+kind+'). Waiting for Grbl…','sys');
+  clearInterval(S.poll);S.poll=setInterval(()=>{if(S.connected)raw('?');},200);refresh();}
+function onDisconnected(why){if(!S.connected)return;S.connected=false;clearInterval(S.poll);if(S.run)abortRun('Connection lost: '+why);S.state='Disconnected';log(why,'err');refresh();}
+function resetQueues(){S.queue=[];S.inflight=[];S.rxUsed=0;}
+
+/* ---------- grbl parsing ---------- */
+function onLine(ln){
+  if(ln[0]==='<'){parseStatus(ln);return;}
+  if(ln==='ok'){ack(null);return;}
+  if(ln.startsWith('error')){log(ln+errText(ln),'err');ack(ln);return;}
+  if(ln.startsWith('ALARM')){log(ln+alarmText(ln),'err');S.state='Alarm';if(S.probeWait){S.probeWait(null);S.probeWait=null;}if(S.run)abortRun(ln+alarmText(ln));resetQueues();refresh();return;}
+  if(ln.startsWith('[PRB:')){const m=ln.match(/PRB:([-\d.]+),([-\d.]+),([-\d.]+)(?::(\d))?/);log(ln,'sys');if(S.probeWait){const okP=!m[4]||m[4]==='1';S.probeWait(okP?+m[3]:null);S.probeWait=null;}return;}
+  if(/^Grbl\s/i.test(ln)){S.ver=ln;S.v11=/Grbl\s+1\./i.test(ln);log(ln+(S.v11?'':' (older Grbl: basic mode)'),'sys');resetQueues();if(S.run)abortRun('Controller reset');return;}
+  log(ln);
+}
+function parseStatus(ln){
+  const s=ln.slice(1,-1),st=s.split(/[|,]/)[0],[main,sub]=st.split(':');S.state=main;S.sub=sub||'';
+  const g=k=>{const m=s.match(new RegExp(k+':([-\\d.]+),([-\\d.]+),([-\\d.]+)'));return m?[+m[1],+m[2],+m[3]]:null;};
+  const mp=g('MPos'),wp=g('WPos'),wc=g('WCO');if(wc)S.wco=wc;if(mp){S.mpos=mp;S.wpos=wp||mp.map((v,i)=>v-S.wco[i]);}else if(wp){S.wpos=wp;}
+  const pn=s.match(/Pn:([A-Z]+)/);S.pn=pn?pn[1]:'';
+  if(S.run)onRunStatus();
+  refreshDRO();
+}
+const ERR={1:'G-code letter missing',2:'Bad number',3:'Unknown $ command',9:'Locked: home or unlock first',15:'Jog target past the soft limits',20:'Unsupported G-code',22:'Feed rate missing',33:'Bad arc / motion target'};
+const ALM={1:'Hard limit hit: re-home before going on',2:'Move would go past the soft limits',3:'Reset while moving: re-home',4:'Probe was already touching before the move',5:'Probe never touched the plate',6:'Homing reset',8:'Homing could not clear a switch',9:'Homing could not find a switch'};
+const errText=ln=>{const n=+ln.split(':')[1];return ERR[n]?' · '+ERR[n]:'';};
+const alarmText=ln=>{const n=+ln.split(':')[1];return ALM[n]?' · '+ALM[n]:'';};
+
+/* ---------- command queue (character counting) ---------- */
+function send(l,meta){S.queue.push({l,meta});pump();}
+function sendP(l){return new Promise(res=>send(l,{cb:res}));}
+function pump(){while(S.queue.length){const n=S.queue[0].l.length+1;if(S.rxUsed+n>RX&&S.inflight.length)break;const it=S.queue.shift();it.n=n;S.inflight.push(it);S.rxUsed+=n;raw(it.l+'\n');if(!(it.meta&&it.meta.quiet))log('› '+it.l,'tx');}}
+function ack(err){const it=S.inflight.shift();if(it){S.rxUsed-=it.n;if(it.meta&&it.meta.cb)it.meta.cb(err);if(it.meta&&it.meta.job&&S.run){S.run.acked++;if(err)runError(err,it);}}pump();if(S.run)feedRun();}
+const idle=()=>S.state==='Idle';
+function waitIdle(ms=60000){return new Promise(res=>{const t0=Date.now(),iv=setInterval(()=>{if((idle()&&!S.inflight.length&&!S.queue.length)||Date.now()-t0>ms||!S.connected){clearInterval(iv);res(idle());}},120);});}
+
+/* ---------- jobs ---------- */
+function parseJob(name,text){
+  const lines=text.split(/\r?\n/),job={name,text,lines,tool:'',zero:'',zMode:'spoilboard',msgs:[],bounds:null,min:0,segs:[],pass:''};
+  for(const l of lines.slice(0,40)){const par=/^\s*\(/.test(l),L=l.replace(/^\s*[;(]\s*/,'').replace(par?/\s*\)\s*$/:/$^/,'');let m=L.match(/^TOOL:\s*(.+)$/i);if(m&&!job.tool)job.tool=m[1];m=L.match(/^ZERO:\s*(.+)$/i);if(m&&!job.zero)job.zero=m[1];m=L.match(/^(?:Handgrain|Roll & Carve)\s*[—·-]\s*(.+)$/i);if(m&&!job.title)job.title=m[1];m=l.match(/Tool:\s*(.+?)\s*·/);if(m&&!job.tool)job.tool=m[1];m=l.match(/Z zero\s*=\s*([A-Z ]+)/i);if(m&&!job.zero)job.zero='Z = '+m[1];}
+  if(/top of the wood|wood top|Z\s*=\s*top/i.test(job.zero))job.zMode='wood';
+  let abs=true,x=0,y=0,z=40,f=1000,mode=0,t=0,cur=null;const B={x0:1e9,y0:1e9,z0:1e9,x1:-1e9,y1:-1e9,z1:-1e9};
+  lines.forEach((l,i)=>{const c=l.replace(/\(.*?\)/g,'').replace(/;.*/,'').toUpperCase().trim();if(!c)return;
+    if(/\bM0?0\b|\bM0?1\b/.test(c)){const m=l.match(/M0?[01]\s*;?\s*(.*)/i);job.msgs.push({i,t:(m&&m[1]||'Paused by the file').replace(/^>+\s*/,'')});}
+    if(/G91/.test(c))abs=false;if(/G90/.test(c))abs=true;
+    const gm=c.match(/G0?([0123])(?!\d)/);if(gm)mode=+gm[1];const fm=c.match(/F([\d.]+)/);if(fm)f=+fm[1];
+    const X=c.match(/X(-?[\d.]+)/),Y=c.match(/Y(-?[\d.]+)/),Z=c.match(/Z(-?[\d.]+)/);if(!X&&!Y&&!Z)return;if(/G10|G38|G28|G53/.test(c))return;
+    const nx=X?(abs?+X[1]:x+ +X[1]):x,ny=Y?(abs?+Y[1]:y+ +Y[1]):y,nz=Z?(abs?+Z[1]:z+ +Z[1]):z,d=Math.hypot(nx-x,ny-y,nz-z);
+    t+=mode===0?d/3000:d/Math.max(50,f);
+    if(mode!==0){if(!cur){cur=[[x,y]];job.segs.push(cur);}cur.push([nx,ny]);if(nx<B.x0)B.x0=nx;if(ny<B.y0)B.y0=ny;if(nx>B.x1)B.x1=nx;if(ny>B.y1)B.y1=ny;if(x<B.x0)B.x0=x;if(y<B.y0)B.y0=y;}else cur=null;
+    if(nz<B.z0)B.z0=nz;if(nz>B.z1)B.z1=nz;x=nx;y=ny;z=nz;});
+  job.bounds=B;job.min=Math.round(t+lines.length*0.002);
+  const num=name.match(/_(\d+)_/);job.order=num?+num[1]:99;
+  job.warn=[];if(B.x1-B.x0>WORK-5||B.y1-B.y0>WORK-5)job.warn.push('Cuts span more than the 500 mm work area');
+  if(B.z0<-1.5)job.warn.push('Goes '+fmt(-B.z0)+' mm below Z zero: check this file is meant for spoilboard zero');
+  if(!job.tool)job.warn.push('No TOOL line in the file: check which bit to load');
+  return job;
+}
+function addFiles(files){Promise.all([...files].map(f=>f.text().then(t=>({name:f.name,text:t})))).then(loadJobs);}
+function loadJobs(list){
+  let replaced=0;
+  for(const f of list){
+    // the same file sent again replaces the old copy (unless it is running or already cut)
+    const old=S.jobs.findIndex(j=>j.name===f.name&&j.status==='ready');if(old>=0){S.jobs.splice(old,1);replaced++;}
+    if(S.jobs.some(j=>j.name===f.name&&j.status==='running')){log('Skipped '+f.name+': it is running right now','err');continue;}
+    const j=parseJob(f.name,f.text);j.status='ready';S.jobs.push(j);log('Loaded '+f.name+' · '+j.lines.length+' lines · ~'+j.min+' min','sys');}
+  S.jobs.sort((a,b)=>a.order-b.order||a.name.localeCompare(b.name));if(S.sel<0&&S.jobs.length)S.sel=0;if(S.sel>=S.jobs.length)S.sel=S.jobs.length-1;
+  renderJobs();if(!S.run)selectJob(S.sel);
+  toast(list.length+' file'+(list.length===1?'':'s')+' loaded'+(replaced?' ('+replaced+' replaced)':''));
+}
+function renderJobs(){
+  $('#jobs').innerHTML=S.jobs.map((j,i)=>'<div class="job '+(i===S.sel?'sel ':'')+(j.status==='done'?'done':j.status==='running'?'running':'')+'" data-j="'+i+'"><span class="n">'+(j.status==='done'?'✓':i+1)+'</span><div class="b"><b>'+esc(j.title||j.name)+'</b><small>'+esc(j.tool||'Unknown bit')+' · ~'+j.min+' min · '+j.lines.length.toLocaleString()+' lines</small></div><button data-rm="'+i+'" title="Remove">✕</button></div>').join('');
+  const tot=S.jobs.reduce((a,j)=>a+(j.status==='done'?0:j.min),0);$('#jobTotal').textContent=S.jobs.length?S.jobs.length+' files · ~'+tot+' min left':'';
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function selectJob(i){S.sel=i;renderJobs();const j=S.jobs[i];if(!j){$('#jobTitle').textContent='Pick a job';$('#checklist').innerHTML='';drawPreview();refresh();return;}
+  $('#jobTitle').textContent=(i+1)+'. '+(j.title||j.name);
+  const B=j.bounds;$('#jobMeta').textContent='~'+j.min+' min · X '+fmt(B.x0)+'…'+fmt(B.x1)+' · Y '+fmt(B.y0)+'…'+fmt(B.y1)+' · Z down to '+fmt(B.z0);
+  $('#warns').innerHTML=j.warn.map(w=>'<div class="note bad">⚠ '+esc(w)+'</div>').join('')+(j.msgs.length?'<div class="note">This file pauses '+j.msgs.length+' time'+(j.msgs.length>1?'s':'')+' for you (blank swaps or checks). The app shows what to do at each pause.</div>':'');
+  renderChecklist();drawPreview();refresh();}
+
+/* ---------- guided checklist ---------- */
+function checks(){const j=S.jobs[S.sel];if(!j)return[];const toolKey=j.tool||j.name;
+  return [
+    {k:'conn',ok:S.connected&&!['Alarm','Disconnected'].includes(S.state),b:'Machine connected and ready',t:S.state==='Alarm'?'In alarm: tap 🏠 Home (or Unlock if you just homed).':'Connect over USB and home once per session.'},
+    {k:'bit',ok:!!(S.bitOk&&S.bitOk===toolKey),b:'Bit in: '+(j.tool||'see file'),t:'Router OFF, swap the bit, tighten the collet.',act:'bitOk'},
+    {k:'xy',ok:!!S.xyOk||j.zMode==='wood'&&!!S.xyWoodOk,b:j.zMode==='wood'?'X/Y zero: center of the back':'X/Y zero at the jig corner',t:j.zMode==='wood'?'Flip the board face down, jog to the center of the back, tap "Set X/Y zero here".':'Front-left corner of the blank in the jig. Set once; it\'s remembered across bit changes.',act:j.zMode==='wood'?'xyWoodOk':'xyOk'},
+    {k:'z',ok:S.zTool===toolKey&&S.zMode===j.zMode,b:'Z probed on the '+(j.zMode==='wood'?'top of the wood':'spoilboard'),t:'Needed after every bit change. Tap ⬇ Probe Z.'},
+    {k:'router',ok:!!S.routerOk,b:'Router ON, dust collection ON',t:'Speed: '+((j.tool.match(/dial [\d–-]+/i)||[''])[0]||'see the bit chart'),act:'routerOk'}
+  ];}
+function renderChecklist(){const c=checks();
+  $('#checklist').innerHTML=c.map(x=>'<div class="chk '+(x.ok?'ok':'')+'"><span class="dot">'+(x.ok?'✓':'')+'</span><div class="t"><b>'+esc(x.b)+'</b><span class="muted">'+esc(x.t)+'</span></div>'+(x.act?'<button data-ack="'+x.act+'">'+(x.ok?'Undo':'Done')+'</button>':'')+(x.k==='z'?'<button data-probe="1">Probe</button>':'')+'</div>').join('');
+  return c.every(x=>x.ok);}
+
+/* ---------- run ---------- */
+function prep(l,air){let c=l.replace(/\(.*?\)/g,'').replace(/;.*/,'').trim().toUpperCase();if(!c)return '';
+  if(air)c=c.replace(/Z(-?\d+(?:\.\d+)?)/g,(_,v)=>'Z'+fmt(+v+air));return c;}
+function startRun(){const j=S.jobs[S.sel];if(!j||S.run)return;if(!renderChecklist()){refresh();return;}
+  const air=$('#air').checked?Math.max(5,+$('#airMm').value||25):0;
+  if(j.zMode==='wood'&&!S.savedXY)S.savedXY=S.wco.slice();
+  S.run={job:j,i:0,acked:0,total:j.lines.length,t0:Date.now(),air,pauseAt:0,pausedMs:0,msgIdx:0,stopped:false};
+  j.status='running';S.userHold=false;renderJobs();log('▶ Start '+j.name+(air?' (AIR CUT +'+air+' mm)':''),'sys');feedRun();refresh();}
+function feedRun(){const R=S.run;if(!R||R.stopped)return;
+  while(S.queue.length<30&&R.i<R.total){const rawL=R.job.lines[R.i],l=prep(rawL,R.air);
+    if(!l){R.i++;R.acked++;continue;}
+    if(/\bM0?[01]\b/.test(l)){const m=R.job.msgs.find(x=>x.i===R.i);R.msgIdx=m?m.t:'Paused by the file';}
+    R.i++;send(l,{job:true,quiet:true,src:rawL});}
+  if(R.i>=R.total&&!S.queue.length&&!S.inflight.length)finishRun();
+  progress();}
+function onRunStatus(){const R=S.run;if(!R)return;
+  if(S.state==='Hold'&&!S.userHold&&R.msgIdx&&!R.shown){R.shown=true;modal('The file paused',('<p style="font-size:17px">'+esc(R.msgIdx)+'</p><p class="muted">Turn the router back on if you turned it off. Then tap Resume.</p>'),[['Resume',()=>{R.shown=false;R.msgIdx=0;raw('~');}],['Stop job',()=>stopAll()]]);}
+  drawPos();}
+async function finishRun(){const R=S.run;if(!R||R.finishing)return;R.finishing=true;await waitIdle(600000);const j=R.job;S.run=null;j.status=R.air?'ready':'done';
+  log('✓ Finished '+j.name+' in '+Math.round((Date.now()-R.t0)/60000)+' min'+(R.air?' (air cut, real cut still to do)':''),'sys');
+  S.routerOk=false;S.bitOk=false;renderJobs();refresh();
+  const next=S.jobs.findIndex(x=>x.status!=='done');
+  modal(R.air?'Air cut done':'Job done ✓',(R.air?'<p>If that looked right, untick Air cut and run it for real.</p>':'<p>Turn the router <b>OFF</b> and wait for it to stop.</p>')+(j.zMode==='wood'&&S.savedXY?'<p>This was a back-brand file with its own X/Y zero. Tap below to put the jig-corner zero back.</p>':'')+(!R.air&&next>=0?'<p>Next: <b>'+esc(S.jobs[next].title||S.jobs[next].name)+'</b><br><span class="muted">Bit: '+esc(S.jobs[next].tool)+'</span></p>':''),
+    [...(j.zMode==='wood'&&S.savedXY?[['Restore jig zero',()=>restoreXY()]]:[]),...(!R.air&&next>=0?[['Go to next job',()=>selectJob(next)]]:[]),['OK']]);}
+function runError(err,it){if(!S.run)return;raw('!');S.userHold=true;modal('Grbl rejected a line',('<p><code>'+esc(it.l)+'</code></p><p>'+esc(err+errText(err))+'</p><p class="muted">The machine is paused.</p>'),[['Skip and resume',()=>{S.userHold=false;raw('~');}],['Stop job',()=>stopAll()]]);}
+function abortRun(why){const R=S.run;if(!R)return;R.stopped=true;S.run=null;R.job.status='ready';resetQueues();renderJobs();refresh();modal('Job stopped',('<p>'+esc(why)+'</p><p class="muted">If the machine alarmed, home it before running again. Re-probe Z if you changed anything.</p>'),[['OK']]);}
+async function stopAll(){S.userHold=true;raw('!');const R=S.run;if(R)R.stopped=true;const t0=Date.now();
+  await new Promise(res=>{const iv=setInterval(()=>{if(S.sub==='0'||S.state!=='Run'&&S.state!=='Hold'||Date.now()-t0>2500||!S.connected){clearInterval(iv);res();}},60);});
+  raw('\x18');resetQueues();if(R){S.run=null;R.job.status='ready';log('■ Stopped','err');}S.userHold=false;renderJobs();refresh();
+  setTimeout(()=>{if(S.state==='Alarm')log('Stopped while moving: tap 🏠 Home to re-sync position','err');},800);}
+function togglePause(){if(!S.connected)return;if(S.state==='Hold'){S.userHold=false;raw('~');}else if(S.state==='Run'||S.state==='Jog'){S.userHold=true;raw('!');}}
+function progress(){const R=S.run;if(!R){return;}const p=R.total?R.acked/R.total:0,el=(Date.now()-R.t0)/60000,eta=p>0.02?el/p-el:R.job.min-el;
+  $('#prog').style.width=(p*100).toFixed(1)+'%';$('#progTxt').textContent=Math.round(p*100)+'% · '+R.acked.toLocaleString()+' / '+R.total.toLocaleString()+' lines · '+Math.round(el)+' min in · ~'+Math.max(0,Math.round(eta))+' min left'+(R.air?' · AIR CUT':'');}
+
+/* ---------- machine actions ---------- */
+async function probeZ(){const j=S.jobs[S.sel],wood=j&&j.zMode==='wood',plate=+$('#plate').value;
+  if(!(plate>=0)||$('#plate').value===''){modal('Plate thickness?','<p>Enter your touch plate thickness first (measure it with calipers).</p>',[['OK']]);return;}
+  const go=await ask('Probe Z on the '+(wood?'top of the wood':'spoilboard'),'<p>1. Router <b>OFF</b>.<br>2. Clip the magnet to the bit.<br>3. Put the plate '+(wood?'on the wood':'on the <b>spoilboard</b>, next to the blank,')+' right under the bit, within 25 mm.<br>4. Plate thickness: <b>'+plate+' mm</b>.</p>'+(S.v11?'<p class="muted">Test: touch the plate to the bit. The contact light should turn green.</p>':''),'Probe now');
+  if(!go)return;
+  const P=v=>new Promise(res=>{S.probeWait=res;send(v);});
+  let z=await P('G38.2 Z-30 F150');if(z==null){probeFail();return;}
+  await sendP('G91');await sendP('G0 Z2');await sendP('G90');
+  z=await P('G38.2 Z-5 F40');if(z==null){probeFail();return;}
+  await sendP('G10 L20 P1 Z'+plate);await sendP('G91');await sendP('G0 Z10');await sendP('G90');await waitIdle();
+  const toolKey=j?(j.tool||j.name):'manual';S.zTool=toolKey;S.zMode=wood?'wood':'spoilboard';log('Z zero set ('+S.zMode+', plate '+plate+' mm)','sys');
+  modal('Z is set ✓','<p>Unclip the magnet and put the plate away.</p>',[['OK']]);renderChecklist();refresh();}
+function probeFail(){S.probeWait=null;modal('Probe didn\'t touch','<p>The bit never touched the plate (or was already touching). Check the clip and that the plate is under the bit, then try again. If the machine alarmed, tap Unlock.</p>',[['OK']]);refresh();}
+function jog(axis,dir){if(!S.connected||S.run)return;const d=(dir==='+'?1:-1)*S.step,f=axis==='Z'?600:3000;
+  if(S.v11)send('$J=G91 G21 '+axis+fmt(d)+' F'+f);else{send('G91');send('G0 '+axis+fmt(d));send('G90');}}
+async function goZero(){if(!S.connected||S.run)return;send('G90');send('G0 Z'+fmt(Math.max(S.wpos[2],30)));send('G0 X0 Y0');}
+function zeroXY(){const j=S.jobs[S.sel];send('G10 L20 P1 X0 Y0');if(j&&j.zMode==='wood')S.xyWoodOk=true;else{S.xyOk=true;S.savedXY=null;}log('X/Y zero set here','sys');setTimeout(()=>{renderChecklist();refresh();},300);}
+function restoreXY(){if(!S.savedXY)return;send('G10 L2 P1 X'+fmt(S.savedXY[0])+' Y'+fmt(S.savedXY[1]));S.savedXY=null;S.xyWoodOk=false;S.xyOk=true;log('Jig-corner X/Y zero restored','sys');}
+
+/* ---------- ui ---------- */
+function modal(title,html,btns){$('#mTitle').textContent=title;$('#mBody').innerHTML=html;$('#mBtns').innerHTML='';
+  btns.forEach(([t,fn],i)=>{const b=document.createElement('button');b.textContent=t;if(i===0)b.className='pri';b.onclick=()=>{$('#modal').classList.add('hide');if(fn)fn();};$('#mBtns').appendChild(b);});$('#modal').classList.remove('hide');}
+function ask(title,html,yes){return new Promise(res=>modal(title,html,[[yes,()=>res(true)],['Cancel',()=>res(false)]]));}
+function refreshDRO(){const w=S.wpos;$('#wx').textContent=S.connected?fmt(w[0]):'—';$('#wy').textContent=S.connected?fmt(w[1]):'—';$('#wz').textContent=S.connected?fmt(w[2]):'—';
+  const p=$('#state');p.className='pill '+(S.state||'');p.textContent=(S.sim&&S.connected?'SIM · ':'')+S.state+(S.sub&&S.state==='Hold'?(S.sub==='0'?' (ready)':' (stopping)'):'');
+  $('#probeLed').classList.toggle('on',S.pn.includes('P'));
+  const pb=$('#pauseBtn');pb.textContent=S.state==='Hold'?'▶ Resume':'⏸ Pause';pb.disabled=!S.connected||!['Run','Hold','Jog'].includes(S.state);}
+function refresh(){refreshDRO();const c=S.connected,busy=!!S.run;
+  ['#homeBtn','#unlockBtn','#resetBtn','#sendCmd'].forEach(s=>$(s).disabled=!c);
+  ['#zeroXY','#probeBtn'].forEach(s=>$(s).disabled=!c||busy||S.state==='Alarm');
+  $('#stopBtn').disabled=!c;$('#connect').textContent=c?(S.sim?'🧪 Simulator on':'🔌 Connected'):'🔌 Connect X-Carve';$('#connect').disabled=c;$('#simBtn').disabled=c;
+  const ready=S.jobs[S.sel]?renderChecklist():false;$('#startBtn').disabled=!c||busy||!ready;
+  $('#startWhy').textContent=busy?'Running…':!S.jobs.length?'Load files first':!ready?'Finish the checklist above':'';}
+function drawPreview(){const cv=$('#pv'),g=cv.getContext('2d'),j=S.jobs[S.sel];g.clearRect(0,0,cv.width,cv.height);if(!j)return;
+  const B=j.bounds,pad=30,sx=(cv.width-2*pad)/Math.max(1,B.x1-B.x0+20),sy=(cv.height-2*pad)/Math.max(1,B.y1-B.y0+20),k=Math.min(sx,sy);
+  S.view={k,ox:pad-(B.x0-10)*k,oy:cv.height-pad+(B.y0-10)*k};const T=p=>[S.view.ox+p[0]*k,S.view.oy-p[1]*k];
+  g.strokeStyle='#33392c';g.lineWidth=1;const o=T([0,0]);g.beginPath();g.moveTo(o[0]-12,o[1]);g.lineTo(o[0]+12,o[1]);g.moveTo(o[0],o[1]-12);g.lineTo(o[0],o[1]+12);g.stroke();
+  g.strokeStyle='#8fd61a';g.globalAlpha=.75;g.lineWidth=1;for(const sg of j.segs){g.beginPath();sg.forEach((p,i)=>{const q=T(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.stroke();}g.globalAlpha=1;
+  g.fillStyle='#9ba390';g.font='22px system-ui';g.fillText('X/Y zero',o[0]+8,o[1]-8);S.pvImg=g.getImageData(0,0,cv.width,cv.height);}
+function drawPos(){if(!S.view||!S.pvImg)return;const cv=$('#pv'),g=cv.getContext('2d');g.putImageData(S.pvImg,0,0);const x=S.view.ox+S.wpos[0]*S.view.k,y=S.view.oy-S.wpos[1]*S.view.k;
+  g.fillStyle='#ffb020';g.beginPath();g.arc(x,y,7,0,7);g.fill();g.strokeStyle='#000';g.lineWidth=2;g.stroke();}
+
+/* ---------- simulator (pretend Grbl 1.1) ---------- */
+class Sim{constructor(){this.m=[-5,-5,-5];this.wco=[-450,-450,-80];this.state='Alarm';this.sub='';this.q=[];this.busy=false;this.abs=true;this.plateTop=-80+15;this.speed=20;this.hold=false;this.pn='';
+    setTimeout(()=>{feed('\r\nGrbl 1.1h [\'$\' for help]\r\n[MSG:\'$H\'|\'$X\' to unlock]\r\n');},300);}
+  out(s){setTimeout(()=>feed(s+'\r\n'),5);}
+  recv(str){for(const ch of str){if(ch==='?'){const w=this.m.map((v,i)=>(v).toFixed(3));this.out('<'+this.state+(this.sub?':'+this.sub:'')+'|MPos:'+w.join(',')+'|FS:0,0|WCO:'+this.wco.map(v=>v.toFixed(3)).join(',')+(this.pn?'|Pn:'+this.pn:'')+'>');continue;}
+      if(ch==='!'){if(this.state==='Run'||this.state==='Jog'){this.hold=true;this.state='Hold';this.sub='0';}continue;}
+      if(ch==='~'){if(this.state==='Hold'){this.hold=false;this.state=this.busy?'Run':'Idle';this.sub='';this.tick();}continue;}
+      if(ch==='\x18'){this.q=[];this.busy=false;this.hold=false;this.state=this.state==='Run'?'Alarm':'Idle';this.sub='';this.out('\r\nGrbl 1.1h [\'$\' for help]');continue;}
+      this.lb=(this.lb||'')+ch;if(ch==='\n'){const l=this.lb.trim();this.lb='';if(l){this.q.push(l);this.tick();}}}}
+  tick(){if(this.busy||this.hold||!this.q.length)return;const l=this.q.shift();this.busy=true;this.exec(l,()=>{this.busy=false;this.out('ok');if(!this.q.length&&!this.hold&&this.state!=='Alarm')this.state='Idle';this.tick();});}
+  exec(l,done){const c=l.toUpperCase();
+    if(c==='$H'){this.state='Home';setTimeout(()=>{this.m=[-1,-1,-1];this.state='Idle';done();},1500);return;}
+    if(c==='$X'){this.state='Idle';this.out('[MSG:Caution: Unlocked]');return done();}
+    if(c[0]==='$'&&!c.startsWith('$J')){return done();}
+    if(this.state==='Alarm'){this.out('error:9');this.busy=false;this.tick();return;}
+    if(/M0?0\b/.test(c)){this.state='Hold';this.sub='0';this.hold=true;const w=()=>{if(!this.hold)done();else setTimeout(w,100);};setTimeout(w,100);return;}
+    const jog=c.startsWith('$J=');let abs=jog?!/G91/.test(c):this.abs;if(!jog){if(/G91/.test(c))this.abs=false;if(/G90/.test(c))this.abs=true;abs=this.abs;}
+    if(/G10\s*L20/.test(c)){['X','Y','Z'].forEach((a,i)=>{const m=c.match(new RegExp(a+'(-?[\\d.]+)'));if(m)this.wco[i]=this.m[i]-(+m[1]);});return done();}
+    if(/G10\s*L2/.test(c)){['X','Y','Z'].forEach((a,i)=>{const m=c.match(new RegExp(a+'(-?[\\d.]+)'));if(m)this.wco[i]=+m[1];});return done();}
+    const tgt=this.m.slice();let any=false;['X','Y','Z'].forEach((a,i)=>{const m=c.match(new RegExp(a+'(-?[\\d.]+)'));if(m){any=true;tgt[i]=abs?(+m[1])+this.wco[i]:this.m[i]+(+m[1]);}});
+    if(/G38\.2/.test(c)){const stopZ=this.plateTop;if(this.m[2]<=stopZ+0.01){this.state='Alarm';this.out('ALARM:4');this.busy=false;this.q=[];return;}
+      if(tgt[2]>stopZ){this.state='Alarm';this.out('ALARM:5');this.busy=false;this.q=[];return;}tgt[2]=stopZ;this.state='Run';this.move(tgt,300,()=>{this.out('[PRB:'+this.m.map(v=>v.toFixed(3)).join(',')+':1]');done();});return;}
+    if(!any)return done();const fm=c.match(/F([\d.]+)/);const f=fm?+fm[1]:3000;this.state=jog?'Jog':'Run';this.move(tgt,/G0?0\b/.test(c)&&!jog?3000:f,done);}
+  move(tgt,f,done){const start=this.m.slice(),d=Math.hypot(...tgt.map((v,i)=>v-start[i])),ms=Math.max(5,d/f*60000/this.speed),t0=performance.now();let held=0,hs=0;
+    const st=()=>{if(this.hold){if(!hs)hs=performance.now();return setTimeout(st,50);}if(hs){held+=performance.now()-hs;hs=0;}const k=Math.min(1,(performance.now()-t0-held)/ms);this.m=start.map((v,i)=>v+(tgt[i]-v)*k);if(k<1)setTimeout(st,16);else done();};st();}}
+function startSim(){S.sim=new Sim();S.port=null;S.writer=null;onConnected('Simulator, 20× speed');}
+
+/* ---------- wiring ---------- */
+$('#connect').onclick=connectUSB;$('#simBtn').onclick=startSim;
+$('#stopBtn').onclick=stopAll;$('#pauseBtn').onclick=togglePause;
+$('#homeBtn').onclick=async()=>{if(S.state==='Alarm'||S.state==='Idle'){send('$H');S.homed=true;}};
+$('#unlockBtn').onclick=()=>send('$X');$('#resetBtn').onclick=()=>{raw('\x18');resetQueues();};
+$$('[data-jog]').forEach(b=>b.onclick=()=>jog(b.dataset.jog[0],b.dataset.jog[1]));
+$$('[data-st]').forEach(b=>b.onclick=()=>{S.step=+b.dataset.st;$$('[data-st]').forEach(x=>x.classList.toggle('on',x===b));});
+$('#goZero').onclick=goZero;$('#zeroXY').onclick=zeroXY;$('#probeBtn').onclick=probeZ;
+$('#plate').value=store.get('plate','');$('#plate').onchange=e=>store.set('plate',+e.target.value);
+$('#sendCmd').onclick=()=>{const v=$('#cmd').value.trim();if(!v)return;if(['?','!','~'].includes(v))raw(v);else send(v);$('#cmd').value='';};
+$('#cmd').onkeydown=e=>{if(e.key==='Enter')$('#sendCmd').click();};
+$('#files').onchange=e=>addFiles(e.target.files);
+const dz=$('#drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over');};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');addFiles(e.dataTransfer.files);};
+$('#jobs').onclick=e=>{const rm=e.target.closest('[data-rm]');if(rm){const i=+rm.dataset.rm;if(S.jobs[i]&&S.jobs[i].status==='running')return;S.jobs.splice(i,1);S.sel=Math.min(S.sel,S.jobs.length-1);renderJobs();selectJob(S.sel);return;}const j=e.target.closest('[data-j]');if(j&&!S.run)selectJob(+j.dataset.j);};
+$('#checklist').onclick=e=>{const a=e.target.closest('[data-ack]');if(a){const k=a.dataset.ack,j=S.jobs[S.sel];if(k==='bitOk'){S.bitOk=S.bitOk?false:(j.tool||j.name);if(S.bitOk&&S.zTool!==S.bitOk)S.zTool=null;}else S[k]=!S[k];renderChecklist();refresh();}if(e.target.closest('[data-probe]'))probeZ();};
+$('#startBtn').onclick=startRun;
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Escape'&&S.connected){e.preventDefault();stopAll();}if(e.key===' '&&S.connected&&(S.run||S.state==='Jog')){e.preventDefault();togglePause();}});
+window.addEventListener('beforeunload',e=>{if(S.run){e.preventDefault();e.returnValue='';}});
+/* hand-off from Admin (same site). Admin pings first; we answer "ready". Jobs come on the BroadcastChannel (or postMessage). */
+const okJobs=d=>d&&d.type==='hg-jobs'&&Array.isArray(d.files)&&d.files.every(f=>f&&typeof f.name==='string'&&typeof f.text==='string');
+try{const bc=new BroadcastChannel('hg-sender');
+  bc.onmessage=e=>{const d=e.data;if(d&&d.type==='hg-ping'){bc.postMessage({type:'hg-sender-ready'});return;}if(okJobs(d)){loadJobs(d.files);bc.postMessage({type:'hg-got',n:d.files.length});}};
+  bc.postMessage({type:'hg-sender-ready'});}catch(e){}
+window.addEventListener('message',e=>{if(e.origin===location.origin&&okJobs(e.data))loadJobs(e.data.files);});
+log('Ready. Connect over USB (Chrome or Edge), or try the 🧪 Simulator first.','sys');refresh();drawPreview();
+</script>
+</body>
+</html>

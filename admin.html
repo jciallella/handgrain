@@ -75,11 +75,16 @@ h3 small{font-family:var(--sans);font-weight:400;font-size:.85rem;color:var(--mu
 .inv .low{color:#9a5a1e;font-weight:600}.inv .out{color:#9a3d22;font-weight:600}.inv .cat{display:inline-block;background:var(--paper2);border-radius:999px;padding:.15rem .6rem;font-size:.78rem}
 .inv .tablewrap{overflow-x:auto}
 @media(max-width:800px){.inv .stats{grid-template-columns:1fr 1fr}}
+.adtabs a.mach{margin-left:.6rem;color:var(--ink);font-weight:600;border:1.5px solid var(--line);border-radius:999px;padding:.4rem .9rem}.adtabs a.mach:hover{border-color:var(--ink)}
+.runh{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}.runh .xsend{margin-left:auto}
+.btn.xsend{background:#3f5a40;border-color:#3f5a40;color:#fff}.btn.xsend:hover{filter:brightness(1.1)}
+.btn.xs{padding:.35rem .6rem;margin-left:.3rem}
+.flash{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:.75rem 1.2rem;border-radius:999px;font-size:.92rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}.flash.on{opacity:1}
 </style>
 </head>
 <body>
 <header class="nav"><a class="logo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain <small style="font-family:var(--sans);font-size:.8rem;color:var(--muted)">Admin</small></a>
-  <nav class="adtabs" aria-label="Admin"><button data-view="orders" class="on">Orders</button><button data-view="inventory">Inventory</button><a href="index.html">View site ↗</a></nav></header>
+  <nav class="adtabs" aria-label="Admin"><button data-view="orders" class="on">Orders</button><button data-view="inventory">Inventory</button><a href="sender.html" target="hg-sender" class="mach">🛠 Machine</a><a href="index.html">View site ↗</a></nav></header>
 <div class="shop" id="ordersView">
   <aside class="side">
     <form id="login" class="login" hidden><b>Shop login</b><input type="password" id="pw" placeholder="Admin password" autocomplete="current-password"><button class="btn small">Open</button><small id="loginMsg"></small></form>
@@ -87,7 +92,7 @@ h3 small{font-family:var(--sans);font-weight:400;font-size:.85rem;color:var(--mu
     <div id="counts" class="counts"></div>
     <ul id="list"></ul>
     <div id="returns" class="returns"></div>
-    <p class="howto">Tick 2+ orders to batch them: one file per bit, with a pause to swap blanks between boards. Needs a sender that honors M0 (gSender, UGS).</p>
+    <p class="howto">Tick 2+ orders to batch them: one file per bit, with a pause to swap blanks between boards. Send the batch to the 🛠 Machine page: it stops at each swap and tells you which blank goes in.</p>
   </aside>
   <main>
     <div id="detail"></div>

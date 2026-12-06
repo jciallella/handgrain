@@ -309,6 +309,54 @@ function cardData(o) {
   return { name: o.name, item, wood: (w && w.name) || s.wood || "", id: o.id, kind, paint: o.kind === "topo" && !!String(o.code || "").split("_")[10],
     knife: (o.d?.extra || []).some(e => e === "knife" || e === "knives") };
 }
+/* ---------- files: one builder for downloads and for the Machine page (same names, same text) ---------- */
+// the topo engine numbers its files 1..n in its own run order; renumber to the shop's pass numbers so extras (frame text) slot in before the cut out
+const topoName = (name, k) => name.replace(new RegExp(`_(\\d+)_${k}(?=[._])`), `_${PASS_ORDER.indexOf(k) + 1}_${k}`);
+const XNUM = { rim: PASS_ORDER.indexOf("v90") + 1, brand: PASS_ORDER.length + 1, coasters: PASS_ORDER.length + 2 };   // frame text before the cut out, brand after everything, coasters on their own blank
+async function orderFiles(which = "all") {
+  const base = normalize({ ...cur(), ...(FULL[CUR] || {}) }), o = view(base, PART), out = [];
+  const tag = `${o.id}${o.partKey ? "_" + o.partKey : ""}`;
+  const want = k => which === "all" || which === k;
+  if (base.kind === "topo") {
+    const r = topoRes(cur()); if (!r) throw new Error("The topo files are still being built. Try again in a few seconds.");
+    PASS_ORDER.forEach(k => { if (r.passes[k] && want(k)) out.push(...r.passes[k].files.map(f => ({ name: topoName(f.name, k), text: f.text }))); });
+  } else {
+    const ps = passesOf(o); PASS_ORDER.forEach(k => { if (ps[k] && want(k)) out.push({ name: `${tag}_${PASS_ORDER.indexOf(k) + 1}_${k}.nc`, text: fileFor(o, k) }); });
+  }
+  if (want("rim") && base.kind === "topo" && base.x?.eng?.where === "rim" && base.code) {
+    const T2 = await import("./topoextras.mjs"); out.push({ name: `${o.id}_${XNUM.rim}_frame-text.nc`, text: T2.rimFile({ id: o.id, code: base.code, eng: base.x.eng, thick: base.thick, tool: TOOLS.v90 }) }); }
+  if (want("coasters") && base.kind === "board" && (base.d?.extra || []).some(e => e.startsWith("coasters"))) {
+    const n = +base.d.extra.find(e => e.startsWith("coasters")).slice(8); out.push({ name: `${o.id}_${XNUM.coasters}_coasters.nc`, text: coasterFile(base, n) }); }
+  if (want("brand")) { const B = await brandMod(), bi = brandInfo(o, geom(o)); if (bi) out.push({ name: `${tag}_${XNUM.brand}_brand.nc`, text: B.brandFile({ id: o.id, title: o.name, width: bi.width, text: bi.text }) }); }
+  return out;
+}
+function batchFiles() {
+  const sel = ORDERS.filter(x => SEL.has(x.id)).flatMap(o => viewsOf(normalize({ ...o, ...(FULL[o.id] || {}) })));
+  return PASS_ORDER.filter(k => sel.some(o => passesOf(o)[k])).map(k => ({ name: `batch_${PASS_ORDER.indexOf(k) + 1}_${k}.nc`, text: batchFor(sel, k) }));
+}
+// Machine page hand-off: reuse its tab if it's open (never reload it mid-job), else open it, then post the files
+const HGBC = (() => { try { return new BroadcastChannel("hg-sender"); } catch { return null; } })();
+let SENDER_WAIT = null;
+if (HGBC) HGBC.onmessage = e => { const d = e.data || {}; if (d.type === "hg-sender-ready" && SENDER_WAIT) { const f = SENDER_WAIT; SENDER_WAIT = null; f(); }
+  if (d.type === "hg-got") flash(`${d.n} file${d.n === 1 ? "" : "s"} on the Machine page ▶`); };
+function flash(t) { let el = document.getElementById("flash"); if (!el) { el = document.createElement("div"); el.id = "flash"; el.className = "flash"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2600); }
+function sendToSender(files) {
+  if (!files.length) { flash("Nothing to send for this order"); return; }
+  if (!HGBC) { files.forEach((f, i) => setTimeout(() => download(f.name, f.text), i * 400)); flash("This browser can't hand off: files downloaded instead"); return; }
+  let w = window.open("", "hg-sender");
+  if (!w) { flash("Allow pop-ups for this site to open the Machine page"); return; }
+  let fresh = false; try { fresh = w.location.href === "about:blank"; } catch {}
+  if (fresh) w.location.href = "sender.html";
+  const msg = { type: "hg-jobs", files };
+  let sent = false; const go = () => { if (sent) return; sent = true; HGBC.postMessage(msg); };
+  SENDER_WAIT = go; HGBC.postMessage({ type: "hg-ping" });
+  setTimeout(() => { if (!sent) { SENDER_WAIT = go; HGBC.postMessage({ type: "hg-ping" }); } }, 1500);   // slow first load: ask again
+  setTimeout(() => { if (!sent) { SENDER_WAIT = null; flash("The Machine page didn't answer. Open it from the header and drop the files in."); } }, 9000);
+  try { w.focus(); } catch {}
+  flash(`Sending ${files.length} file${files.length === 1 ? "" : "s"}…`);
+}
+
 function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = name; a.click(); }
 
 /* ---------- drawing ---------- */
@@ -402,26 +450,26 @@ async function renderDetail() {
     ${big ? `<p class="warn">⚠ Blank is ${Math.ceil(g.bw)}×${Math.ceil(g.bh)} mm — bigger than your ${WORK} mm work area. Cut it in a tiling setup or downsize.</p>` : ""}
     ${thin ? `<p class="warn">⚠ Rough stock is thinner than the finished thickness.</p>` : ""}
     ${o.kind === "topo" ? `<div class="row" style="gap:10px;margin:10px 0"><label class="splitTog" style="display:inline-flex;gap:6px;align-items:center;font-size:.9rem"><input type="checkbox" id="splitBig" ${SPLIT ? "checked" : ""}> Split big files (200k lines)</label>${String(o.code).split("_")[10] ? '<button class="btn ghost" id="paintGuide">Paint guide</button>' : ""}${topoRes(o) ? '<button class="btn ghost" id="setupSheet">Setup sheet</button>' : ""}</div>${(topoRes(o)?.warnings || []).map(w => `<p class="warn">⚠ ${esc(w)}</p>`).join("")}` : ""}
-    <h3>Run order <small>~${total} min machine time · ${keys.length} bit${keys.length > 1 ? "s" : ""}</small></h3>
+    <h3 class="runh">Run order <small>~${total} min machine time · ${keys.length} bit${keys.length > 1 ? "s" : ""}</small><button class="btn xsend" data-sendall title="Open the Machine page with every file for this order, in run order">Send all to X-Carve ▶</button></h3>
     <div class="passes">${keys.map((k, i) => `
       <div class="pass" style="--c:${TOOLS[k].color}">
         <span class="n">${i + 1}</span><div class="pbody"><b>${PASS_NAME[k]}</b><small>${TOOLS[k].name} · DeWalt ${TOOLS[k].rpm}</small>
         <ul>${ps[k].labels.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>
-        <div class="pend"><span>~${ps[k].min} min</span><button class="btn" data-dl="${k}">⬇ .nc</button></div></div>`).join("")}${o.kind === "board" && (o.d.extra || []).some(e => e.startsWith("coasters")) ? (() => { const n = +(o.d.extra.find(e => e.startsWith("coasters")).slice(8)), pl = coasterPlan(n); return `
+        <div class="pend"><span>~${ps[k].min} min</span><button class="btn" data-dl="${k}">⬇ .nc</button><button class="btn ghost xs" data-send="${k}" title="Send this file to the Machine page">▶</button></div></div>`).join("")}${o.kind === "board" && (o.d.extra || []).some(e => e.startsWith("coasters")) ? (() => { const n = +(o.d.extra.find(e => e.startsWith("coasters")).slice(8)), pl = coasterPlan(n); return `
       <div class="pass" style="--c:${TOOLS.e14.color}">
         <span class="n">+</span><div class="pbody"><b>${n} matching coasters</b><small>${TOOLS.e14.name} · separate blank · 3/8" stock</small>
         <ul><li>Blank ${Math.ceil(pl.bw)} × ${Math.ceil(pl.bh)} mm in the same wood, surfaced to 9.5 mm</li><li>${n} rounds, 4" across, 3 tabs each. Sand, ease the edges, oil.</li></ul></div>
-        <div class="pend"><span>~${n * 3} min</span><button class="btn" data-coasters="${n}">⬇ .nc</button></div></div>`; })() : ""}${TX && o.x?.eng?.where === "rim" && o.code ? `
+        <div class="pend"><span>~${n * 3} min</span><button class="btn" data-coasters="${n}">⬇ .nc</button><button class="btn ghost xs" data-send="coasters" title="Send to the Machine page">▶</button></div></div>`; })() : ""}${TX && o.x?.eng?.where === "rim" && o.code ? `
       <div class="pass" style="--c:${TOOLS.v90.color}">
         <span class="n">★</span><div class="pbody"><b>Engrave the frame</b><small>${TOOLS.v90.name} · DeWalt ${TOOLS.v90.rpm} · same zero · run before the cut out</small>
         <ul>${[o.x.eng.l1 && "Bottom: " + o.x.eng.l1, (o.x.eng.l2 || o.x.eng.coords) && "Top: " + [o.x.eng.l2, o.x.eng.coords ? TX.coordsText(o.code) : ""].filter(Boolean).join(" · ")].filter(Boolean).map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
         <div class="brandPv" style="width:110px">${TX.rimSVG({ code: o.code, eng: o.x.eng, thick: o.thick })}</div>
-        <div class="pend"><span>~4 min</span><button class="btn" data-rim>⬇ .nc</button></div></div>` : ""}${bi ? `
+        <div class="pend"><span>~4 min</span><button class="btn" data-rim>⬇ .nc</button><button class="btn ghost xs" data-send="rim" title="Send to the Machine page">▶</button></div></div>` : ""}${bi ? `
       <div class="pass brandp" style="--c:#2b241d">
         <span class="n">${keys.length + 1}</span><div class="pbody"><b>Brand the back <em class="flipTag">flip</em></b><small>90° V-bit · DeWalt dial 4–5 · after sanding</small>
         <ul><li>Board face down. Zero X/Y at the <b>center of the back</b>, Z on the <b>wood</b></li><li>Handgrain mark, ${bi.width} mm wide${bi.text.length ? ` + note: ${esc(bi.text.join(" / "))}` : ""}</li></ul></div>
         <div class="brandPv">${bi.svg}</div>
-        <div class="pend"><span>~${bi.min} min</span><button class="btn" data-brand="${bi.width}">⬇ .nc</button></div></div>` : ""}</div>
+        <div class="pend"><span>~${bi.min} min</span><button class="btn" data-brand="${bi.width}">⬇ .nc</button><button class="btn ghost xs" data-send="brand" title="Send to the Machine page">▶</button></div></div>` : ""}</div>
     ${o.kind === "tray" && o.pockets ? `<h3>Pocket depths</h3><div class="depths">${o.pockets.map(p => `<span>${esc(p.n)} <b>${esc(p.d)} mm</b> <em>${esc(p.bit)}</em></span>`).join("")}</div>` : ""}
     <div class="cols">
       <details class="setup" open><summary>Setup — every board</summary><ol>
@@ -444,21 +492,24 @@ function renderBatch() {
   if (sel.length < 2) return;
   const keys = PASS_ORDER.filter(k => sel.some(o => passesOf(o)[k]));
   $("#batchBody").innerHTML = `<b>${sel.length} blanks</b> → ${keys.length} files, one bit change each:
-    ${keys.map((k, i) => `<button class="btn ghost" data-bdl="${k}">${i + 1}. ${PASS_NAME[k]} ⬇</button>`).join("")}`;
+    ${keys.map((k, i) => `<button class="btn ghost" data-bdl="${k}">${i + 1}. ${PASS_NAME[k]} ⬇</button>`).join("")}
+    <button class="btn xsend" data-sendbatch>Send batch to X-Carve ▶</button>`;
 }
 function render() { renderList(); renderDetail(); renderBatch(); }
 
 document.addEventListener("click", e => {
   const li = e.target.closest("li[data-id]"); if (li && !e.target.matches("input")) { if (CUR !== li.dataset.id) PART = 0; CUR = li.dataset.id; render(); }
   const pt = e.target.closest("[data-part]"); if (pt) { PART = +pt.dataset.part; renderDetail(); }
-  const dl0 = e.target.closest("[data-dl]"); if (dl0 && cur()?.kind === "topo") { const r = topoRes(cur()); if (r) r.passes[dl0.dataset.dl].files.forEach((f, i) => setTimeout(() => download(f.name, f.text), i * 400)); return; }
+  const sd = e.target.closest("[data-send],[data-sendall]"); if (sd) { orderFiles(sd.dataset.send || "all").then(sendToSender).catch(err => flash(err.message)); return; }
+  if (e.target.closest("[data-sendbatch]")) { sendToSender(batchFiles()); return; }
+  const dl0 = e.target.closest("[data-dl]"); if (dl0 && cur()?.kind === "topo") { const r = topoRes(cur()); if (r) r.passes[dl0.dataset.dl].files.forEach((f, i) => setTimeout(() => download(topoName(f.name, dl0.dataset.dl), f.text), i * 400)); return; }
   if (e.target.id === "setupSheet") { const r = topoRes(cur()); if (r) download(cur().id + "_setup.txt", r.setup); }
   if (e.target.id === "paintGuide") { const o = cur(); import("./topo/core.mjs").then(async Cm => { const B = await import("./topo/browser.mjs"), ord = Cm.decodeOrder(o.code), prep = await Cm.previewHeights(ord, B.getTile, { cells: 400 });
     B.paintGuideCanvas(prep, ord, `${o.id} · ${o.summary?.place || "Topo"} · paint guide`).toBlob(b => download(o.id + "_paint-guide.png", b)); }); }
-  const cb = e.target.closest("[data-coasters]"); if (cb) { const o = cur(); download(`${o.id}_coasters.nc`, coasterFile(o, +cb.dataset.coasters)); return; }
-  if (e.target.closest("[data-rim]")) { const o = normalize({ ...cur(), ...(FULL[CUR] || {}) }); import("./topoextras.mjs").then(T2 => download(`${o.id}_frame-text.nc`, T2.rimFile({ id: o.id, code: o.code, eng: o.x.eng, thick: o.thick, tool: TOOLS.v90 }))); return; }
+  const cb = e.target.closest("[data-coasters]"); if (cb) { const o = cur(); download(`${o.id}_${XNUM.coasters}_coasters.nc`, coasterFile(o, +cb.dataset.coasters)); return; }
+  if (e.target.closest("[data-rim]")) { const o = normalize({ ...cur(), ...(FULL[CUR] || {}) }); import("./topoextras.mjs").then(T2 => download(`${o.id}_${XNUM.rim}_frame-text.nc`, T2.rimFile({ id: o.id, code: o.code, eng: o.x.eng, thick: o.thick, tool: TOOLS.v90 }))); return; }
   if (e.target.closest("[data-card]")) { window.open("card.html#" + encodeURIComponent(JSON.stringify(cardData(cur()))), "_blank"); return; }
-  const bdg = e.target.closest("[data-brand]"); if (bdg) { const o = cur(); brandMod().then(B => download(`${o.id}${PART && o.kind === "game" ? "_p" + (PART + 1) : ""}_brand.nc`, B.brandFile({ id: o.id, title: o.name, width: +bdg.dataset.brand, text: brandInfo(normalize(o), geom(normalize(o)))?.text || [] }))); return; }
+  const bdg = e.target.closest("[data-brand]"); if (bdg) { const o = cur(); brandMod().then(B => download(`${o.id}${PART && o.kind === "game" ? "_p" + (PART + 1) : ""}_${XNUM.brand}_brand.nc`, B.brandFile({ id: o.id, title: o.name, width: +bdg.dataset.brand, text: brandInfo(normalize(o), geom(normalize(o)))?.text || [] }))); return; }
   const dl = e.target.closest("[data-dl]"); if (dl) { const o = view(normalize({ ...cur(), ...(FULL[CUR] || {}) }), PART), k = dl.dataset.dl; download(`${o.id}${o.partKey ? "_" + o.partKey : ""}_${PASS_ORDER.indexOf(k) + 1}_${k}.nc`, fileFor(o, k)); }
   const bd = e.target.closest("[data-bdl]"); if (bd) { const sel = ORDERS.filter(x => SEL.has(x.id)).flatMap(o => viewsOf(normalize({ ...o, ...(FULL[o.id] || {}) }))); download(`batch_${PASS_ORDER.indexOf(bd.dataset.bdl) + 1}_${bd.dataset.bdl}.nc`, batchFor(sel, bd.dataset.bdl)); }
 });
