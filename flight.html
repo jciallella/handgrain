@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="maker.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="config.js"></script>
 <script src="site.js"></script>
 <script src="hgcheckout.js"></script>
@@ -29,10 +30,10 @@
   <div class="bld-h reveal"><h2>Design your flight tray</h2><p>Start with Jack's signature carrier or pick a classic layout.</p></div>
   <div class="opts" id="opts"></div>
   <div class="view">
-    <div class="stage" id="stage"><div id="pv" style="width:100%;height:100%;display:grid;place-items:center"></div><span class="dims" id="dims"></span></div>
+    <div class="vtabs" role="tablist"><button class="on" data-view="layout">Layout</button><button data-view="3d">3D</button><button data-view="real">Real look</button></div>
+    <div class="stage" id="stage"><div id="pv" style="width:100%;height:100%;display:grid;place-items:center"></div><div id="v3d"></div><span class="dims" id="dims"></span><span class="hint3" id="hint3">Drag to turn · scroll to zoom</span><span class="busy" id="busy">Building your piece…</span></div>
     <div class="surfs" id="surfs"></div>
     <div class="card sum"><div id="lines"></div><div class="grand"><span>Total</span><span id="grand">$0</span></div>
-      <ul class="incl"><li>Free shipping</li><li>Food-safe oil + wax finish</li><li>Lifetime guarantee</li></ul>
       <div id="co"></div><div id="share"></div></div>
   </div>
 </section>

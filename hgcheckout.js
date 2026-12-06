@@ -20,7 +20,10 @@
   .hgco-f .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .hgco-21{display:flex;gap:8px;align-items:center;font-size:13.5px}
   .hgco-fine{font-size:12px;color:#7a6d5f;margin:2px 0 0;display:flex;gap:6px;align-items:center}
-  .hgco-trust{font-size:12px;color:#3f7a46;margin:0 0 8px;text-align:center}.hgco-trust a{color:inherit}
+  .hgco-trust{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px;padding:0;list-style:none}
+  .hgco-trust li{display:flex;align-items:center;gap:9px;font-size:12.5px;line-height:1.25;color:#4d4237;background:#f7f2ea;border-radius:12px;padding:9px 10px}
+  .hgco-trust svg{flex:none;width:22px;height:22px;stroke:#3f7a46;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .hgco-trust b{display:block;font-weight:600;color:#2b241d}.hgco-trust a{color:inherit;text-decoration:none}.hgco-trust a:hover b{text-decoration:underline}
   .hgco-msg:empty{display:none}.hgco-msg{font-size:13px;color:#b4432c;margin-top:6px}
   .hgco-pay:empty{display:none}.hgco-pay{margin-top:10px;border-radius:12px;overflow:hidden;background:#fff}
   .hgco-done{text-align:center;padding:16px 6px 4px;animation:hgIn .5s ease both}
@@ -64,7 +67,11 @@
         <div class="row2"><input type="text" name="city" placeholder="City" autocomplete="address-level2" value="${esc(S.f.city)}"><input type="text" name="zip" placeholder="State + ZIP" autocomplete="postal-code" value="${esc(S.f.zip)}"></div>` : ""}
         ${n21 ? `<label class="hgco-21"><input type="checkbox" name="age21" ${S.f.age21 ? "checked" : ""}> I'm 21 or older</label>` : ""}
         <p class="hgco-fine">${ICON.lock}${demo ? "Secure checkout by Stripe. Demo mode until Stripe is connected." : "Next: shipping and card, right here. Secure checkout by Stripe."}</p>
-      </form><div class="hgco-msg"></div><div class="hgco-pay"></div></div></div><p class="hgco-trust">✓ Free shipping · ✓ <a href="guarantee.html" target="_blank">Lifetime guarantee</a> · ✓ 30-day returns · ✓ Signed on the back</p><button type="button" class="hgco-go">${S.open ? "Purchase now · " + t : "Checkout · " + t}</button></div>`;
+      </form><div class="hgco-msg"></div><div class="hgco-pay"></div></div></div><ul class="hgco-trust">
+        <li><svg viewBox="0 0 24 24"><path d="M2 6h11v9H2zM13 9h4l3 3v3h-7"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><span><b>Free shipping</b>Anywhere in the US</span></li>
+        <li><a href="guarantee.html" target="_blank" style="display:contents"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span><b>Lifetime guarantee</b>Cracks or splits, we fix it</span></a></li>
+        <li><svg viewBox="0 0 24 24"><path d="M4 9h11a5 5 0 0 1 0 10H9"/><path d="M8 5L4 9l4 4"/></svg><span><b>30-day returns</b>On ready-made pieces</span></li>
+        <li><svg viewBox="0 0 24 24"><path d="M3 20c3-1 4-4 7-4s2 3 5 3 4-3 6-4"/><path d="M14 4l5 5-8 8-5 1 1-5z"/></svg><span><b>Signed by hand</b>Branded on the back</span></li></ul><button type="button" class="hgco-go">${S.open ? "Purchase now · " + t : "Checkout · " + t}</button></div>`;
     const box = el.querySelector(".hgco"), btn = box.querySelector(".hgco-go"), form = box.querySelector("form"), msg = box.querySelector(".hgco-msg");
     requestAnimationFrame(() => box.classList.remove("noanim"));
     form.addEventListener("input", e => { const i = e.target; S.f[i.name] = i.type === "checkbox" ? i.checked : i.value; i.classList.remove("bad"); });

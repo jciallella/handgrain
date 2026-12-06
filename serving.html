@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="maker.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="config.js"></script>
 <script src="site.js"></script>
 <script src="hgcheckout.js"></script>
@@ -22,23 +23,23 @@
   <nav data-hglinks></nav></header>
 <section class="mhero"><img src="img/make/serving-hero.jpg" alt="Walnut serving tray with coffee and pastries">
   <div class="in"><p class="eyebrow">Serving trays</p><h1>Carry it in style.</h1><p class="sub">One solid slab, hollowed into a tray with carved hand-holds. For coffee, breakfast in bed, the ottoman, or the bar cart.</p>
-  <a class="btn light" href="#build">Design yours</a><div class="pts"><span>One solid piece of hardwood</span><span>Carved or brass handles</span><span>Food-safe finish</span></div></div></section>
+  <a class="btn light" href="#build">Design yours</a><div class="pts"><span>One solid piece of hardwood</span><span>Carved or brass handles</span><span>Ships in 7–10 days</span></div></div></section>
 <section class="sect reveal"><p class="eyebrow">Examples from the shop</p><h2>Trays fresh off the bench</h2>
   <div class="exs" data-gallery data-gallery-sub="Made at Handgrain · preview render"><figure><img src="img/make/serving-hero.jpg" alt="Walnut · carved handles" loading="lazy"><figcaption>Walnut · carved handles</figcaption></figure><figure><img src="img/make/serving-2.jpg" alt="Cherry · two wells" loading="lazy"><figcaption>Cherry · two wells</figcaption></figure><figure><img src="img/make/serving-3.jpg" alt="Oval · white oak" loading="lazy"><figcaption>Oval · white oak</figcaption></figure></div></section>
 <section class="bld" id="build">
   <div class="bld-h reveal"><h2>Design your tray</h2><p>Pick a size and shape, then make it yours. The preview is the real cut.</p></div>
   <div class="opts" id="opts"></div>
   <div class="view">
-    <div class="stage" id="stage"><div id="pv" style="width:100%;height:100%;display:grid;place-items:center"></div><span class="dims" id="dims"></span></div>
+    <div class="vtabs" role="tablist"><button class="on" data-view="layout">Layout</button><button data-view="3d">3D</button><button data-view="real">Real look</button></div>
+    <div class="stage" id="stage"><div id="pv" style="width:100%;height:100%;display:grid;place-items:center"></div><div id="v3d"></div><span class="dims" id="dims"></span><span class="hint3" id="hint3">Drag to turn · scroll to zoom</span><span class="busy" id="busy">Building your piece…</span></div>
     <div class="surfs" id="surfs"></div>
     <div class="card sum"><div id="lines"></div><div class="grand"><span>Total</span><span id="grand">$0</span></div>
-      <ul class="incl"><li>Free shipping</li><li>Food-safe oil + wax finish</li><li>Lifetime guarantee</li></ul>
       <div id="co"></div><div id="share"></div></div>
   </div>
 </section>
 <section class="sect reveal"><p class="eyebrow">How it works</p><h2>Made for you, one at a time.</h2>
-  <div class="how"><div><em>01</em><b>Design</b><p>Size, shape, handles and wood. Add a name if you like.</p></div><div><em>02</em><b>Hollow</b><p>We hog out the well from one solid slab, so there are no seams.</p></div><div><em>03</em><b>Finish</b><p>Edges rounded over, sanded smooth, then oiled and waxed.</p></div><div><em>04</em><b>Enjoy</b><p>Ships in 7–10 days, gift-ready.</p></div></div></section>
-<section class="sect reveal faq" style="padding-bottom:80px"><p class="eyebrow">Questions</p><h2>Good to know</h2><details><summary>Is it one piece?</summary><p>Yes. The well is carved out of one solid board, so there are no glued corners to come apart.</p></details><details><summary>Can it get wet?</summary><p>Wipe it with a damp cloth and dry it. No dishwasher. A little board oil every few months keeps it rich.</p></details><details><summary>Carved or brass handles?</summary><p>Carved hand-holds keep it all wood and stack flat. Brass bars are easier to grip with full cups.</p></details></section>
+  <div class="how"><div><em>01</em><b>Design</b><p>Size, shape, handles and wood. Add a name if you like.</p></div><div><em>02</em><b>Hollow</b><p>We hog out the well from one solid slab, so there are no seams.</p></div><div><em>03</em><b>Finish</b><p>Edges rounded over, sanded smooth, sanded silky smooth.</p></div><div><em>04</em><b>Enjoy</b><p>Ships in 7–10 days, gift-ready.</p></div></div></section>
+<section class="sect reveal faq" style="padding-bottom:80px"><p class="eyebrow">Questions</p><h2>Good to know</h2><details><summary>Is it one piece?</summary><p>Yes. The well is carved out of one solid board, so there are no glued corners to come apart.</p></details><details><summary>Carved or brass handles?</summary><p>Carved hand-holds keep it all wood and stack flat. Brass bars are easier to grip with full cups.</p></details></section>
 <div class="mbar"><div><small style="color:var(--mut)">Your tray</small><br><b id="mTot">$0</b></div><button class="btn" id="mGo">Checkout</button></div>
 <footer data-hgfoot></footer>
 <script type="module" src="maker.js"></script>

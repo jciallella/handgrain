@@ -53,7 +53,7 @@ const UI = {
       <div class="chips" style="margin-top:10px">${chipRow("weight", Object.entries(M.weight).map(([k, v]) => [k, v[0], priceTag(v[1])]))}</div>`],
     ["Paint fill", () => `<div class="chips">${Object.entries(M.fills).map(([k, v]) => `<button class="chip${D.fill === k ? " on" : ""}" data-k="fill" data-v="${k}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;background:${v[2] || "linear-gradient(135deg,#c9a676,#8a6a45)"};border:1px solid #0002"></span>${v[0]}<small>${priceTag(v[1])}</small></button>`).join("")}</div>
       <p class="note">Exterior enamel, sanded flush so the edges stay crisp.</p>`],
-    ["Wood", () => woods() + `<p class="note">Finished with 3 coats of marine spar urethane. White oak and walnut weather best outside.</p>`],
+    ["Wood", () => woods() + `<p class="note">Sealed for outdoors. White oak and walnut weather best.</p>`],
     ["Extras", () => tiles("icon", Object.entries(M.icons).map(([k, v]) => [k, v[0], priceTag(v[1]), iconTile(k)])) +
       `<label class="tog" style="margin-top:10px"><input type="checkbox" data-t="border" ${D.border ? "checked" : ""}> Carved border line <small>+${money(M.border)}</small></label>`],
     ["Mounting", () => chips("mount", Object.entries(M.mounts).map(([k, v]) => [k, v[0], priceTag(v[1])]))]
@@ -141,8 +141,18 @@ function partSVG(p, opt = {}) {
   return s + "</svg>";
 }
 let lastP = null;
+let VIEW = "layout", V3 = null, v3p = null;
+async function draw3() {
+  if (VIEW === "layout") return; const st = $("#stage"); st.classList.add("loading");
+  try { if (!V3) { const m = await (v3p ||= import("./maker3d.js")); V3 = m.createViewer($("#v3d"), { kind: KIND }); }
+    V3.setMode(VIEW === "real" ? "real" : "3d"); await V3.show(lastP || makePart(KIND, D), { wood: WOOD(D.wood), surface: surf, brass: D.handles === "brass", mount: D.mount }); }
+  catch (e) { console.error(e); toast("3D view needs a newer browser"); } finally { st.classList.remove("loading"); }
+}
+$$("[data-view]").forEach(b => b.onclick = () => { VIEW = b.dataset.view; $$("[data-view]").forEach(x => x.classList.toggle("on", x === b)); const st = $("#stage");
+  st.classList.toggle("m3", VIEW !== "layout"); st.classList.toggle("real", VIEW === "real"); if (VIEW === "layout") { V3?.stop(); paintSurf(); } else { st.style.background = VIEW === "real" ? "#1e1a16" : "radial-gradient(120% 90% at 50% 35%,#fff 0,#efe6d8 75%,#e6dac7 100%)"; draw3(); } });
+let d3t = 0;
 function draw() {
-  const p = makePart(KIND, D); lastP = p;
+  const p = makePart(KIND, D); lastP = p; if (VIEW !== "layout") { clearTimeout(d3t); d3t = setTimeout(draw3, 180); }
   $("#pv").innerHTML = partSVG(p);
   const inW = (p.W / 25.4).toFixed(1).replace(/\.0$/, ""), inH = (p.H / 25.4).toFixed(1).replace(/\.0$/, "");
   $("#dims").textContent = `${inW}″ × ${inH}″ · 3/4″ thick`;
@@ -156,7 +166,7 @@ function summary() {
 /* ---------- surfaces ---------- */
 function surfBar() {
   const b = $("#surfs"); b.innerHTML = `<span>${KIND === "plaque" ? "On a wall:" : "On a table:"}</span>` + surfs.map(([k, n, css]) => `<button title="${n}" aria-label="${n}" data-sf="${k}" style="background:${css}"></button>`).join("");
-  b.querySelectorAll("[data-sf]").forEach(x => x.onclick = () => { surf = x.dataset.sf; paintSurf(); draw(); });
+  b.querySelectorAll("[data-sf]").forEach(x => x.onclick = () => { surf = x.dataset.sf; if (VIEW === "layout") paintSurf(); draw(); });
   paintSurf();
 }
 function paintSurf() { const s = surfs.find(x => x[0] === surf); $("#stage").style.background = s[2]; $$("[data-sf]").forEach(x => x.classList.toggle("on", x.dataset.sf === surf)); }
@@ -167,6 +177,7 @@ function toast(t) { const d = document.createElement("div"); d.className = "toas
 async function copy() { try { await navigator.clipboard.writeText(shareUrl()); toast("Link copied — paste it anywhere"); } catch { prompt("Copy this link", shareUrl()); } }
 async function share() { const data = { title: "My Handgrain " + M.name.toLowerCase(), url: shareUrl() }; if (navigator.share) { try { await navigator.share(data); } catch {} } else copy(); }
 async function snapBlob() {
+  if (V3 && VIEW !== "layout") return await (await fetch(V3.snapshot())).blob();
   const svg = partSVG(lastP || makePart(KIND, D)), W = 1600, H = 1200, cv = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = cv.getContext("2d");
   const s = surfs.find(x => x[0] === surf); g.fillStyle = s[3]; g.fillRect(0, 0, W, H);
   // inline the wood image so the canvas isn't tainted
