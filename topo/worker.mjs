@@ -13,7 +13,7 @@ self.onmessage = async e => {
     for (const k of plan.runOrder) { const p = plan.passes[k];
       passes[k] = { tool: p.tool, name: p.name, labels: p.labels, min: p.minutes, body: p.lines, files: passFiles(plan, k, id, opt) }; }
     const sim = plan.sim;
-    self.postMessage({ id, ok: true, runOrder: plan.runOrder, passes, minutes: plan.minutes, warnings: plan.warnings, relief: plan.relief, check: plan.check,
+    self.postMessage({ id, ok: true, runOrder: plan.runOrder, passes, minutes: plan.minutes, warnings: plan.warnings, relief: plan.relief, check: plan.check, reach: plan.reach, guide: plan.guide,
       layout: plan.layout, T: plan.T, rough: plan.rough, setup: setupSheet(plan, id, opt), sim: { a: sim.a, nx: sim.nx, ny: sim.ny, g: sim.g }, ms: Math.round(performance.now() - t0) }, [sim.a.buffer]);
   } catch (err) { self.postMessage({ id, error: String(err && err.message || err) }); }
 };

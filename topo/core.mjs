@@ -7,7 +7,7 @@
 // Run order for a smooth board:  surf (surface + hog) → rgh (1/4" rest rough) → ball (1/8" ball finish) → e14 (cut out) → round
 // Run order for a stepped board: surf (surface + hog) → rgh (1/4" terraces)    → d18 (1/8" corners)      → e14 (cut out) → round
 
-export const ENGINE = "topo-core 1.0";
+export const ENGINE = "topo-core 1.1";
 const IN = 25.4;
 
 /* ================================================================ defaults ================================================================ */
@@ -38,13 +38,17 @@ export const TOPO_DEFAULTS = {
   safeAboveMm: 5
 };
 
+// loc = cutting length (mm); shankDia = shank diameter. A 1/8" bit on a 1/4" shank can't reach deeper than loc next to a wall:
+// the engine keeps the shank off the wood there (that spot is left proud) and warns. Set these to the real bits in shop.js TOOLS.
 export const TOPO_TOOLS = {   // keys and numbers match shop.js TOOLS; "ball" is new
   surf:  { name: '1-3/8" surfacing bit',     dia: 34.925, feed: 1500, plunge: 400, doc: 0.8, step: 0.43, rpm: "dial 1–2" },
-  e14:   { name: '1/4" flat end mill',       dia: 6.35,   feed: 1000, plunge: 300, doc: 1.5, step: 0.45, rpm: "dial 3–4" },
-  ball:  { name: '1/8" ball nose',           dia: 3.175,  feed: 1800, plunge: 300, doc: 1.0,              rpm: "dial 2" },
-  d18:   { name: '1/8" flat end mill',       dia: 3.175,  feed: 700,  plunge: 250, doc: 0.8, step: 0.45, rpm: "dial 4–5" },
+  e14:   { name: '1/4" flat end mill',       dia: 6.35,   feed: 1000, plunge: 300, doc: 1.5, step: 0.45, rpm: "dial 3–4", loc: 19.05, shankDia: 6.35 },
+  ball:  { name: '1/8" ball nose',           dia: 3.175,  feed: 1800, plunge: 300, doc: 1.0,              rpm: "dial 2",   loc: 12.7, shankDia: 6.35 },
+  d18:   { name: '1/8" flat end mill',       dia: 3.175,  feed: 700,  plunge: 250, doc: 0.8, step: 0.45, rpm: "dial 4–5", loc: 12.7, shankDia: 6.35 },
   round: { name: '1/8" roundover (1/4" tip)', dia: 6.35, radius: 3.175, feed: 800, plunge: 250, rpm: "dial 3–4" }
 };
+/** Shop TOOLS override per field, so bits without loc/shankDia keep the defaults above. */
+export function mergeTools(t = {}) { const out = {}; for (const k of new Set([...Object.keys(TOPO_TOOLS), ...Object.keys(t || {})])) out[k] = { ...(TOPO_TOOLS[k] || {}), ...((t || {})[k] || {}) }; return out; }
 export const TOPO_PASSES = ["surf", "rgh", "ball", "d18", "e14", "round"];
 export const TOPO_PASS_TOOL = { surf: "surf", rgh: "e14", ball: "ball", d18: "d18", e14: "e14", round: "round" };
 export const TOPO_PASS_NAME = { surf: "Surface + hog relief", rgh: "Rough relief", ball: "Finish relief", d18: "Terrace corners", e14: "Cut out", round: "Roundover" };
@@ -432,12 +436,23 @@ function contourLoops(f, nx, ny, thr) {
 }
 
 /** Ball-nose stage on the fine grid: rest pre-pass (only where needed) → raster finish along X → cross pass on steep slopes → optional guide lines. */
+/** Lowest the tool tip may go so a shank wider than the cutter stays clear of the stock (null when it can't matter). */
+function shankFloor(S, G, tool, T) {
+  if (!tool.loc || !(tool.shankDia > tool.dia)) return null;
+  let lo = Infinity; for (let k = 0; k < S.length; k++) if (S[k] < lo) lo = S[k];
+  if (T - tool.loc <= lo) return null;                      // the deepest spot is within the cutting length: shank never reaches the wood
+  const D = dilateFlat(S, G.nx, G.ny, (tool.shankDia / 2 + 0.71 * G.g) / G.g);
+  for (let k = 0; k < D.length; k++) D[k] = D[k] - tool.loc + 0.3;
+  return D;
+}
 function ballStage(w, F, Sf, Z, tool, o) {
   const { nx, ny, g } = F, R = tool.dia / 2, Bt = ballOffsets(R, g, 0.5 * g), B = ballOffsets(R, g), lineStep = Math.max(1, Math.round(o.stepMm / g));
   const i0 = Math.max(0, Math.ceil(o.region.x0 / g - 0.5)), i1 = Math.min(nx - 1, Math.floor(o.region.x1 / g - 0.5));
   const j0 = Math.max(0, Math.ceil(o.region.y0 / g - 0.5)), j1 = Math.min(ny - 1, Math.floor(o.region.y1 / g - 0.5));
   const rows = []; for (let j = j0; j <= j1; j += lineStep) rows.push(j); if (rows[rows.length - 1] !== j1) rows.push(j1);
   const W = i1 - i0 + 1, tip = rows.map(j => { const a = new Float32Array(W); for (let i = i0; i <= i1; i++) a[i - i0] = ballTip(Z, nx, ny, i, j, Bt); return a; });
+  const shank = shankFloor(Sf, F, tool, o.T); let shankHits = 0;       // stepped shank on a deep board: keep it 0.3 mm off the stock
+  if (shank) rows.forEach((j, r) => { for (let i = i0; i <= i1; i++) { const v = shank[j * nx + i]; if (v > tip[r][i - i0]) { tip[r][i - i0] = v; shankHits++; } } });
   const ci = x => Math.min(nx - 1, Math.max(0, Math.round(x / g - 0.5))), cj = y => Math.min(ny - 1, Math.max(0, Math.round(y / g - 0.5)));
   const ctx = { g, safeZ: o.safeZ, feed: tool.feed, plunge: tool.plunge, bite: o.bite, direct: 3,
     obst: (x, y) => ballTip(Sf, nx, ny, ci(x), cj(y), Bt), floor: (x, y) => ballTip(Z, nx, ny, ci(x), cj(y), Bt) };
@@ -485,7 +500,7 @@ function ballStage(w, F, Sf, Z, tool, o) {
       cflags[j] = slope > tanS ? 1 : 0;
     }
     const cr2 = runsOf(cflags, j0, j1, Math.round(1 / g), Math.round(2 / g)).filter(([a, b]) => (b - a) * g >= 1.5)
-      .map(([a, b]) => { const p = []; for (let j = a; j <= b; j++) p.push([(i + 0.5) * g, (j + 0.5) * g, ballTip(Z, nx, ny, i, j, Bt)]); return p; })
+      .map(([a, b]) => { const p = []; for (let j = a; j <= b; j++) p.push([(i + 0.5) * g, (j + 0.5) * g, Math.max(ballTip(Z, nx, ny, i, j, Bt), shank ? shank[j * nx + i] : -Infinity)]); return p; })
       .filter(p => p.some(q => ballBite(Sf, nx, ny, ci(q[0]), cj(q[1]), q[2], B) > 0.01));
     if (flip) { cr2.reverse(); cr2.forEach(p => p.reverse()); } flip = !flip;
     cross.push(...cr2);
@@ -500,7 +515,7 @@ function ballStage(w, F, Sf, Z, tool, o) {
       let len = 0; for (let k = 1; k < p.length; k++) len += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]);
       if (len < 10) continue;
       const q = [p[0]]; for (let k = 1; k < p.length; k++) if (Math.hypot(p[k][0] - q[q.length - 1][0], p[k][1] - q[q.length - 1][1]) >= 0.5) q.push(p[k]);
-      lines.push(q.map(([x, y]) => [x, y, ballTip(Z, nx, ny, ci(x), cj(y), Bt) - o.lineDepth]));
+      lines.push(q.map(([x, y]) => [x, y, ballTip(Z, nx, ny, ci(x), cj(y), Bt) - o.lineDepth]).filter(([x, y, z]) => !shank || z >= shank[cj(y) * nx + ci(x)]));
     }
     if (lines.length) {
       w.comment(`Contour guide lines, ${fm(o.lineDepth)} mm deep`);
@@ -509,6 +524,7 @@ function ballStage(w, F, Sf, Z, tool, o) {
     }
   }
   lap("lines");
+  stats.shankPct = shank ? 100 * shankHits / (rows.length * W) : 0;
   return stats;
 }
 
@@ -555,11 +571,11 @@ function terraceCorners(w, G, S, Z, tool, levels, o) {
   let traced = 0;
   const floors = [...levels].filter(z => z < o.T - 1e-6).sort((a, b) => b - a);
   for (const zq of floors) {
-    const Ds = dilateFlat(S, nx, ny, rE), Dsafe = dilateFlat(S, nx, ny, rS), paths = [];
+    const Ds = dilateFlat(S, nx, ny, rE), Dsafe = dilateFlat(S, nx, ny, rS), sh = shankFloor(S, G, tool, o.T), paths = [];
     for (const lp of contourLoops(Tr, nx, ny, zq + 0.002)) {
       let cur = [];
       const flush = () => { if (cur.length > 2) { let L = 0; for (let k = 1; k < cur.length; k++) L += Math.hypot(cur[k][0] - cur[k - 1][0], cur[k][1] - cur[k - 1][1]); if (L >= 2) paths.push(cur); } cur = []; };
-      for (const [a, b] of lp) { const x = (a + 0.5) * g, y = (b + 0.5) * g; if (!inR(x, y) || Tr[cell(x, y)] > zq + 0.05 && Ds[cell(x, y)] <= zq + 0.02) { flush(); continue; } if (!cur.length || Math.hypot(x - cur[cur.length - 1][0], y - cur[cur.length - 1][1]) >= 0.3) cur.push([x, y]); }
+      for (const [a, b] of lp) { const x = (a + 0.5) * g, y = (b + 0.5) * g; if (!inR(x, y) || Tr[cell(x, y)] > zq + 0.05 && Ds[cell(x, y)] <= zq + 0.02 || sh && sh[cell(x, y)] > zq) { flush(); continue; } if (!cur.length || Math.hypot(x - cur[cur.length - 1][0], y - cur[cur.length - 1][1]) >= 0.3) cur.push([x, y]); }
       flush();
     }
     if (!paths.length) continue;
@@ -596,7 +612,7 @@ function checkSurface(Sx, G, Zx, R, stepped = false) {
 /* ================================================================ plan ================================================================ */
 /** Build every pass for one order. Returns G-code bodies per pass key (no header/footer) + simulation + warnings. */
 export function planCut(prep, L, order, opt = {}) {
-  const o = { ...TOPO_DEFAULTS, ...opt }, tools = { ...TOPO_TOOLS, ...(opt.tools || {}) }, T = prep.T, rough = Math.max(o.roughStockMm, T);
+  const o = { ...TOPO_DEFAULTS, ...opt }, tools = mergeTools(opt.tools), T = prep.T, rough = Math.max(o.roughStockMm, T);
   const safeZ = T + o.safeAboveMm, stepped = order.style === "st", R = prep.R, warnings = [], passes = {};
   const writer = () => new Writer(o);
   const finishPass = (key, w, labels, threeD) => { if (!w.lines.length) return; passes[key] = { key, tool: TOPO_PASS_TOOL[key], name: TOPO_PASS_NAME[key], labels, lines: w.lines, minutes: Math.max(1, Math.round(w.min * (threeD ? o.accel3D : 1.05))), marks: w.marks }; };
@@ -632,18 +648,20 @@ export function planCut(prep, L, order, opt = {}) {
     if (labels.length) finishPass("rgh", w, labels, true);
   }
   // 3) finish
-  let sim, simG, check;
+  let sim, simG, check, guide = { levels: [], depth: 0 };
   if (!stepped) {
     const w = writer(), t = tools.ball, Sf = prep.g < 0.4 ? unpool2(S, C.nx, C.ny, F.nx, F.ny) : S.slice();
     for (const [x, y, z] of wallPts) stampDisk(F, Sf, x, y, z, tools.e14.dia / 2);
     const lines = (o.contourLines ?? !!order.paint) ? bandLevels(prep, order) : [];
-    const st = ballStage(w, F, Sf, prep.Z, t, { region: regionFor(t.dia / 2), stepMm: o.finishStepMm, steepDeg: o.steepDeg, bite: o.ballMaxBiteMm, safeZ, tol: 0.01, lines, lineDepth: o.contourDepthMm,
+    const st = ballStage(w, F, Sf, prep.Z, t, { T, region: regionFor(t.dia / 2), stepMm: o.finishStepMm, steepDeg: o.steepDeg, bite: o.ballMaxBiteMm, safeZ, tol: 0.01, lines, lineDepth: o.contourDepthMm,
       beforeLines: () => { check = checkSurface(Sf, F, prep.Z, R); } });
     const labels = [];
     if (st.pre) labels.push(`Rest pass where the 1/4" couldn't reach (${st.pre} runs, ≤ ${fm(o.ballMaxBiteMm)} mm bites)`);
     labels.push(`Finish raster along the grain, ${fm(st.stepMm)} mm stepover`);
     if (st.cross) labels.push(`Cross pass on slopes steeper than ${o.steepDeg}°`);
     if (st.lines2) labels.push(`${st.lines2} contour guide lines for painting`);
+    if (st.shankPct > 0.05) warnings.push(`The 1/8" ball's ${fm(t.shankDia)} mm shank would rub on ${st.shankPct.toFixed(1)}% of the surface (cutting length ${fm(t.loc)} mm, carve ${fm(prep.D)} mm deep): those spots are left proud. Use a long-reach ball nose and set its loc/shankDia in TOOLS.`);
+    guide = { levels: lines, depth: o.contourDepthMm };
     finishPass("ball", w, labels, true); sim = Sf; simG = F; if (passes.ball) passes.ball.stageMin = st.min;
   } else {
     const w = writer(), t = tools.d18;
@@ -670,7 +688,13 @@ export function planCut(prep, L, order, opt = {}) {
   if (L.bw > 500 || L.bh > 500) warnings.push(`Blank ${Math.ceil(L.bw)} × ${Math.ceil(L.bh)} mm is bigger than the 500 mm work area.`);
   if (check.proudPct > 1) warnings.push(`${check.proudPct.toFixed(1)}% of the surface has detail finer than the ${stepped ? '1/8" end mill' : '1/8" ball'} can reach (left a little proud — sand it).`);
   const runOrder = TOPO_PASSES.filter(k => passes[k]);
-  return { engine: ENGINE, order, layout: L, T, rough, safeZ, passes, runOrder, warnings,
+  // how far below the top of the board each bit must reach (cutting length + stickout clear of the collet nut)
+  let zlo = Infinity; for (let k = 0; k < prep.Z.length; k++) if (prep.Z[k] < zlo) zlo = prep.Z[k];
+  const reach = {};
+  for (const k of runOrder) { const t = tools[TOPO_PASS_TOOL[k]], d = k === "e14" ? T + 0.3 : k === "round" ? t.radius : k === "surf" ? Math.max(0, rough - T, T - zlo - o.hogAllowMm) : T - zlo;
+    reach[k] = { tool: t.name, depthMm: Math.round(d * 10) / 10, locMm: t.loc || null }; }
+  for (const k of ["rgh", "e14"]) if (reach[k] && reach[k].locMm && reach[k].depthMm > reach[k].locMm + 1) warnings.push(`${reach[k].tool}: cuts ${fm(reach[k].depthMm)} mm below the top but its cutting length is ${fm(reach[k].locMm)} mm. Fine if the shank is the same diameter; give it at least ${Math.ceil(reach[k].depthMm + 6)} mm of stickout so the collet nut stays clear.`);
+  return { engine: ENGINE, order, layout: L, T, rough, safeZ, passes, runOrder, warnings, reach, guide,
     sim: { a: sim, nx: simG.nx, ny: simG.ny, g: simG.g }, target: { a: prep.Z, nx: prep.nx, ny: prep.ny, g: prep.g }, check,
     relief: { depthMm: prep.D, exag: prep.exag, capped: prep.capped, loM: prep.lo, hiM: prep.hi, trueMm: prep.trueMm, dataMm: prep.dataMm, metersPerMm: prep.metersPerMm, zoom: prep.zoom },
     minutes: runOrder.reduce((a, k) => a + passes[k].minutes, 0) };
@@ -710,7 +734,7 @@ export const footer = plan => [`G0 Z${fm(Math.max(plan.rough, plan.T) + 15)}`, "
 /** Full files for one pass, split into parts of ≤ maxLines lines if asked (each part is safe to run on its own, same bit). */
 export function passFiles(plan, key, id, opt = {}) {
   const p = plan.passes[key]; if (!p) return [];
-  const tools = { ...TOPO_TOOLS, ...(opt.tools || {}) }, tool = tools[p.tool], n = plan.runOrder.indexOf(key) + 1, base = `${id}_${n}_${key}`;
+  const tools = mergeTools(opt.tools), tool = tools[p.tool], n = plan.runOrder.indexOf(key) + 1, base = `${id}_${n}_${key}`;
   const max = opt.maxLines || Infinity;
   if (p.lines.length <= max) return [{ name: `${base}.nc`, text: [...header(tool, `${id} · ${p.name}`, plan), ...p.lines, ...footer(plan)].join("\n") }];
   const parts = [], cuts = p.marks.filter(m => m.at > 0 && m.cutAt != null); let from = 0, entry = null;
@@ -725,13 +749,14 @@ export function passFiles(plan, key, id, opt = {}) {
 }
 /** Shop setup sheet, plain text. */
 export function setupSheet(plan, id, opt = {}) {
-  const L = plan.layout, tools = { ...TOPO_TOOLS, ...(opt.tools || {}) }, o = plan.order, r = plan.relief;
+  const L = plan.layout, tools = mergeTools(opt.tools), o = plan.order, r = plan.relief;
   const L1 = [`HANDGRAIN TOPO — ${id}`, `${o.style === "st" ? "Stepped" : "Smooth"} · ${o.edge === "f" ? "framed rim" : "natural edge"} · ${o.wood}${o.paint ? ` · hand-painted (${o.bands} colors)` : ""}`,
     `Board ${fm(L.Lw)} × ${fm(L.Lh)} mm, ${fm(plan.T)} mm thick · blank ${Math.ceil(L.bw)} × ${Math.ceil(L.bh)} mm · rough stock ${fm(plan.rough)} mm`,
     `Carve ${fm(r.depthMm)} mm deep (${r.capped ? "capped " : ""}${fm(r.exag)}× vertical) · terrain ${Math.round(r.loM * 3.28084)}–${Math.round(r.hiM * 3.28084)} ft · map north = ${L.north}`, "",
     "SETUP", "  1. Cut the blank, push it into the corner jig, clamp outside the cut line.", "  2. X/Y zero = jig corner. Z zero = spoilboard top — re-zero Z after every bit change.", "  3. Router ON when a file starts, OFF when it ends. Dust boot on. Vacuum chips between files.", "",
     `RUN ORDER (~${plan.minutes} min machine time)`];
   plan.runOrder.forEach((k, i) => { const p = plan.passes[k], t = tools[p.tool]; L1.push(`  ${i + 1}. ${p.name} — ${t.name} (DeWalt ${t.rpm}) — ~${p.minutes} min — ${id}_${i + 1}_${k}.nc`); p.labels.forEach(l => L1.push(`       · ${l}`)); });
+  if (plan.reach) { L1.push("", "BIT REACH (below the top of the board)"); plan.runOrder.forEach(k => { const r = plan.reach[k]; L1.push(`  · ${r.tool}: ${fm(r.depthMm)} mm${r.locMm ? ` (cutting length ${fm(r.locMm)} mm)` : ""}`); }); }
   L1.push("", "FINISH", "  · Break tabs, sand the edges flush.", o.style === "st" ? "  · Sand terrace tops lightly (180 → 220); keep the step edges crisp." : "  · Sand the relief with a soft pad: 220 only — scallops are ~0.02 mm.",
     o.edge === "f" ? `  · Rim is rounded over by file ${plan.runOrder.indexOf("round") + 1}.` : "  · Ease the carved top edge by hand.", o.paint ? "  · Paint by the paint guide (colors by elevation), then oil." : "  · Food-safe oil, wipe off, 2 coats.");
   if (plan.warnings.length) { L1.push("", "NOTES"); plan.warnings.forEach(wn => L1.push("  ! " + wn)); }
