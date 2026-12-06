@@ -58,10 +58,10 @@ function drawCrop() {
 $("#zoom").oninput = e => { pan.z = +e.target.value; drawCrop(); clearTimeout(drawCrop.t); drawCrop.t = setTimeout(autoMask, 200); };
 
 /* ---------- cut-out: flood the background in from the edges, then brush fixes ---------- */
-/* ---------- AI depth (opt-in: pets.html?ai=1) ----------
+/* ---------- depth cut-out (opt-in: pets.html?depth=1) ----------
    Depth Anything v2 (small, runs in the browser) estimates how close each pixel is. Near = the pet.
    Mask = near pixels (Otsu threshold) kept to the biggest blob; relief = the depth itself + fine detail from the photo. */
-const AI = new URLSearchParams(location.search).has("ai"); let DEPTH = null, depthP = null, depthFor = null;
+const AI = new URLSearchParams(location.search).has("depth"); let DEPTH = null, depthP = null, depthFor = null;
 async function depthMap() {
   if (!AI || !img) return null; const key = img.src + "|" + pan.x + "|" + pan.y + "|" + pan.z + "|" + N.w; if (depthFor === key && DEPTH) return DEPTH;
   $("#aiNote")?.removeAttribute("hidden");
