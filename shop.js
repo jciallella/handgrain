@@ -19,9 +19,9 @@ const TOOLS = {
 };
 TOOLS.rgh = TOOLS.e14; TOOLS.hog = TOOLS.surf;   // "hog" = big tray wells (serving + flight trays) cleared with the surfacing bit   // topo "rough relief" pass runs on the 1/4" end mill
 const PASS_ORDER = ["surf", "hog", "rgh", "ball", "d18", "v90", "e14", "round"];
-const PASS_NAME = { hog: "Hog tray wells (surfacing bit)", rgh: "Rough relief", ball: "Finish relief", surf: "Surface to thickness", d18: "Detail / slots", v90: "Engrave", e14: "Pockets & cut out", round: "Roundover" };
+const PASS_NAME = { hog: "Hog tray wells (surfacing bit)", rgh: "Rough relief", ball: "Finish relief", surf: "Surface to thickness", d18: "Detail / slots", v90: "Chamfer + engrave", e14: "Pockets & cut out", round: "Roundover" };
 const TRAY_KEY = { surf: "hog", e18: "d18", v90: "v90", e14: "e14", round: "round" };   // tray builder job keys → shop passes
-const TRAY_LABEL = { e18: "Paper slots + card dock", v90: "Engraving", e14: "Pockets, rolling station, then cut out with 4 tabs", round: "Roundover top edge (rides the cutout slot)" };
+const TRAY_LABEL = { e18: "Paper slots + card dock", v90: "Chamfer pocket edges + engraving", e14: "Pockets, rolling station, then cut out with 4 tabs", round: "Roundover outer edge, 2 light passes (rides the cutout slot)" };
 
 /* ---------- orders ---------- */
 const SAMPLE = [
@@ -226,7 +226,7 @@ function planBoard(o) {
     if (op) P.e14.push(op);
   }
   P.e14.push(contour(S.e14, SO ? at(SO.pts, S.e14.dia / 2) : rr(g.cx, g.cy, g.w, g.h, g.r, S.e14.dia / 2), top, -0.3, `Outside cutout${SO ? " · " + SHP.SHAPES[d.shape].n.toLowerCase() : ""} (tabs hold the board)`, { z: 3, w: 8, n: 4 }));
-  P.round.push({ tool: S.round, label: "Roundover top edge", passes: [{ pts: SO ? at(SO.pts, S.round.dia / 2) : rr(g.cx, g.cy, g.w, g.h, g.r, S.round.dia / 2), z: top - S.round.radius }] });
+  { const rp = SO ? at(SO.pts, S.round.dia / 2) : rr(g.cx, g.cy, g.w, g.h, g.r, S.round.dia / 2); P.round.push({ tool: S.round, label: "Roundover top edge (2 light passes)", passes: [{ pts: rp, z: top - S.round.radius * 0.5 }, { pts: rp, z: top - S.round.radius }] }); }
   if (d.type === "tray") P.round.push({ tool: S.round, label: "Soften pocket rim", passes: [{ pts: rr(g.cx, g.cy, pk.w, pk.h, pk.r, -S.round.dia / 2), z: top - 1.5 }] });
   const txt = (d.text || "").trim();
   const fine = maskRaster(S.d18, g, (x, W, H) => {

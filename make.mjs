@@ -169,8 +169,8 @@ export function makePart(kind, d0) {
       if (d.shape === "rect") { const r = 20; wells.push(rrect(x0, rim, mid - wall / 2 - x0, H - 2 * rim, r, 10), rrect(mid + wall / 2, rim, x1 - mid - wall / 2, H - 2 * rim, r, 10)); }
       else { const h = H - 2 * rim, r = Math.min(h / 2 - 0.01, (mid - wall / 2 - x0) / 2 - 0.01); wells.push(rrect(x0, rim, mid - wall / 2 - x0, h, r, 14), rrect(mid + wall / 2, rim, x1 - mid - wall / 2, h, r, 14)); } }
     else wells.push(inner);
-    for (const w of wells) { p.hogs.push({ poly: ccw(w), depth: dep, label: "Tray well" }); p.rims.push(closed(offsetPoly(ccw(w), -TIP))); }
-    if (d.handles === "cut") { const sw = 92, sh = 26; for (const cx of [rim + hz / 2 - 2, W - rim - hz / 2 + 2]) { const sl = rrect(cx - sh / 2, H / 2 - sw / 2, sh, sw, sh / 2 - 0.01, 10); p.pockets.push({ poly: ccw(sl), depth: T + 0.3, label: "Hand-hold" }); p.rims.push(closed(offsetPoly(ccw(sl), -TIP))); } }
+    for (const w of wells) { p.hogs.push({ poly: ccw(w), depth: dep, label: "Tray well" }); }
+    if (d.handles === "cut") { const sw = 92, sh = 26; for (const cx of [rim + hz / 2 - 2, W - rim - hz / 2 + 2]) { const sl = rrect(cx - sh / 2, H / 2 - sw / 2, sh, sw, sh / 2 - 0.01, 10); p.pockets.push({ poly: ccw(sl), depth: T + 0.3, label: "Hand-hold" }); } }
     if (d.handles === "brass") { for (const x of [7.5, W - 7.5]) for (const yy of [H / 2 - 48, H / 2 + 48]) p.holes.push([x, yy]); p.holeDepth = 10; }
     if (d.text.trim()) { const w0 = wells[wells.length - 1], xs = w0.map(q => q[0]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, EL = engraveLines(d.text, d.font, wells.length > 1 ? W / 2 : cx, rim / 2 + 0.5, Math.min(11, rim * 0.55), W * 0.5);
       for (const l of EL.lines) if (l.pts.length > 1) p.lines.push({ pts: l.pts, depth: 0.9 }); }
@@ -197,7 +197,7 @@ export function makePart(kind, d0) {
     const shift = rows === 2 && r === 1 && n % 2 ? pitch / 2 : 0, x = edge + D / 2 + c * pitch + shift, t = cols > 1 ? c / (cols - 1) : 0.5;
     const yTop = H - edge - rise * (1 - 4 * (t - 0.5) ** 2) * 0 - r * (rowH + gap), y = yTop - D / 2 - (d.layout === "arc" ? rise * 4 * (t - 0.5) ** 2 : 0);
     spots.push([x, y]); }
-  for (const [x, y] of spots) { const c = circle(x, y, D / 2, 48); p.pockets.push({ poly: c, depth, label: "Glass rings" }); p.rims.push(closed(circle(x, y, D / 2 - TIP, 48)));
+  for (const [x, y] of spots) { const c = circle(x, y, D / 2, 48); p.pockets.push({ poly: c, depth, label: "Glass rings" });
     if (d.chalk) p.pockets.push({ poly: rrect(x - D / 2 + 2, y - D / 2 - 8 - chalkH, D - 4, chalkH, 3, 6), depth: 1.2, label: "Chalk labels" }); }
   if (d.text.trim()) { const EL = d.layout === "paddle" ? engraveLines(d.text, d.font, bodyW + (handle - 20) / 2, H / 2, 12, handle - 34) : engraveLines(d.text, d.font, bodyW / 2, edge / 2 + 1, Math.min(12, edge * 0.5), bodyW * 0.7);
     for (const l of EL.lines) if (l.pts.length > 1) p.lines.push({ pts: l.pts, depth: 0.9 }); }
@@ -224,17 +224,16 @@ function sigFlight(d, M) {
   ];
   finish(p, P.filter((q, i, a) => i === 0 || Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1]) > 0.05));
   const wx0 = 50, wy0 = 17, ww = 166, wh = 156, well = rrect(wx0, wy0, ww, wh, 10, 8);
-  p.hogs.push({ poly: ccw(well), depth: 3.5, label: "Spill well" }); p.rims.push(closed(offsetPoly(ccw(well), -TIP)));
+  p.hogs.push({ poly: ccw(well), depth: 3.5, label: "Spill well" });
   const D = 54, cx = wx0 + ww / 2, cy = wy0 + wh / 2, dx = 42, dy = 39;   // rings fit 2-1/8" taster bases (Jack's glasses); 4 mm wall to the bonus ring
   const spots = [[cx - dx, cy + dy], [cx + dx, cy + dy], [cx - dx, cy - dy], [cx + dx, cy - dy]];
   for (const [x, y] of spots) p.pockets.push({ poly: circle(x, y, D / 2, 48), depth: 13, label: "Glass rings" });
   if (d.count === "5") { p.pockets.push({ poly: circle(cx, cy, D / 2 - 1, 48), depth: 8, label: "Glass rings" }); spots.push([cx, cy]); }
-  for (const [x, y] of spots) p.rims.push(closed(circle(x, y, D / 2 - TIP, 40)));
   // dots: 1 and 2 at the top, 3 and 4 at the bottom, next to their glasses (V-bit cones)
   const dot = (x, y) => p.dots.push({ x, y, depth: 2.4 });
   dot(40, 168); [168, 160].forEach(y => dot(226, y)); [36, 28, 20].forEach(y => dot(40, y)); [44, 36, 28, 20].forEach(y => dot(226, y));
   p.pockets.push({ poly: rrect(228, 120, 46, 7.2, 3.5, 6), depth: 9, label: "Beer card slot" });
-  p.pockets.push({ poly: rrect(234, 54, 30, 42, 13, 10), depth: T + 0.3, label: "Thumb hole" }); p.rims.push(closed(offsetPoly(ccw(rrect(234, 54, 30, 42, 13, 10)), -TIP)));
+  p.pockets.push({ poly: rrect(234, 54, 30, 42, 13, 10), depth: T + 0.3, label: "Thumb hole" });
   p.pockets.push({ poly: rrect(25, 72, 9, 46, 4.4, 8), depth: 2.5, label: "Grip indent" });
   p.pockets.push({ poly: circle(29.5, 95, 4.2, 24), depth: T + 0.3, label: "Hang hole" });
   if (d.text.trim()) { const EL = engraveLines(d.text, d.font, 252, 148, 9, 52); for (const l of EL.lines) if (l.pts.length > 1) p.lines.push({ pts: l.pts, depth: 0.8 }); }

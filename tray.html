@@ -1071,7 +1071,7 @@ const TOOLS={
   e14:{n:'1/4" 2-flute upcut flat end mill',d:6.35,f:1100,p:300,doc:2,so:0.4,rpm:'DeWalt dial 3–4 (~20–22k RPM)'},
   round:{n:'1/8" roundover bit (1/4" tip)',d:6.35,tip:6.35,rad:3.175,f:800,p:250,doc:3.2,so:0.4,rpm:'DeWalt dial 3–4'}
 };
-const JOBS=[{k:'surf',n:'1 · Surface'},{k:'e18',n:'2 · Slots'},{k:'v90',n:'3 · Engrave'},{k:'e14',n:'4 · Pockets + cut out'},{k:'round',n:'5 · Roundover'}];
+const JOBS=[{k:'surf',n:'1 · Surface'},{k:'e18',n:'2 · Slots'},{k:'v90',n:'3 · Chamfer + engrave'},{k:'e14',n:'4 · Pockets + cut out'},{k:'round',n:'5 · Roundover'}];
 const gf=v=>String(Math.round(v*1000)/1000);
 function Gw(tk,title){
   const T=THICK[st.thick].mm,[W,H]=boardMM(),tool=TOOLS[tk];
@@ -1169,15 +1169,18 @@ function genSlots(){
   return gEnd(o);
 }
 async function genChamfer(){
-  const o=Gw('v90','Job 3 of 5 · Engraving (90° V-bit)');
-  if(!st.engrave.trim()){const r=gEnd(o);r.skip=true;r.min=0;return r;}
-  await engrave(o);
+  const o=Gw('v90','Job 3 of 5 · Chamfer pocket edges + engraving (90° V-bit)'),T=o.T,CH=1.0;
+  // edge breaks on solid wood, before the pockets exist: the pocket later removes the inner half of the V, leaving an even 45° chamfer
+  let n=0;for(const it of onItems().filter(i=>!isSlot(i)))for(const pl of placedPolys(it)){const P=[...pl,pl[0]].map(p=>toM(o,p));gZ(o,o.safe,true);gRapid(o,P[0][0],P[0][1]);gZ(o,T+1,true);gZ(o,T-CH,false);P.slice(1).forEach(p=>gCut(o,p[0],p[1]));n++;}
+  if(n)o.L.push('( '+n+' pocket edges chamfered '+CH+' mm deep, before pocketing, so every rim sands evenly )');
+  if(st.engrave.trim())await engrave(o);
+  if(!n&&!st.engrave.trim()){const r=gEnd(o);r.skip=true;r.min=0;return r;}
   return gEnd(o);
 }
 function genRound(){
-  const o=Gw('round','Job 5 of 5 · Roundover top edge (rides in the cutout slot, tabs still holding)'),T=o.T,t=o.tool;
+  const o=Gw('round','Job 5 of 5 · Roundover outer edge, 2 light passes (rides in the cutout slot, tabs still holding)'),T=o.T,t=o.tool;
   const P=roundRectPath(-t.tip/2,-t.tip/2,o.W+t.tip,o.H+t.tip,12+t.tip/2,12).map(p=>toM(o,p));
-  gZ(o,o.safe,true);gRapid(o,P[0][0],P[0][1]);gZ(o,T+1,true);gZ(o,T-t.rad,false);P.slice(1).forEach(p=>gCut(o,p[0],p[1]));
+  for(const z of [T-t.rad*0.5,T-t.rad]){gZ(o,o.safe,true);gRapid(o,P[0][0],P[0][1]);gZ(o,T+1,true);gZ(o,z,false);P.slice(1).forEach(p=>gCut(o,p[0],p[1]));}   // two light passes
   return gEnd(o);
 }
 function genPockets(){
@@ -1239,7 +1242,7 @@ function renderJobSheet(){
   h+='<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><b style="font-size:16px">'+sz.n+' '+sz.d+' · '+D.Tk.n+' '+wd.n+' · '+STYLES[st.style].n+'</b><span class="muted">≈ '+total+' min machine time · rough stock '+(+$('rough').value)+' mm</span></div>';
   h+='<div style="margin:10px 0">'+svg+'</div><div class="muted" style="margin-bottom:8px">Gold numbers = pocket depth in mm from the finished top.</div>';
   h+='<table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="color:var(--mut);text-align:left"><th>#</th><th>Bit</th><th>611 dial</th><th>Cuts</th><th>Time</th><th>Done</th></tr>';
-  const what={surf:'Surface flat to '+gf(D.Tk.mm)+' mm',e18:'Paper slots, card dock',v90:st.engrave.trim()?'Engraving':'No engraving: skip',e14:'Pockets, rolling station, cut out with 4 tabs',round:'Roundover top edge'};
+  const what={surf:'Surface flat to '+gf(D.Tk.mm)+' mm',e18:'Paper slots, card dock',v90:'Chamfer pocket edges'+(st.engrave.trim()?' + engraving':''),e14:'Pockets, rolling station, cut out with 4 tabs',round:'Roundover top edge'};
   JOBS.forEach((J,i)=>{const t=TOOLS[J.k];h+='<tr style="border-top:1px dashed var(--line)"><td>'+(i+1)+'</td><td>'+t.n+'</td><td>'+t.rpm.replace('DeWalt dial ','').replace(/ \(.*\)/,'')+'</td><td>'+what[J.k]+'</td><td>~'+GJOBS[J.k].min+'m</td><td>☐</td></tr>';});
   h+='</table><h3>Every bit change</h3><div style="font-size:13px">☐ Zero Z on the <b>spoilboard</b> · ☐ X/Y stays at board front-left · ☐ Dust boot on, vac running · ☐ Air-cut the first time you run a new file</div>';
   h+='<h3>Depths</h3><div style="font-size:13px;columns:2">'+D.pockets.map(p=>'<div>'+esc(p.n)+' · <b>'+p.d+' mm</b> <span class="muted">'+p.bit+'</span></div>').join('')+'</div>';

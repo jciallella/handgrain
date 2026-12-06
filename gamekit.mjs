@@ -11,7 +11,7 @@ export const TOOLS = {
   surf:  { n: '1-3/8" surfacing bit',             d: 34.925, f: 1500, p: 400, doc: 1.5, so: 0.43, rpm: "DeWalt dial 1–2" },
   round: { n: '1/8" roundover bit (1/4" tip)',    d: 6.35,  tip: 6.35, rad: 3.175, f: 800, p: 250, rpm: "DeWalt dial 3–4" }
 };
-export const JOBS = [{ k: "e18", n: "Peg holes" }, { k: "v90", n: "Engrave lines + text" }, { k: "e14", n: "Pockets, then cut out" }, { k: "round", n: "Roundover edges" }];
+export const JOBS = [{ k: "e18", n: "Peg holes" }, { k: "v90", n: "Chamfer edges + engrave" }, { k: "e14", n: "Pockets, then cut out" }, { k: "round", n: "Roundover edges" }];
 const R14 = TOOLS.e14.d / 2, TIP = TOOLS.round.tip / 2, RAD = TOOLS.round.rad;
 
 /* ---------- geometry helpers ---------- */
@@ -150,8 +150,8 @@ function boardPart(d) {
   } else if (d.game === "mancala") {
     const { W, H, cup, pitch, sw, sh } = S, x0 = (W - 5 * pitch) / 2, cr = cup / 2, dy = cr + 5, depth = Math.max(6, +(T - 7.5).toFixed(1));
     p = part("board", "Board", d.wood, W, H, T);
-    for (let i = 0; i < 6; i++) [H / 2 - dy, H / 2 + dy].forEach(y => { p.pockets.push({ poly: circle(x0 + i * pitch, y, cr), depth, label: "Cups" }); p.rims.push(closed(circle(x0 + i * pitch, y, cr - TIP))); });
-    [x0 - cr - 8 - sw, x0 + 5 * pitch + cr + 8].forEach(x => { const st = rrect(x, (H - sh) / 2, sw, sh, sw / 2 - 0.01, 10); p.pockets.push({ poly: st, depth, label: "Stores" }); p.rims.push(closed(offsetPoly(st, -TIP))); });
+    for (let i = 0; i < 6; i++) [H / 2 - dy, H / 2 + dy].forEach(y => { p.pockets.push({ poly: circle(x0 + i * pitch, y, cr), depth, label: "Cups" }); });
+    [x0 - cr - 8 - sw, x0 + 5 * pitch + cr + 8].forEach(x => { const st = rrect(x, (H - sh) / 2, sw, sh, sw / 2 - 0.01, 10); p.pockets.push({ poly: st, depth, label: "Stores" }); });
     p.textBox = { x: x0 - cr, y: H / 2 + dy + cr + 3, w: 5 * pitch + cup, h: Math.min(13, H - (H / 2 + dy + cr) - 6) };
     addOutline(p, rrect(0, 0, W, H, 12), sideTabs(W, H));
   } else if (d.game === "go") {
@@ -266,7 +266,12 @@ export function jobsFor(P, title = "") {
     for (const [x, y] of P.holes) { j.Z(T + 1, true); j.go(x, y); let prev = T; for (let z = T - 3; ; z -= 3) { z = Math.max(z, T - P.holeDepth); if (prev < T) j.Z(prev + 0.5, true); j.Z(z, false); j.Z(T + 0.5, true); prev = z; if (z <= T - P.holeDepth) break; } j.plunges = (j.plunges || 0) + 1; }
     if (P.holes.length) j.L.push(`( ${P.holes.length} holes, ${gf(P.holeDepth)} mm deep, pecked 3 mm at a time )`);
     if (P.cutTool === "e18") cutOut(j, P); out.e18 = j.end(); }
-  { const j = new Job("v90", `${title} · Engrave lines + text (90° V-bit)`, P), T = P.T;
+  { const j = new Job("v90", `${title} · Chamfer edges, engrave lines + text (90° V-bit)`, P), T = P.T;
+    // Edge breaks first, on solid wood: trace every pocket / well / hole edge before it is cut. The pocket later removes the inner
+    // half of the V, leaving an even 45° chamfer on the rim, so sanding is quick and even and no big bit ever touches a thin wall.
+    const CH = P.chamfer ?? 1.0; let nCh = 0;
+    if (CH > 0) for (const pk of [...(P.hogs || []), ...P.pockets]) { if (pk.depth < 2 || pk.noChamfer) continue; const loop = closed(pk.poly); j.path(loop, T - CH); nCh++; }
+    if (nCh) j.L.push(`( ${nCh} edge chamfers, ${gf(CH)} mm deep = ${gf(2 * CH)} mm wide, cut before the pockets so every rim gets the same bevel )`);
     for (const l of P.lines) j.path(l.pts, (l.top ?? T) - l.depth);
     for (const dt of P.dots) { j.Z(T + 1, true); j.go(dt.x, dt.y); j.Z(T - dt.depth, false); j.plunges = (j.plunges || 0) + 1; }
     const TT = P.textTop ?? T; for (const s of P.text || []) j.path(s.map(q => [q[0], q[1], TT - Math.min(1.6, Math.max(0.2, q[2] || 0.5))]), TT - Math.min(1.6, Math.max(0.2, s[0][2] || 0.5)));
@@ -277,8 +282,10 @@ export function jobsFor(P, title = "") {
     for (const g of P.grooves || []) { let lv = 0; while (lv < g.depth - 1e-6) { lv = Math.min(g.depth, lv + t.doc); j.path(g.pts, T - lv); } }
     if (P.cutTool !== "e18") cutOut(j, P);
     out.e14 = { ...j.end(), warn }; }
-  { const j = new Job("round", `${title} · Roundover (rides the cutout slot, tabs still holding)`, P), T = P.T;
-    for (const r of P.rims) j.path(r, T - RAD); out.round = j.end(); }
+  { const j = new Job("round", `${title} · Roundover outer edge (2 light passes, tabs still holding)`, P), T = P.T;
+    for (const r of P.rims) { j.path(r, T - RAD * 0.5); j.path(r, T - RAD); }   // two light passes: half depth, then full, so the bit never bites hard
+    if (P.rims.length) j.L.push("( outer edge only, two light passes; tabs still hold the part. Inner edges were chamfered with the V-bit before they were cut )");
+    out.round = j.end(); }
   return out;
 }
 export { tabsOn, closed, dense };
