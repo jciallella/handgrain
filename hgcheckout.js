@@ -20,6 +20,8 @@
   .hgco-f .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .hgco-21{display:flex;gap:8px;align-items:center;font-size:13.5px}
   .hgco-fine{font-size:12px;color:#7a6d5f;margin:2px 0 0;display:flex;gap:6px;align-items:center}
+  .hgco-allin{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.4;color:#4d4237;margin:2px 0 10px;padding:10px 12px;border:1px dashed #c9b394;border-radius:12px;background:#fffdf9}
+  .hgco-allin svg{flex:none;width:20px;height:20px;stroke:#8a6a45;fill:none;stroke-width:1.7;stroke-linejoin:round;margin-top:1px}.hgco-allin b{color:#2b241d}
   .hgco-trust{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px;padding:0;list-style:none}
   .hgco-trust li{display:flex;align-items:center;gap:9px;font-size:12.5px;line-height:1.25;color:#4d4237;background:#f7f2ea;border-radius:12px;padding:9px 10px}
   .hgco-trust svg{flex:none;width:22px;height:22px;stroke:#3f7a46;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -30,12 +32,14 @@
   .hgco-done .ck{width:54px;height:54px;border-radius:50%;background:#3f7a46;display:grid;place-items:center;margin:0 auto 10px;animation:hgPop .5s cubic-bezier(.2,1.4,.4,1) both}
   .hgco-done a{color:#2b241d;font-weight:600}.hgco-done b{display:block;font-family:Fraunces,Georgia,serif;font-size:20px}.hgco-done p{font-size:13px;color:#7a6d5f;margin:6px 0 0}
   @keyframes hgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes hgPop{from{transform:scale(.4)}to{transform:scale(1)}}
-  .hgshare{display:grid;grid-template-columns:1.25fr 1fr auto;gap:8px;margin-top:12px;align-items:center}
-  .hgshare button{font:inherit;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:999px;padding:9px 12px;transition:all .2s;white-space:nowrap}
-  .hgshare svg{width:16px;height:16px;flex:none}
-  .hs-share{background:#c89b6a;color:#2b241d;border:0;font-weight:700}.hs-share:hover{background:#d6ab7c}
-  .hs-save{background:#fff;color:#2b241d;border:1.5px solid #2b241d;font-weight:600}.hs-save:hover{background:#2b241d;color:#f6f1e9}
-  .hs-copy{background:none;border:0;color:#7a6d5f;text-decoration:underline;text-underline-offset:3px;padding:9px 4px!important}.hs-copy:hover{color:#2b241d}
+  .hgshare{margin-top:18px;padding-top:16px;border-top:1px solid #e3d8c7}
+  .hgshare .hs-h{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#7a6d5f;margin:0 0 10px;text-align:center}
+  .hgshare .hs-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .hgshare button{font:inherit;font-size:13px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:14px;padding:12px 6px;
+    background:#fbf8f3;color:#2b241d;border:1px solid #e3d8c7;transition:background .2s,border-color .2s,transform .2s,box-shadow .2s}
+  .hgshare button:hover{background:#fff;border-color:#c89b6a;transform:translateY(-2px);box-shadow:0 10px 18px -12px rgba(60,40,20,.45)}
+  .hgshare button:active{transform:none}
+  .hgshare svg{width:19px;height:19px;flex:none;color:#8a6a45}
   @media (prefers-reduced-motion:reduce){.hgco-panel{transition:none}}`;
   if (!document.getElementById("hgco-css")) { const st = document.createElement("style"); st.id = "hgco-css"; st.textContent = css; document.head.appendChild(st); }
 
@@ -46,7 +50,7 @@
     lock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
     check: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
   };
-  const shareHTML = () => `<div class="hgshare"><button type="button" class="hs-share" data-hs="share">${ICON.share}Share</button><button type="button" class="hs-save" data-hs="save">${ICON.save}Save image</button><button type="button" class="hs-copy" data-hs="copy">${ICON.copy}Copy link</button></div>`;
+  const shareHTML = () => `<div class="hgshare"><p class="hs-h">Not ready yet? Keep your design</p><div class="hs-row"><button type="button" class="hs-share" data-hs="share">${ICON.share}Share</button><button type="button" class="hs-save" data-hs="save">${ICON.save}Save image</button><button type="button" class="hs-copy" data-hs="copy">${ICON.copy}Copy link</button></div></div>`;
   function bindShare(root, h) { root.querySelectorAll("[data-hs]").forEach(b => b.onclick = () => h[b.dataset.hs] && h[b.dataset.hs]()); }
 
   let stripeP = null;
@@ -67,8 +71,8 @@
         <div class="row2"><input type="text" name="city" placeholder="City" autocomplete="address-level2" value="${esc(S.f.city)}"><input type="text" name="zip" placeholder="State + ZIP" autocomplete="postal-code" value="${esc(S.f.zip)}"></div>` : ""}
         ${n21 ? `<label class="hgco-21"><input type="checkbox" name="age21" ${S.f.age21 ? "checked" : ""}> I'm 21 or older</label>` : ""}
         <p class="hgco-fine">${ICON.lock}${demo ? "Secure checkout by Stripe. Demo mode until Stripe is connected." : "Next: shipping and card, right here. Secure checkout by Stripe."}</p>
-      </form><div class="hgco-msg"></div><div class="hgco-pay"></div></div></div><ul class="hgco-trust">
-        <li><svg viewBox="0 0 24 24"><path d="M2 6h11v9H2zM13 9h4l3 3v3h-7"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><span><b>Free shipping</b>Anywhere in the US</span></li>
+      </form><div class="hgco-msg"></div><div class="hgco-pay"></div></div></div><p class="hgco-allin"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span><b>One price, all in.</b> What you see is what you pay. Nothing added at checkout.</span></p><ul class="hgco-trust">
+        <li><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><b>Secure checkout</b>Powered by Stripe</span></li>
         <li><a href="guarantee.html" target="_blank" style="display:contents"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span><b>Lifetime guarantee</b>Cracks or splits, we fix it</span></a></li>
         <li><svg viewBox="0 0 24 24"><path d="M4 9h11a5 5 0 0 1 0 10H9"/><path d="M8 5L4 9l4 4"/></svg><span><b>30-day returns</b>On ready-made pieces</span></li>
         <li><svg viewBox="0 0 24 24"><path d="M3 20c3-1 4-4 7-4s2 3 5 3 4-3 6-4"/><path d="M14 4l5 5-8 8-5 1 1-5z"/></svg><span><b>Signed by hand</b>Branded on the back</span></li></ul><button type="button" class="hgco-go">${S.open ? "Purchase now · " + t : "Checkout · " + t}</button></div>`;

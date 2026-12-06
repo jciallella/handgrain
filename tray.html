@@ -520,7 +520,7 @@ async function loadAsset(path){if(DATA[path]||MISSING.has(path))return;try{const
   const im=new Image();im.src=DATA[path];await im.decode().catch(()=>{});IMGEL[path]=im;}catch(e){MISSING.add(path);}}
 const assetOK=path=>!!DATA[path];
 let UID=1;
-const SIZES={pocket:{n:'Pocket',d:'9×6"',in:[9,6],p:65,why:'Travel size. A lighter, papers and pokers. Fits a backpack.'},small:{n:'Small',d:'12×8"',in:[12,8],p:89,why:'Your daily tray. Room for a grinder and a small CVault next to a full rolling deck.'},medium:{n:'Medium',d:'16×10"',in:[16,10],p:110,why:'Most popular. Your whole kit plus a big rolling deck, with space to spare.'},large:{n:'Large',d:'18×12"',in:[18,12],p:139,why:'The session tray. Fits a 3" grinder, a 2-liter CVault and everything else.'},xl:{n:'XL',d:'18×15"',in:[18,15],p:169,why:'Coffee-table statement piece. Two of everything, still easy to carry.'}};
+const SIZES={pocket:{n:'Pocket',d:'9×6"',in:[9,6],p:65,why:'Travel size. A lighter, papers and pokers. Fits a backpack.'},small:{n:'Small',d:'12×8"',in:[12,8],p:90,why:'Your daily tray. Room for a grinder and a small CVault next to a full rolling deck.'},medium:{n:'Medium',d:'16×10"',in:[16,10],p:110,why:'Most popular. Your whole kit plus a big rolling deck, with space to spare.'},large:{n:'Large',d:'18×12"',in:[18,12],p:140,why:'The session tray. Fits a 3" grinder, a 2-liter CVault and everything else.'},xl:{n:'XL',d:'18×15"',in:[18,15],p:170,why:'Coffee-table statement piece. Two of everything, still easy to carry.'}};
 const WOODS={
   maple:{n:'Hard maple',base:'#e4cfa4',dark:'#b08d5c',m:1},
   oak:{n:'White oak',base:'#c9a978',dark:'#8a6a42',m:1,img:'oak'},
@@ -582,6 +582,7 @@ const CAT={
 };
 for(const k in CAT)if(CAT[k].slot){const L=CAT[k].slot;CAT[k].prims=()=>[rrP(0,0,L+2*st.clr,st.slotW,1.5,false)];}
 const EXTRAS={stash:{n:'Matching stash box, stainless-lined',p:69,img:'stash-box'},grinderWood:{n:'Stainless grinder, matching wood cap',p:59,img:'grinder-wood'},cardEng:{n:'Engraved steel scraper card',p:14.99,img:'scraper-engraved'},card:{n:'Stainless steel scraper card',p:4.99,img:'scraper'},chika:{n:'Large stainless shears',p:19.99,img:'scissors-steel'},scissors:{n:'Stainless steel scissors',p:12.99,img:'scissors-steel'},pok3:{n:'Bamboo pokers, 3 pack',p:1.49,img:'pokers'},cones32:{n:'RAW Classic King cones, 32 pack',p:11.99,img:'cones'},raw3:{n:'RAW Classic 1¼, 3 booklets',p:5.99,img:'paper-brown'},zz3:{n:'Zig-Zag 1¼, 3 booklets',p:5.49,img:'paper-white'},tips3:{n:'RAW tips, 3 booklets',p:3.99,img:'tips'},wick20:{n:'Hemp wick, 20 ft',p:4.99,img:'wick'},oil:{n:'Board care oil',p:8.99,img:'oil'}};
+syncPrices();
 const PHOTO_TYPES={lighter:{n:'Lighter',prod:'bic'},grinder:{n:'Grinder',prod:'g25',round:1},container:{n:'Container',prod:'cvs',round:1},scissors:{n:'Scissors',prod:'scissors'},poker:{n:'Poker',prod:'pokers'},papers:{n:'Papers → slot'},other:{n:'Other'},ignore:{n:'Ignore'}};
 const TEMPLATES=[
   {id:'classic',n:'The Classic',d:'Gear up top, big rolling area below',size:'medium',wood:'walnut',style:'classic',zone:'bottom',items:['bic','rawkss','g25','cvs','pokers','scissors']},
@@ -706,12 +707,15 @@ function applyTpl(t,s){Object.assign(s,{size:t.size,wood:t.wood,style:t.style,ri
 // ---------- pricing ----------
 function product(it){if(it.kind==='photo'){const p=PHOTO_TYPES[it.type];return p&&p.prod?CAT[p.prod].prod:null;}return CAT[it.cat].prod||null;}
 function money(v){return '$'+v.toFixed(2).replace(/\.00$/,'');}
-function quote(s=st){
+// house rule (pricing.mjs): our work in round $5, retail gear in whole dollars
+function R5(v){return v>0?Math.max(5,Math.round(v/5)*5):0;}
+var _priced=false;function syncPrices(){if(_priced)return;_priced=true;for(const k in CAT){const p=CAT[k].prod;if(p)p.p=Math.max(1,Math.round(p.p));}for(const k in EXTRAS)EXTRAS[k].p=['stash','grinderWood','cardEng','card'].includes(k)?R5(EXTRAS[k].p):Math.max(1,Math.round(EXTRAS[k].p));}
+function quote(s=st){syncPrices();
   const sz=SIZES[s.size],wd=WOODS[s.wood],sty=STYLES[s.style],on=onItems(s),board=[];
-  board.push([sz.n+' '+sz.d+' · '+THICK[s.thick].n+' '+wd.n,Math.round(sz.p*wd.m*THICK[s.thick].m)]);
+  board.push([sz.n+' '+sz.d+' · '+THICK[s.thick].n+' '+wd.n,R5(sz.p*wd.m*THICK[s.thick].m)]);
   if(sty.p)board.push([sty.n+(s.style==='river'?' · '+RIVERS[s.river].n:''),sty.p]);
   const extraP=Math.max(0,on.length-6);if(extraP)board.push([extraP+' extra pocket'+(extraP>1?'s':'')+' · $5 ea',extraP*5]);
-  const ph_=on.filter(i=>i.kind==='photo').length;if(ph_)board.push(['Custom-fit tracing · '+ph_+' pocket'+(ph_>1?'s':''),ph_*3]);
+  const ph_=on.filter(i=>i.kind==='photo').length;if(ph_)board.push(['Custom-fit tracing · '+ph_+' pocket'+(ph_>1?'s':''),ph_*5]);
   if(s.engrave.trim())board.push(['Engraving: "'+s.engrave.trim()+'"',15]);
   const boardTotal=board.reduce((a,b)=>a+b[1],0);
   const gear=on.filter(i=>i.buy&&product(i)).map(i=>[product(i).n,product(i).p]);

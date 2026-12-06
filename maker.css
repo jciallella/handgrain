@@ -69,7 +69,7 @@ input.big{font-size:26px;font-family:var(--serif);letter-spacing:.04em;padding:1
 .sum{margin-top:14px}
 .line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:14px;border-bottom:1px dashed var(--line)}
 .grand{display:flex;justify-content:space-between;align-items:baseline;border-top:1.5px solid var(--fg);margin-top:10px;padding-top:10px;font-family:var(--serif);font-size:32px;font-weight:600}
-.grand small{font:400 12px Inter,sans-serif;color:var(--mut)}
+.grand small{display:block;font:500 12px Inter,sans-serif;color:var(--ok);margin-top:2px}
 .incl{font-size:13px;color:var(--mut);margin:8px 0 0;padding-left:18px}
 .mbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#f6f1e9ee;border-top:1px solid var(--line);padding:10px 16px;display:none;justify-content:space-between;align-items:center;backdrop-filter:blur(10px)}
 .mbar b{font-family:var(--serif);font-size:22px;font-weight:600}

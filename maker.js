@@ -1,6 +1,7 @@
 // Builder for plaques.html, serving.html, flight.html. The page sets <body data-kind="plaque|serving|flight">.
 // Price and geometry come from make.mjs (the same code the checkout server and the admin use).
 import { MAKE, quoteMake, makePart, cleanMake, makeSummary } from "./make.mjs";
+import { r5 } from "./pricing.mjs";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const C = window.HG_CONFIG || {}, KIND = document.body.dataset.kind, M = MAKE[KIND];
@@ -47,7 +48,7 @@ const UI = {
     ["Your number", () => `<label class="f" for="fNum">House number</label><input id="fNum" class="big" type="text" maxlength="6" inputmode="text" autocomplete="off" value="${esc(D.num)}">
       <label class="f" for="fSt" style="margin-top:12px">Street or family name <small>(optional)</small></label><input id="fSt" type="text" maxlength="26" placeholder="Birch Lane" value="${esc(D.street)}">`,
       () => { $("#fNum").oninput = e => set({ num: e.target.value }, true); $("#fSt").oninput = e => set({ street: e.target.value }, true); }],
-    ["Size", () => chips("size", Object.entries(M.sizes).map(([k, v]) => [k, v[0], money(Math.round(v[3] * M.woods[D.wood][1]))])) + `<div class="chips" style="margin-top:8px">${chipRow("orient", Object.entries(M.orient).map(([k, v]) => [k, v]))}</div>`],
+    ["Size", () => chips("size", Object.entries(M.sizes).map(([k, v]) => [k, v[0], money(r5(v[3] * M.woods[D.wood][1]))])) + `<div class="chips" style="margin-top:8px">${chipRow("orient", Object.entries(M.orient).map(([k, v]) => [k, v]))}</div>`],
     ["Shape", () => tiles("shape", Object.entries(M.shapes).map(([k, v]) => [k, v[0], priceTag(v[1]), svgShape("plaque", k)]))],
     ["Lettering", () => `<div class="row2"><div><label class="f">Number font</label>${select("font", M.fonts)}</div><div><label class="f">Street font</label>${select("streetFont", M.fonts)}</div></div>
       <div class="chips" style="margin-top:10px">${chipRow("weight", Object.entries(M.weight).map(([k, v]) => [k, v[0], priceTag(v[1])]))}</div>`],
@@ -59,7 +60,7 @@ const UI = {
     ["Mounting", () => chips("mount", Object.entries(M.mounts).map(([k, v]) => [k, v[0], priceTag(v[1])]))]
   ],
   serving: [
-    ["Size", () => chips("size", Object.entries(M.sizes).map(([k, v]) => [k, v[0], money(Math.round(v[3] * M.woods[D.wood][1]))]))],
+    ["Size", () => chips("size", Object.entries(M.sizes).map(([k, v]) => [k, v[0], money(r5(v[3] * M.woods[D.wood][1]))]))],
     ["Shape", () => tiles("shape", Object.entries(M.shapes).map(([k, v]) => [k, v[0], priceTag(v[1]), svgShape("serving", k)]))],
     ["Handles", () => chips("handles", Object.entries(M.handles).map(([k, v]) => [k, v[0], priceTag(v[1])]))],
     ["Well", () => chips("depth", Object.entries(M.depth).map(([k, v]) => [k, v[0], priceTag(v[1])])) + `<div class="chips" style="margin-top:8px">${chipRow("divide", Object.entries(M.divide).map(([k, v]) => [k, v[0], priceTag(v[1])]))}</div>`],
@@ -70,7 +71,7 @@ const UI = {
   flight: [
     ["Layout", () => tiles("layout", Object.entries(M.layouts).map(([k, v]) => [k, v[0], k === "sig" ? "Thumb-hole carry · spill well" : priceTag(v[1]), svgShape("flight", k)]))
       + (D.layout === "sig" ? `<p class="note">Jack's own design: thumb through the hole, fingers over the top, the tray cradles every glass. Slosh lands in the spill well, not the floor. Dots match the beer card. Hang it by the little hole.</p>` : "")],
-    ["Glasses", () => (D.layout === "sig" ? chips("count", [["4", "4 glasses"], ["5", "4 + bonus center"]]) : chips("count", Object.entries(M.counts).map(([k, v]) => [k, `${k} glasses`, money(Math.round(v * M.woods[D.wood][1]))])))
+    ["Glasses", () => (D.layout === "sig" ? chips("count", [["4", "4 glasses"], ["5", "4 + bonus center"]]) : chips("count", Object.entries(M.counts).map(([k, v]) => [k, `${k} glasses`, money(r5(v * M.woods[D.wood][1]))])))
       + (D.layout === "sig" ? `<p class="note">Rings fit 5 oz taster glasses with a 2-1/8″ base, deep enough that they don't tip when you carry it.</p>` : `<div class="chips" style="margin-top:8px">${chipRow("glass", Object.entries(M.glasses).map(([k, v]) => [k, v[0]]))}</div>`)],
     ["Wood", () => woods()],
     ["Make it yours", () => `<label class="tog"><input type="checkbox" data-t="chalk" ${D.chalk ? "checked" : ""}> Chalkboard label under each glass <small>+${money(M.chalk)}</small></label>
@@ -86,7 +87,7 @@ const tiles = (key, opts) => `<div class="tiles">${opts.map(([v, l, s, svg, off]
 const select = (key, opts) => `<select data-s="${key}">${Object.entries(opts).map(([k, v]) => `<option value="${k}" ${D[key] === k ? "selected" : ""}>${v}</option>`).join("")}</select>`;
 function woods() {
   return `<div class="swatches">${Object.entries(M.woods).map(([k, v]) => { const w = WOOD(k), base = Math.round((KIND === "flight" ? M.counts[D.count] : M.sizes[D.size][3]));
-    const dlt = Math.round(base * v[1]) - Math.round(base * M.woods[Object.keys(M.woods)[0]][1]);
+    const dlt = r5(base * v[1]) - r5(base * M.woods[Object.keys(M.woods)[0]][1]);
     return `<button class="sw${D.wood === k ? " on" : ""}" data-k="wood" data-v="${k}"><i style="background:${w.img ? `url(img/wood/${w.img}.jpg) center/cover` : `linear-gradient(135deg,${w.base},${w.dark})`}"></i><span>${v[0]}</span><small>${dlt > 0 ? "+" + money(dlt) : "included"}</small></button>`; }).join("")}</div>`;
 }
 
@@ -159,7 +160,7 @@ function draw() {
 }
 function summary() {
   const q = quoteMake(KIND, D);
-  $("#lines").innerHTML = q.lines.map(l => `<div class="line"><span>${esc(l[0])}</span><span>${money(l[1])}</span></div>`).join("") + `<div class="line"><span>Shipping</span><span>Free</span></div>`;
+  $("#lines").innerHTML = q.lines.map(l => `<div class="line"><span>${esc(l[0])}</span><span>${money(l[1])}</span></div>`).join("") + `<div class="line"><span>Shipping + tax</span><span style="color:var(--ok)">Included</span></div>`;
   $("#grand").textContent = money(q.total); $("#mTot").textContent = money(q.total);
 }
 

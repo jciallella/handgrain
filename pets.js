@@ -1,7 +1,7 @@
 // Pet portrait builder: photo → cut-out → height map → shaded wood preview → checkout.
 // The height map is what the shop carves (topo engine, portraitJob), so the preview is honest.
 import { PET, cleanPet, quotePet, encodeHM, petCode } from "./pets.mjs";
-import { TRAY } from "./pricing.mjs";
+import { TRAY, r5 } from "./pricing.mjs";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const C = window.HG_CONFIG || {}, money = v => "$" + (+v).toFixed(2).replace(/\.00$/, "");
@@ -16,13 +16,13 @@ function reliefAspect() { const [a, b] = boardIn(), r = X.edge === "f" ? RIM_IN 
 
 /* ---------- options ---------- */
 function renderOpts() {
-  $("#oSize").innerHTML = Object.entries(PET.sizes).map(([k, v]) => `<button class="chip${X.size === k ? " on" : ""}" data-k="size" data-v="${k}">${v[0]}<small>${money(Math.round(v[3] * (window.HGW?.[X.wood] || 1)))}</small></button>`).join("");
+  $("#oSize").innerHTML = Object.entries(PET.sizes).map(([k, v]) => `<button class="chip${X.size === k ? " on" : ""}" data-k="size" data-v="${k}">${v[0]}<small>${money(r5(v[3] * (window.HGW?.[X.wood] || 1)))}</small></button>`).join("");
   $("#oOri").innerHTML = X.size === "q" ? "" : Object.entries(PET.orient).map(([k, v]) => `<button class="chip${X.orient === k ? " on" : ""}" data-k="orient" data-v="${k}">${v}</button>`).join("");
   $("#oEdge").innerHTML = Object.entries(PET.edges).map(([k, v]) => `<button class="chip${X.edge === k ? " on" : ""}" data-k="edge" data-v="${k}">${v[0]}</button>`).join("");
   $("#oWood").innerHTML = PET.woods.map(k => { const w = WOOD(k); return `<button class="sw${X.wood === k ? " on" : ""}" data-k="wood" data-v="${k}"><i style="background:${w.img ? `url(img/wood/${w.img}.jpg) center/cover` : `linear-gradient(135deg,${w.base},${w.dark})`}"></i><span>${w.name}</span></button>`; }).join("");
   $$("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; X = cleanPet({ ...X, [k]: b.dataset.v }); renderOpts(); if (k === "size" || k === "orient" || k === "edge") { fitPhoto(); } else render3(); summary(); });
 }
-function summary() { const q = quotePet(X); $("#lines").innerHTML = q.lines.map(l => `<div class="line"><span>${l[0]}</span><span>${money(l[1])}</span></div>`).join("") + `<div class="line"><span>Shipping</span><span>Free</span></div>`; $("#grand").textContent = money(q.total); $("#mTot").textContent = money(q.total);
+function summary() { const q = quotePet(X); $("#lines").innerHTML = q.lines.map(l => `<div class="line"><span>${l[0]}</span><span>${money(l[1])}</span></div>`).join("") + `<div class="line"><span>Shipping + tax</span><span style="color:var(--ok)">Included</span></div>`; $("#grand").textContent = money(q.total); $("#mTot").textContent = money(q.total);
   const [a, b] = boardIn(); $("#dims").textContent = `${a}″ × ${b}″ · 3/4″ thick`; }
 
 /* ---------- photo in ---------- */

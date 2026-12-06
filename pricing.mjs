@@ -4,17 +4,22 @@
 
 // Shipping is free on everything (US). The cost is rolled into the prices.
 export const SHIP = { flat: 0, freeOver: 0 };
+// House rule: every price is a round $5 and all-in (shipping + tax included). No .99s, no fees at checkout.
+// Tables below are normalized at the bottom of this file and every computed line is rounded with r5, so edits can't break it.
+// Retail gear we stock for you (lighters, papers, grinders…) is the one exception: whole dollars.
+export const r5 = v => (v > 0 ? Math.max(5, Math.round(v / 5) * 5) : v < 0 ? -Math.max(5, Math.round(-v / 5) * 5) : 0);
+const whole = v => Math.max(1, Math.round(v));
 export const ship = () => 0;
 
 /* ---------- simple boards (charcuterie, game boards) ---------- */
 export const BOARD = {
-  base:     { tray: 45, charcuterie: 59, cutting: 55, game: 69 },
+  base:     { tray: 45, charcuterie: 60, cutting: 55, game: 70 },
   upcharge: { tray: 30, charcuterie: 35, cutting: 25, game: 45 },      // carved / chef's / designed vs the plain version
   sizeAdd:  { s: 0, m: 20, l: 45 },
-  thickAdd: { "0.5": -5, "0.75": 0, "0.875": 8 },
+  thickAdd: { "0.5": -5, "0.75": 0, "0.875": 10 },
   woodAdd:  { maple: 0, oak: 10, cherry: 10, walnut: 20, spalted: 30, purple: 30, shedua: 35, burl: 90 },
   // knife/knives/slicer/opener/pizza: stainless hardware, handles cut from the board's wood. coastersN: N round 4" coasters in the board's wood.
-  extras:   { pocket: 8, magnet: 20, groove: 6, handles: 10, knife: 59, knives: 149, slicer: 39, opener: 35, pizza: 45, coasters4: 39, coasters6: 55, coasters8: 69 },
+  extras:   { pocket: 10, magnet: 20, groove: 5, handles: 10, knife: 60, knives: 150, slicer: 40, opener: 35, pizza: 45, coasters4: 40, coasters6: 55, coasters8: 70 },
   textAdd: 10,
   shapeAdd: { rect: 0, round: 0, oval: 5, paddle: 10, hex: 5, pebble: 10 }   // charcuterie + cutting boards (outlines live in shapes.mjs)
 };
@@ -30,12 +35,12 @@ export function priceBoard(d) {
 
 /* ---------- custom-fit rolling trays (tray.html) ---------- */
 export const TRAY = {
-  sizes:  { pocket: ["Pocket 9×6\"", 65], small: ["Small 12×8\"", 89], medium: ["Medium 16×10\"", 110], large: ["Large 18×12\"", 139], xl: ["XL 18×15\"", 169] },
+  sizes:  { pocket: ["Pocket 9×6\"", 65], small: ["Small 12×8\"", 90], medium: ["Medium 16×10\"", 110], large: ["Large 18×12\"", 140], xl: ["XL 18×15\"", 170] },
   woods:  { maple: ["Hard maple", 1], oak: ["White oak", 1], cherry: ["Cherry", 1.15], walnut: ["Black walnut", 1.35], spalted: ["Spalted maple", 1.45], purple: ["Purpleheart", 1.5], shedua: ["Shedua", 1.55], burl: ["Burl", 2.56] },
   thick:  { "0.5": ["1/2\"", 0.9], "0.75": ["3/4\"", 1], "0.875": ["7/8\"", 1.08] },
   styles: { classic: ["Classic", 0], butcher: ["Butcher block", 25], river: ["Resin river", 45] },
   rivers: { teal: "Ocean", purple: "Galaxy", green: "Moss" },
-  freePockets: 6, pocketAdd: 5, tracedAdd: 3, engrave: 15,
+  freePockets: 6, pocketAdd: 5, tracedAdd: 5, engrave: 15,
   gear: {   // catalog id -> [product, price]  (placeholder prices: set your real ones)
     bic: ["BIC Classic lighter", 2.49], bicmini: ["BIC Mini lighter", 1.99], clipper: ["Clipper lighter", 2.99],
     rawsw: ["RAW Classic Single Wide", 1.99], raw114: ["RAW Classic 1¼", 2.29], rawkss: ["RAW Classic King Size Slim", 2.79],
@@ -56,7 +61,7 @@ export function quoteTray(d) {
   const T = TRAY, sz = T.sizes[d.size], wd = T.woods[d.wood], th = T.thick[d.thick], sty = T.styles[d.style];
   if (!sz || !wd || !th || !sty) throw new Error("Unknown tray option");
   const items = (d.items || []).slice(0, 40), board = [];
-  board.push([`${sz[0]} · ${th[0]} ${wd[0]}`, Math.round(sz[1] * wd[1] * th[1])]);
+  board.push([`${sz[0]} · ${th[0]} ${wd[0]}`, r5(sz[1] * wd[1] * th[1])]);
   if (sty[1]) board.push([sty[0] + (d.style === "river" ? " · " + (T.rivers[d.river] || "") : ""), sty[1]]);
   const extraP = Math.max(0, items.length - T.freePockets);
   if (extraP) board.push([`${extraP} extra pocket${extraP > 1 ? "s" : ""} · $${T.pocketAdd} ea`, extraP * T.pocketAdd]);
@@ -82,7 +87,7 @@ export const GAME = {
     tafl:       { compact: ['Compact 11"', 89], standard: ['Classic 14"', 109] },
     morris:     { compact: ['Compact 10"', 75], standard: ['Classic 12½"', 89] },
     // modern game night. [label, price, wood-priced portion (omit = all of it)]
-    meeple:     { six: ["6 per color", 14], eight: ["8 per color", 17], twelve: ["12 per color", 24] },
+    meeple:     { six: ["6 per color", 15], eight: ["8 per color", 20], twelve: ["12 per color", 25] },
     island:     { tiles: ["Tiles + tokens", 179, 0], framed: ["Framed board, tiles + tokens", 319, 140] },
     hexmap:     { p12: ["12 tiles", 65, 0], p24: ["24 tiles", 115, 0], p36: ["36 tiles", 155, 0] },
     words:      { full: ["Full set: board, 100 tiles, 4 racks", 249, 139], board: ["Board only", 139], racks: ["Tile racks, set of 4", 45] },
@@ -108,15 +113,15 @@ export function quoteGame(d) {
   let board;
   if (G.perColor.includes(d.game)) {
     const cols = [...new Set(d.colors || [])].filter(c => TRAY.woods[c]).slice(0, 6); if (!cols.length) throw new Error("Pick at least one color");
-    board = [[`${G.names[d.game]} · ${sz[0]} · ${cols.length} color${cols.length > 1 ? "s" : ""} (${cols.map(c => TRAY.woods[c][0]).join(", ")})`, cols.reduce((a, c) => a + Math.round(sz[1] * TRAY.woods[c][1]), 0)]];
+    board = [[`${G.names[d.game]} · ${sz[0]} · ${cols.length} color${cols.length > 1 ? "s" : ""} (${cols.map(c => TRAY.woods[c][0]).join(", ")})`, r5(cols.reduce((a, c) => a + sz[1] * TRAY.woods[c][1], 0))]];
   } else {
     const wp = sz[2] ?? sz[1];
-    board = [[`${G.names[d.game]} · ${sz[0]}${wp ? ` · ${th[0] ? th[0] + " " : ""}${wd[0]}` : ""}`, Math.round(sz[1] - wp + wp * wd[1] * th[1])]];
+    board = [[`${G.names[d.game]} · ${sz[0]}${wp ? ` · ${th[0] ? th[0] + " " : ""}${wd[0]}` : ""}`, r5(sz[1] - wp + wp * wd[1] * th[1])]];
   }
   if (G.fillGames.includes(d.game) && G.fills[d.fill] && G.fills[d.fill][1]) board.push([G.fills[d.fill][0], G.fills[d.fill][1]]);
   if (String(d.engrave || "").trim()) board.push(["Engraving", G.engrave]);
   const lw = TRAY.woods[d.lightWood] || TRAY.woods.maple, dw = TRAY.woods[d.darkWood] || TRAY.woods.walnut, pm = (lw[1] + dw[1]) / 2;
-  const pieces = [...new Set(d.pieces || [])].filter(k => G.pieces[k] && G.pieces[k][2].includes(d.game)).map(k => [`${G.pieces[k][0]} · ${lw[0]} & ${dw[0]}`, Math.round(G.pieces[k][1] * pm)]);
+  const pieces = [...new Set(d.pieces || [])].filter(k => G.pieces[k] && G.pieces[k][2].includes(d.game)).map(k => [`${G.pieces[k][0]} · ${lw[0]} & ${dw[0]}`, r5(G.pieces[k][1] * pm)]);
   const ok = G.extrasFor[d.game] || [];
   const extras = Object.entries(d.extras || {}).filter(([k, q]) => ok.includes(k) && q > 0).map(([k, q]) => [G.extras[k][0], Math.min(20, q | 0), +(G.extras[k][1] * Math.min(20, q | 0)).toFixed(2)]);
   const boardTotal = board.reduce((a, b) => a + b[1], 0), piecesT = pieces.reduce((a, b) => a + b[1], 0), extrasT = +extras.reduce((a, b) => a + b[2], 0).toFixed(2);
@@ -127,7 +132,7 @@ export function quoteGame(d) {
 /* ---------- topo maps (topo.html) ---------- */
 // Machine time (Topo lane): S ~2 h, M ~5.4 h, L framed + painted ~8 h. Prices: Jack's call (these are a starting point).
 export const TOPO = {
-  base: { s: 149, m: 249, l: 349 },            // hard maple, smooth carve, natural edge, 3/4", unpainted
+  base: { s: 150, m: 250, l: 350 },            // hard maple, smooth carve, natural edge, 3/4", unpainted
   sizes: { s: 'Small 10×7"', m: 'Medium 14×10"', l: 'Large 18×12"' },
   woodShare: 0.35,                              // wood upcharge applies to this share of the price
   framed: 25, stepped: 0,
@@ -137,11 +142,11 @@ export const TOPO = {
            t38: { n: '1-1/2"', mm: 38.1, relief: 25.4, add: { s: 65, m: 95, l: 125 } } },
   finish: { natural: { n: "Natural wood", add: { s: 0, m: 0, l: 0 } },
             shaded: { n: "Shaded (stained valleys, bright peaks)", add: { s: 35, m: 45, l: 55 } },
-            painted: { n: "Hand-painted by elevation", add: { s: 149, m: 199, l: 249 } } },
+            painted: { n: "Hand-painted by elevation", add: { s: 150, m: 200, l: 250 } } },
   resin: { "": "No lakes", blue: "Deep blue resin", green: "Glacier green resin", teal: "Lagoon teal resin", smoke: "Smoked clear resin" },
-  resinAdd: { s: 59, m: 79, l: 99 },
-  engrave: { "": 0, rim: 29, back: 19 },
-  painted: 199                                  // legacy (older codes with a palette and no extras): medium hand-paint
+  resinAdd: { s: 60, m: 80, l: 100 },
+  engrave: { "": 0, rim: 30, back: 20 },
+  painted: 200                                  // legacy (older codes with a palette and no extras): medium hand-paint
 };
 // engraving text: the single-stroke V-carve font has capitals, digits and a few marks
 export const TOPO_CHARS = /[^A-Z0-9 .,'&\/:#!°·-]/g;
@@ -163,7 +168,7 @@ export function priceTopo(o) {
   const b = TOPO.base[o?.size], w = TRAY.woods[o?.wood];
   if (!b || !w) return null;
   const x = cleanTopoX(o.x, o), sz = o.size;
-  return Math.round(b + b * TOPO.woodShare * (w[1] - 1) + (o.edge === "f" ? TOPO.framed : 0) + (o.style === "st" ? TOPO.stepped : 0)
+  return r5(b + b * TOPO.woodShare * (w[1] - 1) + (o.edge === "f" ? TOPO.framed : 0) + (o.style === "st" ? TOPO.stepped : 0)
     + TOPO.thick[x.thick].add[sz] + TOPO.finish[x.finish].add[sz] + (x.resin ? TOPO.resinAdd[sz] : 0) + TOPO.engrave[x.eng.where]);
 }
 export function topoSummary(o, place = "") {
@@ -173,3 +178,14 @@ export function topoSummary(o, place = "") {
     finish: TOPO.finish[x.finish].n + (x.finish === "painted" ? ` (${o.paint}, ${o.bands} colors)` : ""), paint: x.finish === "painted" ? `Hand-painted (${o.paint}, ${o.bands} colors)` : TOPO.finish[x.finish].n,
     lakes: TOPO.resin[x.resin], engrave: eng };
 }
+
+export const TRAY_OURS = ["stash", "grinderWood", "cardEng", "card"];
+/* ---------- normalize every table to the house rule (round $5; retail gear whole dollars) ---------- */
+{ const fix = (o, i, f = r5) => { for (const v of Object.values(o)) if (Array.isArray(v) && typeof v[i] === "number" && v[i] !== 0) v[i] = f(v[i]); };
+  const fixNums = (o, f = r5) => { for (const k of Object.keys(o)) if (typeof o[k] === "number") o[k] = f(o[k]); };
+  fix(TRAY.sizes, 1); fix(TRAY.styles, 1); fix(TRAY.gear, 1, whole);
+  for (const [k, v] of Object.entries(TRAY.extras)) v[1] = TRAY_OURS.includes(k) ? r5(v[1]) : whole(v[1]);   // our pieces round $5, retail add-ons whole dollars
+  fixNums(BOARD.base); fixNums(BOARD.upcharge); fixNums(BOARD.sizeAdd); fixNums(BOARD.thickAdd); fixNums(BOARD.woodAdd); fixNums(BOARD.extras);
+  for (const g of Object.values(GAME.sizes)) { fix(g, 1); fix(g, 2); }
+  fix(GAME.pieces, 1); fix(GAME.fills, 1); fix(GAME.extras, 1);
+  for (const t of Object.values(TOPO.thick)) fixNums(t.add); for (const t of Object.values(TOPO.finish)) fixNums(t.add); fixNums(TOPO.base); fixNums(TOPO.resinAdd); }

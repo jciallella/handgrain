@@ -1,8 +1,8 @@
 // Pet portraits: a photo becomes a height map, carved by the topo engine like a map relief.
 // Shared by pets.html, the checkout server and the admin. Heights travel as a small 8-bit grid (0 = background floor).
-import { TRAY } from "./pricing.mjs";
+import { TRAY, r5 } from "./pricing.mjs";
 export const PET = {
-  sizes: { s: ["8×10\"", 10, 8, 149], m: ["11×14\"", 14, 11, 219], q: ["12×12\" square", 12, 12, 199] },   // landscape inches [long, short]
+  sizes: { s: ["8×10\"", 10, 8, 150], m: ["11×14\"", 14, 11, 220], q: ["12×12\" square", 12, 12, 200] },   // landscape inches [long, short]
   woods: ["maple", "cherry", "walnut", "oak"],
   edges: { f: ["Framed (flat rim)", 0], e: ["Edge to edge", 0] },
   orient: { p: "Portrait", l: "Landscape" },
@@ -16,7 +16,7 @@ export function cleanPet(x = {}) {
 }
 export function quotePet(x0) {
   const x = cleanPet(x0), s = PET.sizes[x.size], w = TRAY.woods[x.wood];
-  const lines = [[`Pet portrait relief · ${s[0]} · ${w[0]}`, Math.round(s[3] * w[1])]];
+  const lines = [[`Pet portrait relief · ${s[0]} · ${w[0]}`, r5(s[3] * w[1])]];
   return { x, lines, total: lines.reduce((a, l) => a + l[1], 0) };
 }
 // height grid <-> compact string. hm: { w, h, data: Uint8Array (row 0 = top of the photo) }

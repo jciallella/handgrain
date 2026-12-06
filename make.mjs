@@ -1,7 +1,7 @@
 // Handgrain "made to order" products that share one engine: address plaques, serving trays, beer flight trays.
 // Pure JS (no DOM): the builder pages, the checkout server and the admin all get the same price and the same cut files.
 // Units: mm. Origin: front-left corner of the finished part, Y up. Z0 = spoilboard top (gamekit conventions).
-import { TRAY } from "./pricing.mjs";
+import { TRAY, r5 } from "./pricing.mjs";
 import { rrect, circle, offsetPoly, area, jobsFor, partMinutes, tabsOn, closed, Job, TOOLS, pocketPaths } from "./gamekit.mjs";
 import { engraveLines } from "./engrave-fonts.mjs";
 
@@ -11,7 +11,7 @@ const woodsOf = ids => Object.fromEntries(ids.map(k => [k, TRAY.woods[k]]));
 export const MAKE = {
   plaque: {
     name: "Address plaque",
-    sizes:  { s: ["Small 12×6\"", 12, 6, 89], m: ["Medium 16×7\"", 16, 7, 119], l: ["Large 20×8\"", 20, 8, 149], xl: ["Extra large 24×10\"", 24, 10, 189] },
+    sizes:  { s: ["Small 12×6\"", 12, 6, 90], m: ["Medium 16×7\"", 16, 7, 119], l: ["Large 20×8\"", 20, 8, 150], xl: ["Extra large 24×10\"", 24, 10, 190] },
     woods:  woodsOf(["oak", "walnut", "cherry", "purple"]),
     shapes: { rect: ["Clean rectangle", 0], soft: ["Soft corners", 0], arch: ["Arch top", 15], oval: ["Oval", 15] },
     orient: { h: "Horizontal", v: "Vertical" },
@@ -20,11 +20,11 @@ export const MAKE = {
     fills:  { none: ["Natural (no paint)", 0, null], black: ["Black", 15, "#1d1a17"], white: ["White", 15, "#f4efe6"], gold: ["Gold", 25, "#c9a14a"], sage: ["Sage", 15, "#7e8f74"] },
     icons:  { none: ["None", 0], mountain: ["Mountains", 10], wave: ["Wave", 10], leaf: ["Leaf", 10], sun: ["Sun", 10], paw: ["Paw", 10], star: ["Star", 10] },
     border: 10,
-    mounts: { keyhole: ["Hidden keyhole slots + screws", 0], standoff: ["Floating stainless standoffs", 19], stake: ["Yard stake post (cedar)", 35] }
+    mounts: { keyhole: ["Hidden keyhole slots + screws", 0], standoff: ["Floating stainless standoffs", 20], stake: ["Yard stake post (cedar)", 35] }
   },
   serving: {
     name: "Serving tray",
-    sizes:   { s: ["Small 16×10\"", 16, 10, 79], m: ["Medium 20×12\"", 20, 12, 99], l: ["Large 24×14\"", 24, 14, 129] },
+    sizes:   { s: ["Small 16×10\"", 16, 10, 80], m: ["Medium 20×12\"", 20, 12, 99], l: ["Large 24×14\"", 24, 14, 130] },
     woods:   woodsOf(["maple", "oak", "cherry", "walnut", "spalted", "purple", "shedua"]),
     shapes:  { rect: ["Rounded rectangle", 0], oval: ["Oval", 10], stadium: ["Stadium", 5] },
     handles: { cut: ["Carved hand-holds", 0], brass: ["Brass bar handles", 25], none: ["No handles", 0] },
@@ -34,11 +34,11 @@ export const MAKE = {
   },
   flight: {
     name: "Beer flight tray",
-    counts:  { 4: 59, 5: 69, 6: 79, 8: 99 },
+    counts:  { 4: 60, 5: 70, 6: 80, 8: 100 },
     woods:   woodsOf(["maple", "oak", "cherry", "walnut", "spalted", "purple", "shedua"]),
     glasses: { taster: ["5 oz taster", 54], pilsner: ["4 oz mini pilsner", 46], snifter: ["6 oz snifter", 62] },
     layouts: { sig: ["Jack's Signature carrier", 20], row: ["Straight row", 0], paddle: ["Paddle with handle", 10], arc: ["Gentle arc", 5], grid: ["Two rows", 0] },
-    chalk: 8, glassEach: 5, textAdd: 10
+    chalk: 10, glassEach: 5, textAdd: 10
   }
 };
 
@@ -67,7 +67,7 @@ export function quoteMake(kind, d0) {
   const d = cleanMake(kind, d0); if (!d) throw new Error("Unknown product");
   const M = MAKE[kind], L = [], wood = M.woods[d.wood];
   if (kind === "plaque") {
-    const s = M.sizes[d.size]; L.push([`${s[0]} plaque · ${wood[0]}`, Math.round(s[3] * wood[1])]);
+    const s = M.sizes[d.size]; L.push([`${s[0]} plaque · ${wood[0]}`, r5(s[3] * wood[1])]);
     if (M.shapes[d.shape][1]) L.push([M.shapes[d.shape][0], M.shapes[d.shape][1]]);
     if (M.weight[d.weight][1]) L.push([M.weight[d.weight][0], M.weight[d.weight][1]]);
     if (M.fills[d.fill][1]) L.push([`${M.fills[d.fill][0]} paint fill`, M.fills[d.fill][1]]);
@@ -75,14 +75,14 @@ export function quoteMake(kind, d0) {
     if (d.border) L.push(["Carved border", M.border]);
     if (M.mounts[d.mount][1]) L.push([M.mounts[d.mount][0], M.mounts[d.mount][1]]);
   } else if (kind === "serving") {
-    const s = M.sizes[d.size]; L.push([`${s[0]} serving tray · ${wood[0]}`, Math.round(s[3] * wood[1])]);
+    const s = M.sizes[d.size]; L.push([`${s[0]} serving tray · ${wood[0]}`, r5(s[3] * wood[1])]);
     for (const [k, t] of [["shape", "shapes"], ["handles", "handles"], ["depth", "depth"], ["divide", "divide"]]) { const o = M[t][d[k]]; if (o[1]) L.push([o[0], o[1]]); }
     if (d.text.trim()) L.push(["Engraving", M.textAdd]);
   } else {
-    const n = +d.count; if (d.layout === "sig") { L.push([`Signature carrier · 4 glasses${n === 5 ? " + bonus center" : ""} · ${wood[0]}`, Math.round((M.counts[4] + M.layouts.sig[1]) * wood[1])]);
+    const n = +d.count; if (d.layout === "sig") { L.push([`Signature carrier · 4 glasses${n === 5 ? " + bonus center" : ""} · ${wood[0]}`, r5((M.counts[4] + M.layouts.sig[1]) * wood[1])]);
       if (d.chalk) L.push(["Chalkboard labels", M.chalk]); if (d.text.trim()) L.push(["Engraving", M.textAdd]); if (d.glasses) L.push([`${n} × 5 oz taster glasses`, n * M.glassEach]);
       return { d, lines: L, total: L.reduce((a, l) => a + l[1], 0) }; }
-    L.push([`${n}-glass flight tray · ${wood[0]}`, Math.round(M.counts[d.count] * wood[1])]);
+    L.push([`${n}-glass flight tray · ${wood[0]}`, r5(M.counts[d.count] * wood[1])]);
     if (M.layouts[d.layout][1]) L.push([M.layouts[d.layout][0], M.layouts[d.layout][1]]);
     if (d.chalk) L.push(["Chalkboard labels", M.chalk]);
     if (d.text.trim()) L.push(["Engraving", M.textAdd]);
