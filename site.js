@@ -214,6 +214,25 @@
   function closeViewer() { if (!V) return; V.el.classList.remove("on"); document.documentElement.style.overflow = ""; if (V.last && V.last.focus) V.last.focus({ preventScroll: true }); }
   HG.openViewer = openViewer;
 
+  /* ---------- woods out of stock (config.js woodsOut): grey out in every builder ---------- */
+  const OUT_TIP = "Out for now. We only use trees that have already come down, so each wood comes and goes as we find them. We'll have more soon.";
+  const WOOD_SEL = ".woods button, #woods button, #oWood button, #lightW button, #darkW button, .swatches button[data-k='wood'], [data-field='wood'] button";
+  function markWoods() {
+    const out = (window.HG_CONFIG && HG_CONFIG.woodsOut) || []; if (!out.length) return;
+    document.querySelectorAll(WOOD_SEL).forEach(b => { const id = b.dataset.k === "wood" ? b.dataset.v : (b.dataset.v || b.dataset.k); const o = out.includes(id);
+      if (o === b.classList.contains("wout")) return; b.classList.toggle("wout", o);
+      if (o) { b.setAttribute("aria-disabled", "true"); b.dataset.tip = OUT_TIP; if (!b.querySelector(".woutb")) b.insertAdjacentHTML("beforeend", '<span class="woutb">Out for now</span>'); } });
+  }
+  { const st = document.createElement("style"); st.textContent = `.wout{position:relative;opacity:.55;filter:grayscale(.6);cursor:help!important}.wout i,.wout img{filter:grayscale(.5)}
+    .woutb{position:absolute;left:50%;top:6px;transform:translateX(-50%);background:#2b241d;color:#f6f1e9;font:600 9.5px/1 Inter,sans-serif;letter-spacing:.04em;padding:3px 6px;border-radius:999px;white-space:nowrap;pointer-events:none}`; document.head.appendChild(st); }
+  document.addEventListener("click", e => { const b = e.target.closest?.(".wout"); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
+    const t = document.createElement("div"); t.textContent = OUT_TIP; t.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(92vw,440px);background:#2b241d;color:#f6f1e9;padding:12px 16px;border-radius:14px;z-index:10002;font:14px/1.45 Inter,sans-serif;box-shadow:0 18px 40px -16px rgba(0,0,0,.5)";
+    document.body.appendChild(t); setTimeout(() => t.remove(), 4200); }, true);
+  const mo = new MutationObserver(() => { clearTimeout(mo.t); mo.t = setTimeout(markWoods, 30); });
+  const startMO = () => { markWoods(); mo.observe(document.body, { childList: true, subtree: true }); };
+  document.body ? startMO() : document.addEventListener("DOMContentLoaded", startMO);
+  HG.woodOut = id => ((window.HG_CONFIG && HG_CONFIG.woodsOut) || []).includes(id);
+
   /* ---------- 21+ gate: one tap, remembered for 30 days (rolling trays + gear) ---------- */
   const is21 = () => { try { return Date.now() - (+localStorage.getItem("hg_21") || 0) < 30 * 864e5; } catch { return false; } };
   function ageGate() {
