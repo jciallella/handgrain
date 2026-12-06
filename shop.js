@@ -28,6 +28,8 @@ const SAMPLE = [
   { id: "HG-1001", name: "Maya R.",  date: "2026-12-03", status: "new",     thick: 19.05,  d: { type: "game", tier: "specific", game: "chess", size: "l", corner: "soft", wood: "walnut", text: "", font: "serif", extra: [] } },
   { id: "HG-1003", name: "Lena K.",  date: "2026-12-04", status: "cutting", thick: 19.05,  d: { type: "charcuterie", tier: "specific", size: "l", corner: "round", wood: "maple", text: "The Kowalskis", font: "serif", extra: ["groove", "handles"] } },
   { id: "HG-1004", name: "Sam T.",   date: "2026-12-05", status: "new",     thick: 22.225, d: { type: "game", tier: "specific", game: "cribbage", size: "m", corner: "square", wood: "oak", text: "", font: "sans", extra: [] } },
+  { id: "HG-1007", name: "Jo P.",   date: "2026-12-05", status: "new",     thick: 19.05,  d: { type: "charcuterie", tier: "specific", shape: "paddle", size: "l", corner: "soft", wood: "walnut", text: "Est. 2026", font: "script", extra: ["groove"] } },
+  { id: "HG-1008", name: "Lu C.",   date: "2026-12-05", status: "new",     thick: 19.05,  d: { type: "cutting", tier: "generic", shape: "round", size: "m", corner: "soft", wood: "maple", text: "", font: "serif", extra: ["groove"] } },
   { id: "HG-1006", name: "Ana V.",   date: "2026-12-05", status: "new",     thick: 12.7,   d: { type: "charcuterie", tier: "generic", size: "s", corner: "soft", wood: "cherry", text: "", font: "serif", extra: [] } }
 ];
 // Topo orders carry only their order code; the cut files are rebuilt here by topo/worker.mjs (same engine as topo.html).
@@ -179,6 +181,7 @@ function surfaceOp(g) {   // full blank, rough → finished thickness
   return rasterRR(S, g.bw / 2, g.bh / 2, g.bw + S.dia, g.bh + S.dia, 1, g.rough, g.T, `Surface ${g.rough} → ${+g.T.toFixed(2)} mm`);
 }
 
+let SHP = null; import("./shapes.mjs").then(m => { SHP = m; try { render(); } catch {} });
 let EF = null; import("./engrave-fonts.mjs").then(m => { EF = m; try { render(); } catch {} });
 function planBoard(o) {
   const g = geom(o), d = o.d, top = g.T, S = TOOLS, P = { surf: [], d18: [], v90: [], e14: [], round: [] };
@@ -191,25 +194,30 @@ function planBoard(o) {
       P.e14.push(contour({ ...S.e14, doc: 2 }, rr(rg.cx, g.cy, rg.w, pk.h, pk.r, -S.e14.dia / 2), top, top - pkDepth, "Clean pocket walls & corners"));
     });
   }
+  // shaped charcuterie / cutting boards: the outline comes from shapes.mjs (same as the 3D preview)
+  const SO = (d.type === "charcuterie" || d.type === "cutting") && d.shape && d.shape !== "rect" && SHP ? SHP.boardOutline(d.shape, g.w, g.h, d.corner) : null;
+  const at = (P0, off = 0) => { const Q = off ? SHP.offsetPoly(P0, off) : P0, R = Q.map(q => [q[0] + g.cx, q[1] + g.cy]); return [...R, R[0]]; };
+  const fw = SO ? SO.box[0] : g.w, fh = SO ? SO.box[1] : g.h;   // safe rectangle for carved features
   const carved = d.type === "charcuterie" && d.tier === "specific";
   if (carved) {                                        // dip well + cracker channel (matches the preview on the site)
     const wd = Math.min(8, top * 0.45), m = 34;
-    P.e14.push(rasterRR(S.e14, g.cx + g.w / 2 - m - 40, g.cy + g.h / 2 - m - 40, 80, 80, 40, top, top - wd, `Dip well Ø80 (${wd.toFixed(1)} mm deep)`));
-    const cw = Math.min(g.w * 0.5, 190);
-    P.e14.push(rasterRR(S.e14, g.cx - g.w / 2 + m + cw / 2, g.cy - g.h / 2 + m + 17, cw, 34, 17, top, top - 6, "Cracker channel (6 mm deep)"));
+    P.e14.push(rasterRR(S.e14, g.cx + fw / 2 - m - 40, g.cy + fh / 2 - m - 40, 80, 80, 40, top, top - wd, `Dip well Ø80 (${wd.toFixed(1)} mm deep)`));
+    const cw = Math.min(fw * 0.5, 190);
+    P.e14.push(rasterRR(S.e14, g.cx - fw / 2 + m + cw / 2, g.cy - fh / 2 + m + 17, cw, 34, 17, top, top - 6, "Cracker channel (6 mm deep)"));
   }
   const chef = d.type === "cutting" && d.tier === "specific";
   if ((d.type === "charcuterie" || d.type === "cutting") && (d.extra.includes("groove") || carved || chef))
-    P.e14.push(contour({ ...S.e14, doc: 2 }, rr(g.cx, g.cy, g.w - 30, g.h - 30, Math.max(8, g.r - 15)), top, top - 4, "Juice groove (4 mm)"));
-  if ((d.type === "charcuterie" || d.type === "cutting") && (d.extra.includes("handles") || chef))
-    [-1, 1].forEach(s => P.e14.push(rasterRR(S.e14, g.cx + s * (g.w / 2 - 28), g.cy, 22, 90, 10.9, top, -0.3, "Handle slot (through)")));
+    P.e14.push(contour({ ...S.e14, doc: 2 }, SO ? at(SO.pts, -15) : rr(g.cx, g.cy, g.w - 30, g.h - 30, Math.max(8, g.r - 15)), top, top - 4, "Juice groove (4 mm)"));
+  if ((d.type === "charcuterie" || d.type === "cutting") && (d.extra.includes("handles") || chef) && !(SO && ["paddle", "round"].includes(d.shape)))
+    [-1, 1].forEach(s => P.e14.push(rasterRR(S.e14, g.cx + s * (SO ? fw / 2 + 4 : g.w / 2 - 28), g.cy, 22, 90, 10.9, top, -0.3, "Handle slot (through)")));
+  if (SO && d.shape === "paddle") P.e14.push(rasterRR(S.e14, g.cx + SO.w / 2 - 22, g.cy, 14, 14, 7, top, -0.3, "Hang hole Ø14 (through)"));
   if (d.type === "game" && d.tier === "specific" && (d.game === "chess" || d.game === "checkers")) {
     const op = maskRaster(S.e14, g, (x, W, H) => { const sz = Math.min(W, H) - 40, q = sz / 8, x0 = (W - sz) / 2, y0 = (H - sz) / 2;
       for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) x.fillRect(x0 + i * q, y0 + j * q, q, q); }, 1.2, "Dark squares (1.2 mm — fill w/ stain or epoxy)", top);
     if (op) P.e14.push(op);
   }
-  P.e14.push(contour(S.e14, rr(g.cx, g.cy, g.w, g.h, g.r, S.e14.dia / 2), top, -0.3, "Outside cutout (tabs hold the board)", { z: 3, w: 8, n: 4 }));
-  P.round.push({ tool: S.round, label: "Roundover top edge", passes: [{ pts: rr(g.cx, g.cy, g.w, g.h, g.r, S.round.dia / 2), z: top - S.round.radius }] });
+  P.e14.push(contour(S.e14, SO ? at(SO.pts, S.e14.dia / 2) : rr(g.cx, g.cy, g.w, g.h, g.r, S.e14.dia / 2), top, -0.3, `Outside cutout${SO ? " · " + SHP.SHAPES[d.shape].n.toLowerCase() : ""} (tabs hold the board)`, { z: 3, w: 8, n: 4 }));
+  P.round.push({ tool: S.round, label: "Roundover top edge", passes: [{ pts: SO ? at(SO.pts, S.round.dia / 2) : rr(g.cx, g.cy, g.w, g.h, g.r, S.round.dia / 2), z: top - S.round.radius }] });
   if (d.type === "tray") P.round.push({ tool: S.round, label: "Soften pocket rim", passes: [{ pts: rr(g.cx, g.cy, pk.w, pk.h, pk.r, -S.round.dia / 2), z: top - 1.5 }] });
   const txt = (d.text || "").trim();
   const fine = maskRaster(S.d18, g, (x, W, H) => {
@@ -447,7 +455,7 @@ function specRows(o, g) {
     return [["Board", "Custom-fit rolling tray"], ["Size", s.size + ` (${Math.round(g.w)}×${Math.round(g.h)} mm)`], ["Wood", s.wood], ["Style", s.style], ["Engraving", s.engrave ? `${s.engrave} (${s.font})` : "—"]]; }
   const d = o.d, [a, b] = C.sizeIn[d.size];
   return [["Board", TYPE[d.type] + (d.type === "game" ? " · " + d.game : "")], ["Style", d.type === "cutting" ? (d.tier === "specific" ? "Chef's board (juice groove + side grips)" : "Classic slab") : d.type === "charcuterie" ? (d.tier === "specific" ? "Carved serving board (dip well, channel, groove)" : "Classic slab") : d.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}" (${Math.round(g.w)}×${Math.round(g.h)} mm)`],
-    ["Wood", (C.woods.find(w => w.id === d.wood) || {}).name || d.wood], ["Corners", d.corner], ["Text", d.text ? `${d.text} (${({ serif: "Classic", sans: "Modern", script: "Script", italic: "Italic" })[d.font] || "Classic"})` : "—"], ["Extras", (d.extra || []).map(e => PACK_X[e] || ({ groove: "juice groove", handles: "handles", pocket: "paper pocket", magnet: "magnetic lid" })[e] || e).join(", ") || "—"]];
+    ["Wood", (C.woods.find(w => w.id === d.wood) || {}).name || d.wood], ["Shape", d.shape && d.shape !== "rect" ? (SHP?.SHAPES[d.shape]?.n || d.shape) : "Rectangle"], ["Corners", d.corner], ["Text", d.text ? `${d.text} (${({ serif: "Classic", sans: "Modern", script: "Script", italic: "Italic" })[d.font] || "Classic"})` : "—"], ["Extras", (d.extra || []).map(e => PACK_X[e] || ({ groove: "juice groove", handles: "handles", pocket: "paper pocket", magnet: "magnetic lid" })[e] || e).join(", ") || "—"]];
 }
 async function renderDetail() {
   await brandMod().catch(() => {});

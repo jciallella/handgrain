@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { priceBoard, BOARD, ship } from "./pricing.mjs";
+import { boardOutline, offsetPoly, SHAPES } from "./shapes.mjs";
 import { drawEngrave } from "./engrave-fonts.mjs";
 const FONT_MAP = { serif: "classic", sans: "modern", script: "script", italic: "italic" };
 
@@ -9,7 +10,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 /* ---------- state (shareable via URL hash) ---------- */
-const defaults = { type: "charcuterie", tier: "generic", game: "chess", size: "m", thick: "0.75", corner: "soft",
+const defaults = { type: "charcuterie", tier: "generic", game: "chess", size: "m", thick: "0.75", corner: "soft", shape: "rect",
   wood: "walnut", text: "", font: "serif", extra: [], seed: Math.floor(Math.random() * 1e6) };
 let S = { ...defaults };
 
@@ -54,9 +55,14 @@ function woodCanvas(wood, seed, w = 1024, h = 720) {
 }
 
 /* ---------- top-face artwork (game layouts, engraving, grooves) ---------- */
+const shaped = () => (S.type === "charcuterie" || S.type === "cutting") && SHAPES[S.shape] && S.shape !== "rect";
+function outlineMM() { const [a, b] = C.sizeIn[S.size]; return boardOutline(shaped() ? S.shape : "rect", a * 25.4, b * 25.4, S.corner); }
 function topCanvas() {
   const wood = C.woods.find(w => w.id === S.wood);
   const c = woodCanvas(wood, S.seed); const g = c.getContext("2d"); const W = c.width, H = c.height;
+  const O = outlineMM(), kx = W / O.w, ky = H / O.h, toPx = ([x, y]) => [(x + O.w / 2) * kx, (O.h / 2 - y) * ky];
+  const polyPath = P => { g.beginPath(); P.forEach((q, i) => { const [x, y] = toPx(q); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); };
+  const groove = () => { if (shaped()) polyPath(offsetPoly(O.pts, -15)); else { g.beginPath(); g.roundRect(46, 46, W - 92, H - 92, 50); } };
   const burn = "rgba(40,22,10,.82)";
   const fonts = { serif: "600 64px Fraunces, Georgia", sans: "600 58px Inter, sans-serif", script: "italic 600 64px Georgia" };
 
@@ -83,15 +89,15 @@ function topCanvas() {
   }
   const chef = S.type === "cutting" && S.tier === "specific";
   if ((S.type === "charcuterie" || S.type === "cutting") && (S.extra.includes("groove") || chef)) {
-    g.strokeStyle = "rgba(30,15,5,.55)"; g.lineWidth = 14; g.beginPath(); g.roundRect(46, 46, W - 92, H - 92, 50); g.stroke();
+    g.strokeStyle = "rgba(30,15,5,.55)"; g.lineWidth = 14; groove(); g.stroke();
   }
   const carved = S.type === "charcuterie" && S.tier === "specific", [bwIn] = C.sizeIn[S.size], k = W / (bwIn * 25.4);   // canvas px per mm
   if (carved) {                                          // same shapes the shop cuts: juice groove, dip well, cracker channel
     const well = (x, y, w, h, r) => { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, "rgba(20,10,4,.62)"); gr.addColorStop(.35, "rgba(30,15,6,.32)"); gr.addColorStop(1, "rgba(255,235,205,.10)");
       g.fillStyle = gr; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.strokeStyle = "rgba(20,10,4,.5)"; g.lineWidth = 2; g.stroke(); };
-    if (!S.extra.includes("groove")) { g.strokeStyle = "rgba(30,15,5,.55)"; g.lineWidth = 14; g.beginPath(); g.roundRect(46, 46, W - 92, H - 92, 50); g.stroke(); }
-    const D = 80 * k, m = 34 * k; well(W - m - D, m, D, D, D / 2);
-    const cw = Math.min(W * 0.5, 190 * k), chh = 34 * k; well(m, H - m - chh, cw, chh, chh / 2);
+    if (!S.extra.includes("groove")) { g.strokeStyle = "rgba(30,15,5,.55)"; g.lineWidth = 14; groove(); g.stroke(); }
+    const mx = ((O.w - O.box[0]) / 2 + 34) * kx, my = ((O.h - O.box[1]) / 2 + 34) * ky, D = 80 * kx; well(W - mx - D, my, D, D * ky / kx, D / 2);
+    const cw = Math.min(O.box[0] * 0.5, 190) * kx, chh = 34 * ky; well(mx, H - my - chh, cw, chh, chh / 2);
   }
   if (S.text.trim()) {
     const game = S.type === "game" && S.tier === "specific", hmm = game ? 8 : 14;
@@ -103,6 +109,7 @@ function topCanvas() {
 
 /* ---------- 3D board ---------- */
 function shape(w, h, corner) {
+  if (shaped()) { const O = outlineMM(), s = new THREE.Shape(); O.pts.forEach(([x, y], i) => i ? s.lineTo(x / 25.4, y / 25.4) : s.moveTo(x / 25.4, y / 25.4)); s.closePath(); return s; }
   const r = { soft: 0.6, round: Math.min(w, h) * 0.18, square: 0.05 }[corner];
   const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
   s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -114,7 +121,7 @@ function shape(w, h, corner) {
 
 function buildBoard() {
   const grp = new THREE.Group();
-  const [w, h] = C.sizeIn[S.size]; const t = S.type === "tray" ? 0.5 : (C.thick[S.thick]?.mm || 19) / 22;
+  const O = outlineMM(), w = O.w / 25.4, h = O.h / 25.4; const t = S.type === "tray" ? 0.5 : (C.thick[S.thick]?.mm || 19) / 22;
   const wood = C.woods.find(x => x.id === S.wood);
   const sideTex = new THREE.CanvasTexture(woodCanvas(wood, S.seed + 7, 512, 256)); sideTex.colorSpace = THREE.SRGBColorSpace;
   const topTex = new THREE.CanvasTexture(topCanvas()); topTex.colorSpace = THREE.SRGBColorSpace; topTex.anisotropy = 8;
@@ -135,7 +142,7 @@ function buildBoard() {
     mk(rail, h - 0.6, -w / 2 + rail / 2 + 0.3, 0); mk(rail, h - 0.6, w / 2 - rail / 2 - 0.3, 0);
     if (S.extra.includes("pocket")) mk(rail * 0.7, h - 1.4, w / 2 - 2.6, 0);
   }
-  if ((S.type === "charcuterie" || S.type === "cutting") && (S.extra.includes("handles") || (S.type === "cutting" && S.tier === "specific"))) {
+  if ((S.type === "charcuterie" || S.type === "cutting") && !["paddle", "round"].includes(S.shape) && (S.extra.includes("handles") || (S.type === "cutting" && S.tier === "specific"))) {
     [-1, 1].forEach(d => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.18, 10, 24, Math.PI), sideMat);
       m.rotation.set(0, d * Math.PI / 2, 0); m.position.set(d * (w / 2 + 0.05), t / 2, 0); m.rotation.z = Math.PI / 2; grp.add(m); });
   }
@@ -211,6 +218,9 @@ function sync() {
   { const T = TIER_TXT[S.type] || TIER_TXT.charcuterie; $("#tierH").textContent = T[0]; $$("[data-field=tier] button").forEach((b, i) => { b.querySelector("b").textContent = T[1 + i * 2]; b.querySelector("span").textContent = T[2 + i * 2]; }); }
   $("[data-upcharge]").textContent = "+$" + BOARD.upcharge[S.type];
   $("[data-field=text]").value = S.text;
+  { const showC = !shaped() || S.shape === "paddle"; $("[data-corner]").style.display = $("[data-field=corner]").style.display = showC ? "" : "none";
+    const noH = shaped() && ["paddle", "round"].includes(S.shape); if (noH && S.extra.includes("handles")) S.extra = S.extra.filter(e => e !== "handles");
+    $$('[data-field=extra] [data-v=handles]').forEach(b => { b.disabled = noH; b.title = noH ? "This shape has its own handle" : ""; }); }
   $$(".price-live").forEach(el => el.textContent = "$" + price());
   $("[data-back]").style.visibility = step ? "visible" : "hidden";
   $("[data-next]").style.display = step === steps.length - 1 ? "none" : "";
@@ -221,7 +231,7 @@ const EXTRA_NAMES = { groove: "Juice groove", handles: "Handles", knife: "Handma
 function summary() {
   const w = C.woods.find(x => x.id === S.wood), [a, b] = C.sizeIn[S.size];
   const rows = [["Board", { tray: "Rolling Tray", charcuterie: "Charcuterie", cutting: "Cutting Board", game: "Game Board" }[S.type] + (S.type === "game" && S.tier === "specific" ? ` · ${S.game}` : "")],
-    ["Style", S.type === "cutting" ? (S.tier === "specific" ? "Chef's board" : "Classic slab") : S.type === "charcuterie" ? (S.tier === "specific" ? "Carved serving board" : "Classic slab") : S.tier === "specific" ? "Designed" : "Simple"], ["Size", `${a}×${b}" · ${C.thick[S.thick].n} thick`], ["Wood", w.name],
+    ["Style", S.type === "cutting" ? (S.tier === "specific" ? "Chef's board" : "Classic slab") : S.type === "charcuterie" ? (S.tier === "specific" ? "Carved serving board" : "Classic slab") : S.tier === "specific" ? "Designed" : "Simple"], ...(S.type === "charcuterie" || S.type === "cutting" ? [["Shape", (SHAPES[S.shape] || SHAPES.rect).n]] : []), ["Size", `${a}×${b}" · ${C.thick[S.thick].n} thick`], ["Wood", w.name],
     ["Text", S.text ? `${S.text} (${{ serif: "Classic", sans: "Modern", script: "Script", italic: "Italic" }[S.font] || "Classic"})` : "—"], ["Extras", S.extra.map(e => EXTRA_NAMES[e] || e).join(", ") || "—"], ["Grain #", S.seed]];
   $(".summary").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
 }

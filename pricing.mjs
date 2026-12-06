@@ -15,12 +15,14 @@ export const BOARD = {
   woodAdd:  { maple: 0, oak: 10, cherry: 10, walnut: 20, spalted: 30, purple: 30, shedua: 35, burl: 90 },
   // knife/knives/slicer/opener/pizza: stainless hardware, handles cut from the board's wood. coastersN: N round 4" coasters in the board's wood.
   extras:   { pocket: 8, magnet: 20, groove: 6, handles: 10, knife: 59, knives: 149, slicer: 39, opener: 35, pizza: 45, coasters4: 39, coasters6: 55, coasters8: 69 },
-  textAdd: 10
+  textAdd: 10,
+  shapeAdd: { rect: 0, round: 0, oval: 5, paddle: 10, hex: 5, pebble: 10 }   // charcuterie + cutting boards (outlines live in shapes.mjs)
 };
 export function priceBoard(d) {
   const t = BOARD.base[d.type] != null ? d.type : "charcuterie";
   let p = BOARD.base[t] + (BOARD.sizeAdd[d.size] ?? 0) + (BOARD.woodAdd[d.wood] ?? 0) + (BOARD.thickAdd[d.thick] ?? 0);
   if (d.tier === "specific") p += BOARD.upcharge[t];
+  if (t === "charcuterie" || t === "cutting") p += BOARD.shapeAdd[d.shape] || 0;
   if (String(d.text || "").trim()) p += BOARD.textAdd;
   for (const e of d.extra || []) p += BOARD.extras[e] || 0;
   return p;

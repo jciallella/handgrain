@@ -19,6 +19,7 @@ function cleanBoard(d = {}) {
     size: pick(d.size, Object.keys(SIZE_IN), "m"),
     thick: pick(d.thick, Object.keys(THICK_MM), "0.75"),
     corner: pick(d.corner, ["soft", "round", "square"], "soft"),
+    shape: pick(d.shape, Object.keys(BOARD.shapeAdd), "rect"),
     wood: pick(d.wood, Object.keys(BOARD.woodAdd), "maple"),
     text: String(d.text || "").replace(/[^\p{L}\p{N} .,'&!?:-]/gu, "").slice(0, 24),
     font: pick(d.font, ["serif", "sans", "script", "italic"], "serif"),
