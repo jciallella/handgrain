@@ -465,7 +465,7 @@ function specRows(o, g) {
     return [["Board", "Topo map"], ["Place", s.place || "—"], ["Size", `${topoSize(o).join("×")}" (${Math.round(g.w)}×${Math.round(g.h)} mm)`], ["Wood", s.wood || f[7]], ["Carve", f[8] === "st" ? "Stepped" : "Smooth"],
       ["Edge", f[9] === "f" ? "Framed rim" : "Natural edge"], ["Color", f[10] ? `Hand-painted (${f[10]}, ${f[11]} colors)` : (s.finish || "Natural wood")], ...(s.lakes && s.lakes !== "No lakes" ? [["Water", s.lakes]] : []), ...(s.engrave && s.engrave !== "None" ? [["Words", s.engrave]] : []), ["Relief", r ? `${r.relief.depthMm.toFixed(1)} mm deep` : "…"]]; }
   if (isGame(o)) { const s = o.summary;
-    return [["Game", s.game], ["Size", s.size], ["Wood", s.wood + " · " + (s.thick || "")], ["Finish", s.fill || "Natural"], ["Engraving", s.engrave || "—"], ["This blank", `${o.partLabel} (${Math.round(g.w)}×${Math.round(g.h)} mm)`]]; }
+    return [["Game", s.game], ["Size", s.size], ["Wood", s.wood + " · " + (s.thick || "")], ["Pocket fill", s.fill || "Natural"], ["Finish", s.finish || "Hand-waxed"], ["Engraving", s.engrave || "—"], ["This blank", `${o.partLabel} (${Math.round(g.w)}×${Math.round(g.h)} mm)`]]; }
   if (o.kind === "tray") { const s = o.summary;
     return [["Board", "Custom-fit rolling tray"], ["Size", s.size + ` (${Math.round(g.w)}×${Math.round(g.h)} mm)`], ["Wood", s.wood], ["Style", s.style], ["Engraving", s.engrave ? `${s.engrave} (${s.font})` : "—"]]; }
   const d = o.d, [a, b] = C.sizeIn[d.size];

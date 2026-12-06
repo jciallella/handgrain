@@ -153,7 +153,8 @@ aside{position:sticky;top:76px}
   <div class="step" data-s="3">
     <section class="card" id="piecesCard"><div id="pcsWrap"><h3>Pieces</h3><div class="opts" id="pieces"></div></div>
       <div id="pwoods"><h3 id="pwL">Light pieces</h3><div class="swatches" id="lightW"></div><h3 id="pwD">Dark pieces</h3><div class="swatches" id="darkW"></div></div></section>
-    <section class="card" id="fillCard"><h3>Finish</h3><div class="chips" id="fills"></div><p class="why" id="fillWhy"></p></section>
+    <section class="card" id="fillCard"><h3>Pocket fill</h3><div class="chips" id="fills"></div><p class="why" id="fillWhy"></p></section>
+    <section class="card" id="finCard"><h3>Finish <i class="tipdot" tabindex="0" data-tip="Game pieces don&#39;t touch food, so they can get a real, hard-wearing coat. Lacquer resists spills, sweat and years of play.">?</i></h3><div class="chips" id="fins"></div><p class="why" id="finWhy"></p></section>
     <section class="card" id="engrCard"><h3>Engraving <span class="badge">+$15</span></h3>
       <div class="engr"><input type="text" id="engrave" maxlength="28" placeholder="A name, a date, a house rule…"><div class="chips" id="fonts"></div></div>
       <p class="muted" style="margin:8px 0 0">V-carved into the wood, so it lasts as long as the board.</p></section>
@@ -175,13 +176,14 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const money = v => "$" + (+v).toFixed(2).replace(/\.00$/, "");
 const WOODS = Object.fromEntries(HG.woods.map(w => [w.id, w]));
 const WHY = { maple: "Pale, tight grain. Makes dark pockets and lines really pop.", oak: "Warm and open grained. A farmhouse classic.", cherry: "Starts salmon pink and deepens to red-brown over the years.", walnut: "Deep chocolate brown. The one most people pick.", spalted: "Maple marked with natural dark lines. Every board is wild.", purple: "Turns a deep purple as it meets light. A conversation piece.", shedua: "Golden-brown African hardwood with a ribbon-like grain.", burl: "Rare swirling grain from a tree's growths. No two alike." };
+const FINS = { wax: "Rubbed with natural wax. Soft sheen, feels like real wood in the hand.", unfinished: "Bare sanded wood, ready for your own finish.", lacquer: "Satin lacquer, several thin coats. Hard, protective, wipes clean. The most durable option." };
 const FILLS = { none: "Clean natural wood. Pockets show as subtle shadows.", black: "Pockets filled flush with black epoxy and sanded smooth. High contrast.", brown: "A softer, walnut-toned fill for an antique look.", teal: "Teal mica epoxy that shimmers in the light." };
 const FILLC = { black: "#1d1a17", brown: "#3e2718", teal: "#1f6f6b" };
 const FONTS = { serif: { n: "Serif", f: "600 1px Fraunces, Georgia, serif" }, script: { n: "Script", f: "1px Pacifico, cursive" }, block: { n: "Block", f: "1px 'Bebas Neue', sans-serif" } };
 const CARD = { crib: { wood: "cherry" }, chess: { wood: "maple", fill: "black" }, backgammon: { wood: "cherry", fill: "black" }, mancala: { wood: "oak" }, go: { wood: "maple" }, tafl: { wood: "walnut", fill: "teal" }, morris: { wood: "oak", fill: "black" },
   meeple: { colors: ["maple", "walnut", "cherry", "purple", "shedua"] }, island: { size: "tiles" }, hexmap: {}, words: { wood: "maple", fill: "teal", lightWood: "maple" }, dice: { wood: "walnut" }, caddy: { wood: "cherry" } };
 
-let st = { game: "chess", size: "standard", thick: "0.75", wood: "walnut", pieces: ["chess"], lightWood: "maple", darkWood: "walnut", fill: "none", engrave: "", font: "serif", extras: {}, colors: ["maple", "walnut", "cherry", "purple"] };
+let st = { game: "chess", size: "standard", thick: "0.75", wood: "walnut", pieces: ["chess"], lightWood: "maple", darkWood: "walnut", fill: "none", finish: "wax", engrave: "", font: "serif", extras: {}, colors: ["maple", "walnut", "cherry", "purple"] };
 let STEP = 1, VIEW = "top", SURF = "linen", lastTot = null, strokes = [], PLAN = null;
 const CO = {};   // inline checkout state (survives re-renders)
 
@@ -276,7 +278,7 @@ const G = () => GAMES[st.game], UI = () => uiFor(st.game, st.size);
 function designFor(s) {
   const ui = uiFor(s.game, s.size), d = { ...s, pieces: (s.pieces || []).filter(k => GAMES[s.game].pieces.includes(k)) };
   d.fill = ui.fill && GAME.fillGames.includes(s.game) ? s.fill : "none";
-  d.engrave = ui.text ? s.engrave : ""; if (!GAME.perColor.includes(s.game)) delete d.colors;
+  d.finish = GAME.finishes[s.finish] ? s.finish : "wax"; d.engrave = ui.text ? s.engrave : ""; if (!GAME.perColor.includes(s.game)) delete d.colors;
   if (ui.thicks && !ui.thicks.includes(d.thick)) d.thick = ui.thicks[0]; if (!ui.thick) d.thick = "0.75";
   return d;
 }
@@ -342,6 +344,8 @@ function renderControls() {
   $("fillCard").hidden = !(ui.fill && GAME.fillGames.includes(st.game));
   chips("fills", Object.entries(GAME.fills).map(([k, f]) => [k, f[0].replace(" epoxy fill", "") + (f[1] ? ` <small>+${money(f[1])}</small>` : "")]), st.fill, k => { st.fill = k; update(); });
   $("fillWhy").textContent = FILLS[st.fill];
+  chips("fins", Object.entries(GAME.finishes).map(([k, f]) => [k, f[0].replace(/ \(.*\)/, "") + (f[1] ? ` <small>+${money(f[1])}</small>` : "")]), st.finish || "wax", k => { st.finish = k; update(); });
+  $("finWhy").textContent = FINS[st.finish || "wax"];
   $("engrCard").hidden = !ui.text;
   chips("fonts", Object.entries(FONTS).map(([k, f]) => [k, f.n]), st.font, k => { st.font = k; update(); });
   const ex = GAME.extrasFor[st.game] || []; $("exCard").hidden = !ex.length;
@@ -524,7 +528,7 @@ async function purchase(info) {
     jobs: JOBS.filter(x => !J[x.k].skip).map(x => ({ k: x.k, n: x.n, tool: TOOLS[x.k].n, rpm: TOOLS[x.k].rpm, min: J[x.k].min, code: J[x.k].code })) }; });
   const sz = G().sizes[st.size], ui = UI();
   const order = { id, kind: "game", name: (info.name || "").trim() || "Guest", email: info.email, date: new Date().toLocaleDateString("en-CA"), status: "new", thick: PLAN.parts[0].T, rough: 25.4,
-    priceInput: d, quote: q, summary: { game: G().n, size: sz.n + " " + sz.d, wood: GAME.perColor.includes(st.game) ? st.colors.map(c => WOODS[c].name).join(", ") : ui.wood === "terrain" ? "Six terrain woods" : WOODS[st.wood].name, thick: ui.thick ? TRAY.thick[d.thick][0] : '3/8"', fill: GAME.fills[d.fill][0], engrave: d.engrave.trim(), font: st.font },
+    priceInput: d, quote: q, summary: { game: G().n, finish: (GAME.finishes[d.finish] || GAME.finishes.wax)[0], size: sz.n + " " + sz.d, wood: GAME.perColor.includes(st.game) ? st.colors.map(c => WOODS[c].name).join(", ") : ui.wood === "terrain" ? "Six terrain woods" : WOODS[st.wood].name, thick: ui.thick ? TRAY.thick[d.thick][0] : '3/8"', fill: GAME.fills[d.fill][0], engrave: d.engrave.trim(), font: st.font },
     parts, svg: partSVG(hero(PLAN), { fill: d.fill === "none" ? null : d.fill, pad: 4, mm: true }), pack: [...q.pieces.map(p => p[0]), ...q.extras.map(e => e[1] + "× " + e[0])] };
   if (HG.api) { const r = await fetch(HG.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "game", order, email: info.email, name: info.name, embedded: !!info.embedded }) });
     const j = await r.json(); if (j.clientSecret || j.url) return j; throw new Error(j.error || "Checkout failed"); }

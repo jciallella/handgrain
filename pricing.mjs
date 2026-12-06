@@ -102,6 +102,8 @@ export const GAME = {
   names: { crib: "Cribbage board", chess: "Chess & checkers board", backgammon: "Backgammon board", mancala: "Mancala board", go: "Go board", tafl: "Tafl board", morris: "Nine Men's Morris board",
     meeple: "Meeple set", island: "Island hex set", hexmap: "Hex terrain tiles", words: "Word game set", dice: "Dice tray", caddy: "Card & token caddy" },
   pieces: { chess: ["Flat chess set, 32 pieces", 109, ["chess"]], checkers: ["Checkers, 24 pieces", 39, ["chess"]], bg: ["Backgammon checkers, 30 pieces", 49, ["backgammon"]], tafl: ["Tafl pieces, 37", 49, ["tafl"]], morris: ["Morris pieces, 18", 25, ["morris"]] },
+  // protective finish: game pieces don't touch food, so they can get a real, hard-wearing coat
+  finishes: { wax: ["Hand-waxed (natural feel)", 0], unfinished: ["Unfinished (bare wood)", 0], lacquer: ["Satin lacquer (hard, protective)", 15] },
   fills: { none: ["Natural", 0], black: ["Black epoxy fill", 25], brown: ["Walnut-brown epoxy fill", 25], teal: ["Teal mica epoxy fill", 29] },
   fillGames: ["chess", "backgammon", "go", "tafl", "morris", "words"],
   engrave: 15,
@@ -123,6 +125,7 @@ export function quoteGame(d) {
     board = [[`${G.names[d.game]} · ${sz[0]}${wp ? ` · ${th[0] ? th[0] + " " : ""}${wd[0]}` : ""}`, r5(sz[1] - wp + wp * wd[1] * th[1])]];
   }
   if (G.fillGames.includes(d.game) && G.fills[d.fill] && G.fills[d.fill][1]) board.push([G.fills[d.fill][0], G.fills[d.fill][1]]);
+  { const f = G.finishes[d.finish] || G.finishes.wax; if (f[1]) board.push([f[0], f[1]]); }
   if (String(d.engrave || "").trim()) board.push(["Engraving", G.engrave]);
   const lw = TRAY.woods[d.lightWood] || TRAY.woods.maple, dw = TRAY.woods[d.darkWood] || TRAY.woods.walnut, pm = (lw[1] + dw[1]) / 2;
   const pieces = [...new Set(d.pieces || [])].filter(k => G.pieces[k] && G.pieces[k][2].includes(d.game)).map(k => [`${G.pieces[k][0]} · ${lw[0]} & ${dw[0]}`, r5(G.pieces[k][1] * pm)]);
@@ -191,5 +194,5 @@ export const TRAY_OURS = ["stash", "grinderWood", "cardEng", "card"];
   for (const [k, v] of Object.entries(TRAY.extras)) v[1] = TRAY_OURS.includes(k) ? r5(v[1]) : whole(v[1]);   // our pieces round $5, retail add-ons whole dollars
   fixNums(BOARD.base); fixNums(BOARD.upcharge); fixNums(BOARD.sizeAdd); fixNums(BOARD.thickAdd); fixNums(BOARD.woodAdd); fixNums(BOARD.extras);
   for (const g of Object.values(GAME.sizes)) { fix(g, 1); fix(g, 2); }
-  fix(GAME.pieces, 1); fix(GAME.fills, 1); fix(GAME.extras, 1);
+  fix(GAME.pieces, 1); fix(GAME.fills, 1); fix(GAME.finishes, 1); fix(GAME.extras, 1);
   for (const t of Object.values(TOPO.thick)) fixNums(t.add); for (const t of Object.values(TOPO.finish)) fixNums(t.add); fixNums(TOPO.base); fixNums(TOPO.resinAdd); }

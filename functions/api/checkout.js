@@ -89,7 +89,7 @@ export async function onRequestPost({ request, env }) {
     shipping = q.ship;
     const txt = v => String(v || "").replace(/[^\p{L}\p{N} .,'&!?:-]/gu, "").slice(0, 28);
     order = { id, kind: "game", status: "pending", date, thick: cleanParts[0].T, rough: 25.4, total: q.total, quote: q, priceInput: pi,
-      summary: { game: name.replace(/ board$/, ""), size: GAME.sizes[pi.game][pi.size][0], wood: TRAY.woods[pi.wood][0], thick: TRAY.thick[pi.thick][0], fill: (GAME.fills[pi.fill] || GAME.fills.none)[0], engrave: txt(pi.engrave), W: cleanParts[0].W, H: cleanParts[0].H },
+      summary: { finish: (GAME.finishes[pi.finish] || GAME.finishes.wax)[0], game: name.replace(/ board$/, ""), size: GAME.sizes[pi.game][pi.size][0], wood: TRAY.woods[pi.wood][0], thick: TRAY.thick[pi.thick][0], fill: (GAME.fills[pi.fill] || GAME.fills.none)[0], engrave: txt(pi.engrave), W: cleanParts[0].W, H: cleanParts[0].H },
       parts: cleanParts, svg: String(o.svg || "").slice(0, 400_000).replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\son\w+=/gi, " data-x="),
       pack: [...q.pieces.map(p => p[0]), ...q.extras.map(e => e[1] + "× " + e[0])] };
   } else if (body.kind === "topo") {
