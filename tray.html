@@ -586,7 +586,7 @@ const CAT={
   phone:{n:'Phone stand slot',s:'Phone',g:'Carved extras',prims:()=>[rrP(0,0,95,13,3,false)],depth:12,feat:1}
 };
 for(const k in CAT)if(CAT[k].slot){const L=CAT[k].slot;CAT[k].prims=()=>[rrP(0,0,L+2*st.clr,st.slotW,1.5,false)];}
-const EXTRAS={stash:{n:'Matching stash box, stainless-lined',p:69,img:'stash-box'},grinderWood:{n:'Stainless grinder, matching wood cap',p:59,img:'grinder-wood'},cardEng:{n:'Engraved steel scraper card',p:14.99,img:'scraper-engraved'},card:{n:'Stainless steel scraper card',p:4.99,img:'scraper'},chika:{n:'Large stainless shears',p:19.99,img:'scissors-steel'},scissors:{n:'Stainless steel scissors',p:12.99,img:'scissors-steel'},pok3:{n:'Bamboo pokers, 3 pack',p:1.49,img:'pokers'},cones32:{n:'RAW Classic King cones, 32 pack',p:11.99,img:'cones'},raw3:{n:'RAW Classic 1¼, 3 booklets',p:5.99,img:'paper-brown'},zz3:{n:'Zig-Zag 1¼, 3 booklets',p:5.49,img:'paper-white'},tips3:{n:'RAW tips, 3 booklets',p:3.99,img:'tips'},wick20:{n:'Hemp wick, 20 ft',p:4.99,img:'wick'},oil:{n:'Board care oil',p:8.99,img:'oil'}};
+const EXTRAS={stash:{n:'Matching stash box, stainless-lined',p:69,img:'stash-box'},grinderWood:{n:'Stainless grinder, matching wood cap',p:59,img:'grinder-wood'},cardEng:{n:'Engraved steel scraper card',p:14.99,img:'scraper-engraved'},card:{n:'Stainless steel scraper card',p:4.99,img:'scraper'},chika:{n:'Large stainless shears',p:19.99,img:'scissors-steel'},scissors:{n:'Stainless steel scissors',p:12.99,img:'scissors-steel'},pok3:{n:'Bamboo pokers, 3 pack',p:1.49,img:'pokers'},cones32:{n:'RAW Classic King cones, 32 pack',p:11.99,img:'cones'},raw3:{n:'RAW Classic 1¼, 3 booklets',p:5.99,img:'paper-brown'},zz3:{n:'Zig-Zag 1¼, 3 booklets',p:5.49,img:'paper-white'},tips3:{n:'RAW tips, 3 booklets',p:3.99,img:'tips'},wick20:{n:'Hemp wick, 20 ft',p:4.99,img:'wick'},oil:{n:'Board care oil',p:8.99,img:'oil'},sweep:{n:'Extra Handgrain Sweep brush',p:9.99,img:'sweep'}};
 syncPrices();
 const PHOTO_TYPES={lighter:{n:'Lighter',prod:'bic'},grinder:{n:'Grinder',prod:'g25',round:1},container:{n:'Container',prod:'cvs',round:1},scissors:{n:'Scissors',prod:'scissors'},poker:{n:'Poker',prod:'pokers'},papers:{n:'Papers → slot'},other:{n:'Other'},ignore:{n:'Ignore'}};
 const TEMPLATES=[
@@ -714,7 +714,7 @@ function product(it){if(it.kind==='photo'){const p=PHOTO_TYPES[it.type];return p
 function money(v){return '$'+v.toFixed(2).replace(/\.00$/,'');}
 // house rule (pricing.mjs): our work in round $5, retail gear in whole dollars
 function R5(v){return v>0?Math.max(5,Math.round(v/5)*5):0;}
-var _priced=false;function syncPrices(){if(_priced)return;_priced=true;for(const k in CAT){const p=CAT[k].prod;if(p)p.p=Math.max(1,Math.round(p.p));}for(const k in EXTRAS)EXTRAS[k].p=['stash','grinderWood','cardEng','card'].includes(k)?R5(EXTRAS[k].p):Math.max(1,Math.round(EXTRAS[k].p));}
+var _priced=false;function syncPrices(){if(_priced)return;_priced=true;for(const k in CAT){const p=CAT[k].prod;if(p)p.p=Math.max(1,Math.round(p.p));}for(const k in EXTRAS)EXTRAS[k].p=['stash','grinderWood','cardEng','card','sweep'].includes(k)?R5(EXTRAS[k].p):Math.max(1,Math.round(EXTRAS[k].p));}
 function lidPrice(s=st){const sz=SIZES[s.size],wd=WOODS[s.wood];return R5(R5(sz.p*wd.m*THICK[s.thick].m)*0.6)+15;}
 function renderLid(){const el=$('lidPick');if(!el)return;
   el.innerHTML='<div class="lidopt'+(st.lid?'':' on')+'" data-lid="0"><svg viewBox="0 0 80 50"><rect x="6" y="18" width="68" height="22" rx="5" fill="#d9b98c" stroke="#8a6a45"/></svg><b>Open tray</b><small>Just the tray</small></div>'+
@@ -831,6 +831,7 @@ const INFO={
   wick:['Hemp wick','Natural hemp wick on a spool, for a lighter-free light.',['About 20 ft']],
   scraper:['Stainless steel scraper card','Credit-card size. Drag it down the gutter and swipe leftovers into your container, then park it in its slot.',['85.6 × 54 mm','Brushed stainless']],
   'scraper-engraved':['Engraved steel scraper card','The same steel card with your name, initials or a small design engraved on it.',['85.6 × 54 mm','Your text engraved','Makes a great gift']],
+  sweep:['Handgrain Sweep','Our tiny pocket brush. Firm nylon bristles get into the corners of every pocket, and the walnut scraper end clears the edges. One comes free in the box.',['Walnut handle, about 4" long','Bristle end + scraper end','Rinse with alcohol, air dry']],
   oil:['Board care oil','A food-safe mineral oil and beeswax blend. A few drops a month keeps the grain rich.',['Food safe','Lasts about a year']],
   ash:['Ash well','A round well carved into the board. No product, just a place for ash.',['70 mm across']],
   jrest:['J rest grooves','Three shallow grooves to rest a rolled smoke while you work.',['Carved in']],
@@ -1356,7 +1357,7 @@ function renderCart(flash){
   let h='<div class="card cart"><div class="cart-h"><h2>Your order</h2>'+(tier?'<span class="badge">'+tier.n+'</span>':'')+'</div>';
   h+='<div class="cs"><div class="cs-h"><b>Your tray</b><span>'+money(q.boardTotal)+'</span></div>'+row(sz.n+' '+sz.d+' · '+th.n+' · '+wd.n,q.board[0][1]);
   q.board.slice(1).forEach(l=>h+=row(l[0],l[1],true));
-  h+='<details class="incl"><summary>✓ Included with every tray</summary><ul><li>Rolling station: deck, sweep ramp, card gutter</li><li>Your first 6 pockets, with finger scoops</li><li>Rounded, hand-sanded edges</li><li>Food-safe oil &amp; wax finish</li></ul></details></div>';
+  h+='<details class="incl"><summary>✓ Included with every tray</summary><ul><li>Rolling station: deck, sweep ramp, card gutter</li><li>Your first 6 pockets, with finger scoops</li><li>Rounded, hand-sanded edges</li><li>A Handgrain Sweep brush for the pockets</li><li>Food-safe oil &amp; wax finish</li></ul></details></div>';
   h+='<div class="cs"><div class="cs-h"><b>Gear we add to your pockets</b><span>'+money(buyT)+'</span></div>';
   if(!buying.length)h+='<p class="empty">'+(have.length?'You\'re bringing all your own gear.':'No gear pockets yet.')+'</p>';
   buying.forEach(it=>{const p=product(it),k=it.kind==='cat'?it.cat:null;h+='<div class="gear">'+th_(k)+'<span class="nm">'+esc(p.n)+'<small>Goes in its pocket</small></span><span class="pr">'+money(p.p)+'</span><button class="x" data-have="'+it.u+'" title="I already have one" aria-label="Remove, I have one">✕</button></div>';});
@@ -1367,7 +1368,7 @@ function renderCart(flash){
   sel.forEach(([k,n])=>{const e=EXTRAS[k];h+='<div class="gear">'+th_(k)+'<span class="nm">'+esc(e.n)+'<small>'+money(e.p)+' each</small></span><span class="qty"><button data-x="'+k+'" data-d="-1" aria-label="Remove one">−</button><span>'+n+'</span><button data-x="'+k+'" data-d="1" aria-label="Add one">+</button></span></div>';});
   h+='</div><div class="tot"><div><span>Subtotal</span><span>'+money(q.sub)+'</span></div><div><span>Shipping</span><span>'+(q.ship?money(q.ship):'Free')+'</span></div>'+
     '<div class="grand"><span>Total</span><span id="totv">'+money(lastTot??q.total)+'</span></div></div>';
-  const needs21=buying.length>0||sel.some(([k])=>!['oil','card','cardEng'].includes(k));
+  const needs21=buying.length>0||sel.some(([k])=>!['oil','card','cardEng','sweep'].includes(k));
   h+='<div id="coBox"></div>'+HGCheckout.shareHTML();
   h+='<div class="muted" style="margin-top:10px;font-size:12px">Ships in as little as 7 days. Rolling accessories are sold for tobacco use only; you must be 21+ to order gear.</div></div>';
   $('cart').innerHTML=h;$('mtotal').textContent=money(q.total);
@@ -1449,7 +1450,7 @@ document.querySelectorAll('[data-start]').forEach(b=>b.addEventListener('click',
   bar.innerHTML=grps.map((g,i)=>'<button class="chip'+(i===_cg?' on':'')+'" data-g="'+i+'">'+esc(g.querySelector('h3').textContent.replace(/\s*\(.*\)/,''))+'</button>').join('');
   box.prepend(bar);grps.forEach((g,i)=>{g.hidden=i!==_cg;g.querySelector('h3').hidden=true;});
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{window._cg=+b.dataset.g;renderCatalog();});};}
-const FEAT_EX=['stash','grinderWood','scissors','oil'];
+const FEAT_EX=['stash','grinderWood','sweep','scissors','oil'];
 {const _ra=renderAddons;renderAddons=function(){_ra();const g=$('addonGrid'),cards=[...g.querySelectorAll('.ad')];
   cards.forEach(c=>{const k=c.querySelector('[data-info]').dataset.info;c.dataset.k=k;const f=FEAT_EX.indexOf(k);c.style.order=f<0?10:f;c.classList.toggle('more',f<0&&!(st.extras[k]>0));});
   g.classList.toggle('all',!!window._allEx);let m=$('exMore');if(!m){m=document.createElement('button');m.id='exMore';m.className='btn ghost sm exmore';g.after(m);m.onclick=()=>{window._allEx=!window._allEx;renderAddons();};}

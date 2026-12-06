@@ -56,7 +56,7 @@ export const TRAY = {
     pokers: ["Bamboo pokers, 3 pack", 1.49], scissors: ["Stainless steel scissors", 12.99], wick: ["Hemp wick spool", 4.99], chika: ["Large stainless shears", 19.99]
   },
   photoGear: { lighter: "bic", grinder: "g25", container: "cvs", scissors: "scissors", poker: "pokers" },
-  extras: { stash: ["Matching stash box, stainless-lined", 69], grinderWood: ["Stainless grinder, matching wood cap", 59], cardEng: ["Engraved steel scraper card", 14.99], card: ["Stainless steel scraper card", 4.99], chika: ["Large stainless shears", 19.99], scissors: ["Stainless steel scissors", 12.99], pok3: ["Bamboo pokers, 3 pack", 1.49], cones32: ["RAW Classic King cones, 32 pack", 11.99], raw3: ["RAW Classic 1¼, 3 booklets", 5.99], zz3: ["Zig-Zag 1¼, 3 booklets", 5.49], tips3: ["RAW tips, 3 booklets", 3.99], wick20: ["Hemp wick, 20 ft", 4.99], oil: ["Board care oil", 8.99] }
+  extras: { stash: ["Matching stash box, stainless-lined", 69], grinderWood: ["Stainless grinder, matching wood cap", 59], cardEng: ["Engraved steel scraper card", 14.99], card: ["Stainless steel scraper card", 4.99], chika: ["Large stainless shears", 19.99], scissors: ["Stainless steel scissors", 12.99], pok3: ["Bamboo pokers, 3 pack", 1.49], cones32: ["RAW Classic King cones, 32 pack", 11.99], raw3: ["RAW Classic 1¼, 3 booklets", 5.99], zz3: ["Zig-Zag 1¼, 3 booklets", 5.49], tips3: ["RAW tips, 3 booklets", 3.99], wick20: ["Hemp wick, 20 ft", 4.99], oil: ["Board care oil", 8.99], sweep: ["Extra Handgrain Sweep brush", 9.99] }
 };
 // input: { size, wood, thick, style, river, engrave, items:[{kind:'cat'|'photo', cat?, type?, buy}], extras:{id:qty} }
 export function quoteTray(d) {
@@ -186,7 +186,7 @@ export function topoSummary(o, place = "") {
     lakes: TOPO.resin[x.resin], engrave: eng };
 }
 
-export const TRAY_OURS = ["stash", "grinderWood", "cardEng", "card"];
+export const TRAY_OURS = ["stash", "grinderWood", "cardEng", "card", "sweep"];
 /* ---------- normalize every table to the house rule (round $5; retail gear whole dollars) ---------- */
 { const fix = (o, i, f = r5) => { for (const v of Object.values(o)) if (Array.isArray(v) && typeof v[i] === "number" && v[i] !== 0) v[i] = f(v[i]); };
   const fixNums = (o, f = r5) => { for (const k of Object.keys(o)) if (typeof o[k] === "number") o[k] = f(o[k]); };

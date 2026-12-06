@@ -181,7 +181,7 @@ function draw() {
 }
 function summary() {
   const q = quoteMake(KIND, D);
-  $("#lines").innerHTML = q.lines.map(l => `<div class="line"><span>${esc(l[0])}</span><span>${money(l[1])}</span></div>`).join("") + `<div class="line"><span>Shipping + tax</span><span style="color:var(--ok)">Included</span></div>`;
+  $("#lines").innerHTML = q.lines.map(l => `<div class="line"><span>${esc(l[0])}</span><span>${money(l[1])}</span></div>`).join("") + (["ornament", "plaque"].includes(KIND) ? "" : `<div class="line"><span>Handgrain Sweep brush ${HGSite.tip("A tiny brush for the corners of your pockets. Firm bristles on one end, a walnut scraper on the other.", "img/store/sweep-brush.jpg")}</span><span style="color:var(--ok)">Free</span></div>`) + `<div class="line"><span>Shipping + tax</span><span style="color:var(--ok)">Included</span></div>`;
   $("#grand").textContent = money(q.total); $("#mTot").textContent = money(q.total);
 }
 

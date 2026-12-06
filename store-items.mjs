@@ -52,7 +52,11 @@ export const STORE = [
   { id: "grinder-walnut-cap", cat: "small", name: "Grinder · walnut cap", wood: "Black walnut & stainless", size: '2.2" 4-piece', price: 60, stock: 3,
     photos: ["grinder-walnut-cap.jpg"], blurb: "A stainless 4-piece grinder wearing a cap we cut from walnut. Steel does the work, wood does the looking good." },
   { id: "scraper-card", cat: "small", name: "Stainless scraper card", wood: "Stainless steel", size: "Credit-card size", price: 15, stock: 20,
-    photos: ["scraper-card.jpg"], blurb: "Brushed stainless with the Handgrain mark. The tool every tray owner reaches for." }
+    photos: ["scraper-card.jpg"], blurb: "Brushed stainless with the Handgrain mark. The tool every tray owner reaches for." },
+  { id: "sweep-brush", cat: "small", name: "Handgrain Sweep · pocket brush", wood: "Walnut & nylon", size: 'About 4" long', price: 10, stock: 40,
+    photos: ["sweep-brush.jpg"], blurb: "A tiny brush for the corners of your tray, game board or flight. Firm bristles on one end, a walnut scraper on the other. One comes free with every carved piece; this is a spare." },
+  { id: "sweep-brush-3", cat: "small", name: "Handgrain Sweep · 3 pack", wood: "Walnut & nylon", size: '3 × about 4"', price: 25, stock: 15,
+    photos: ["sweep-brush.jpg"], blurb: "One for the tray, one for the game shelf, one for the junk drawer. Stocking stuffer done." }
 ];
 export const storeItem = id => STORE.find(p => p.id === id) || null;
 // server and client agree: [{id, qty}] → priced lines, or an error

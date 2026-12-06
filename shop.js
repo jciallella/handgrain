@@ -480,7 +480,9 @@ async function renderDetail() {
   if (o.kind === "store") { renderStoreOrder(o); return; }
   const g = geom(o), ps = passesOf(o), keys = PASS_ORDER.filter(k => ps[k]), total = keys.reduce((a, k) => a + ps[k].min, 0);
   const big = g.bw > WORK || g.bh > WORK, thin = g.rough < g.T, bi = brandInfo(o, g);
-  const pack = isJobs(o) ? (o.pack || []) : [];
+  const pack = [...(isJobs(o) ? (o.pack || []) : [])];
+  const mk = o.makeKind || (o.kind === "make" && o.product), sweepFree = mk ? !["ornament", "plaque"].includes(mk) : ["tray", "game", "pet", "topo"].includes(o.kind) || o.parentKind === "game";
+  if (sweepFree && !pack.some(x => /Sweep/.test(x))) pack.push("1 Handgrain Sweep brush (free, every carved piece)" + (o.d?.extras?.sweep ? ` + ${o.d.extras.sweep} extra` : ""));
   const tabs = o.parentKind === "game" ? `<div class="ptabs">${(o.parts || []).map((p, i) => `<button class="btn ${i === PART ? "" : "ghost"} sm" data-part="${i}">${i + 1}. ${esc(p.label)} <small>${Math.round(p.W)}×${Math.round(p.H)}×${p.T}</small></button>`).join("")}</div><p class="muted" style="margin:6px 0 10px">Each blank is its own setup: surface it, run its files, swap to the next.</p>` : "";
   $("#detail").innerHTML = `
     <div class="dhead"><h2>${esc(o.id)} <small>${esc(o.name)} · ${esc(o.date)}</small></h2>
