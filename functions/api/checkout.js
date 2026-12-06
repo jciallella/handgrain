@@ -3,6 +3,7 @@
 import { priceBoard, quoteTray, quoteGame, priceTopo, TOPO, BOARD, TRAY, GAME, ship, cleanTopoX, topoSummary } from "../../pricing.mjs";
 import { decodeOrder } from "../../topo/core.mjs";
 import { quoteStore } from "../../store-items.mjs";
+import { quoteMake, makeSummary, MAKE } from "../../make.mjs";
 import { json, newId, stripe, saveOrder, checkGcode } from "./_lib.js";
 
 const THICK_MM = { "0.5": 12.7, "0.75": 19.05, "0.875": 22.225 };
@@ -98,6 +99,13 @@ export async function onRequestPost({ request, env }) {
     lines = [{ name: `Topo map · ${place || "custom area"} · ${summary.size} · ${th.n} ${woodName}`.slice(0, 120), amount: price, qty: 1 }];
     shipping = 0;
     order = { id, kind: "topo", status: "pending", date, code, x, thick: th.mm, rough: +(th.mm + 6.35).toFixed(2), total: price, summary };
+  } else if (body.kind === "make") {
+    // plaques, serving trays, flight trays: only the design travels; the shop rebuilds the cut files from it (make.mjs)
+    if (!MAKE[body.product]) return json({ error: "Unknown product" }, 400);
+    let q; try { q = quoteMake(body.product, body.design || {}); } catch (e) { return json({ error: e.message }, 400); }
+    lines = q.lines.map(l => ({ name: String(l[0]).slice(0, 120), amount: l[1], qty: 1 }));
+    shipping = 0;
+    order = { id, kind: "make", product: body.product, status: "pending", date, d: q.d, thick: 19.05, rough: 25.4, total: q.total, quote: q.lines, summary: makeSummary(body.product, q.d) };
   } else if (body.kind === "store") {
     // ready-to-ship pieces: priced from the shared catalog, never from the client
     const q = quoteStore(body.items); if (q.error) return json({ error: q.error }, 400);
@@ -112,7 +120,7 @@ export async function onRequestPost({ request, env }) {
   const params = {
     mode: "checkout",
     ...(embedded ? { ui_mode: "embedded", return_url: `${origin}/thanks.html?o=${id}&session_id={CHECKOUT_SESSION_ID}` }
-      : { success_url: `${origin}/thanks.html?o=${id}`, cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : body.kind === "game" ? "games.html" : body.kind === "store" ? "store.html" : body.kind === "topo" ? "topo.html#t=" + order.code + "&x=" + btoa(unescape(encodeURIComponent(JSON.stringify(order.x)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_") : ""}` }),
+      : { success_url: `${origin}/thanks.html?o=${id}`, cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : body.kind === "game" ? "games.html" : body.kind === "store" ? "store.html" : body.kind === "make" ? ({ plaque: "plaques.html", serving: "serving.html", flight: "flight.html" }[body.product] || "") : body.kind === "topo" ? "topo.html#t=" + order.code + "&x=" + btoa(unescape(encodeURIComponent(JSON.stringify(order.x)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_") : ""}` }),
     customer_email: email,
     client_reference_id: id,
     metadata: { order_id: id },

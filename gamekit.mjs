@@ -8,6 +8,7 @@ export const TOOLS = {
   e18:   { n: '1/8" 2-flute flat end mill',       d: 3.175, f: 600,  p: 200, doc: 1,   rpm: "DeWalt dial 4–5" },
   v90:   { n: "90° V-bit",                        d: 12.7,  f: 900,  p: 200, doc: 1.5, rpm: "DeWalt dial 4–5" },
   e14:   { n: '1/4" 2-flute upcut flat end mill', d: 6.35,  f: 1100, p: 300, doc: 2,   so: 0.4, rpm: "DeWalt dial 3–4 (~20–22k RPM)" },
+  surf:  { n: '1-3/8" surfacing bit',             d: 34.925, f: 1500, p: 400, doc: 1.5, so: 0.43, rpm: "DeWalt dial 1–2" },
   round: { n: '1/8" roundover bit (1/4" tip)',    d: 6.35,  tip: 6.35, rad: 3.175, f: 800, p: 250, rpm: "DeWalt dial 3–4" }
 };
 export const JOBS = [{ k: "e18", n: "Peg holes" }, { k: "v90", n: "Engrave lines + text" }, { k: "e14", n: "Pockets, then cut out" }, { k: "round", n: "Roundover edges" }];
@@ -238,7 +239,7 @@ export function plan(d, textStrokes = []) {
 
 /* ---------- G-code ---------- */
 const gf = v => String(Math.round(v * 1000) / 1000);
-class Job {
+export class Job {
   constructor(tk, title, P) { this.t = TOOLS[tk]; this.T = P.T; this.safe = P.T + 5; this.L = [`( Handgrain · ${title} )`, `( Tool: ${this.t.n} · router speed: ${this.t.rpm} )`, "( Z zero = SPOILBOARD surface · XY zero = front-left corner of the part )", `( Board ${gf(P.W)} x ${gf(P.H)} mm · stock ${gf(P.T)} mm )`, "G21 G90 G17", "M3 S18000", `G0 Z${gf(this.safe)}`]; this.z = this.safe; this.x = 0; this.y = 0; this.dist = 0; this.n = 0; }
   Z(z, rapid) { if (this.z === z) return; this.L.push(rapid ? `G0 Z${gf(z)}` : `G1 Z${gf(z)} F${this.t.p}`); this.dist += rapid ? Math.abs(this.z - z) * 0.08 : Math.abs(this.z - z) * (this.t.f / this.t.p); this.z = z; }
   go(x, y) { this.L.push(`G0 X${gf(x)} Y${gf(y)}`); this.x = x; this.y = y; }
@@ -273,12 +274,14 @@ export function jobsFor(P, title = "") {
   { const j = new Job("e14", `${title} · Pockets, then cut out with tabs`, P), T = P.T, t = j.t, warn = [];
     for (const pk of P.pockets) { const paths = pocketPaths(pk.poly, t); if (!paths) { warn.push(pk.label + " too small for 1/4\""); continue; }
       let lv = 0; while (lv < pk.depth - 1e-6) { lv = Math.min(pk.depth, lv + t.doc); for (const pp of paths) j.path(pp, T - lv); } }
+    for (const g of P.grooves || []) { let lv = 0; while (lv < g.depth - 1e-6) { lv = Math.min(g.depth, lv + t.doc); j.path(g.pts, T - lv); } }
     if (P.cutTool !== "e18") cutOut(j, P);
     out.e14 = { ...j.end(), warn }; }
   { const j = new Job("round", `${title} · Roundover (rides the cutout slot, tabs still holding)`, P), T = P.T;
     for (const r of P.rims) j.path(r, T - RAD); out.round = j.end(); }
   return out;
 }
+export { tabsOn, closed, dense };
 export const partMinutes = J => Object.values(J).reduce((a, j) => a + (j.skip ? 0 : j.min), 0);
 
 /* =====================================================================================

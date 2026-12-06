@@ -55,9 +55,11 @@
 
   /* ---------- one nav + one footer for every page ---------- */
   const here = (location.pathname.split("/").pop() || "index.html").toLowerCase();
-  const BOARDS = [["games.html", "Game Boards", "Chess, cribbage, meeples, hex sets"], ["index.html#design=charcuterie", "Charcuterie Boards", "Serving boards, coasters, knives"], ["index.html#design=cutting", "Cutting Boards", "One solid slab for the kitchen"]];
-  const LINKS = [["tray.html", "Rolling Trays"], ["#boards", "Boards", BOARDS], ["topo.html", "Maps"], ["store.html", "Shop"], ["index.html#wood", "Why Us"], ["track.html", "Track Order"]];
-  const FOOT = [["store.html", "Shop"], ["tray.html", "Rolling Trays"], ["games.html", "Game Boards"], ["index.html#design=charcuterie", "Charcuterie Boards"], ["index.html#design=cutting", "Cutting Boards"], ["topo.html", "Maps"], ["track.html", "Track Order"], ["returns.html", "Returns"], ["guarantee.html", "Lifetime Guarantee"], ["index.html#faq", "FAQ"], ["index.html#care", "Care"], ["admin.html", "Admin"]];
+  const TRAYS = [["tray.html","Rolling Trays","Custom-fit to your gear"],["serving.html","Serving Trays","Handles, rims, coffee-table ready"],["flight.html","Beer Flight Trays","Taster glasses, your layout"]];
+  const BOARDS = [["games.html","Game Boards","Chess, cribbage, meeples, hex sets"],["index.html#design=charcuterie","Charcuterie Boards","Serving boards, coasters, knives"],["index.html#design=cutting","Cutting Boards","One solid slab for the kitchen"]];
+  const WALLS = [["topo.html","Maps","Carved 3D topo of any place"],["plaques.html","Address Plaques","House numbers, made for outdoors"],["pets.html","Pet Portraits","Your pet's photo, carved in relief"]];
+  const LINKS = [["#trays","Trays",TRAYS],["#boards","Boards",BOARDS],["#walls","Walls",WALLS],["store.html","Shop"],["about.html","About"],["track.html","Track Order"]];
+  const FOOT = [["store.html","Shop"],["tray.html","Rolling Trays"],["serving.html","Serving Trays"],["flight.html","Beer Flight Trays"],["games.html","Game Boards"],["index.html#design=charcuterie","Charcuterie Boards"],["index.html#design=cutting","Cutting Boards"],["topo.html","Maps"],["plaques.html","Address Plaques"],["pets.html","Pet Portraits"],["about.html","About"],["track.html","Track Order"],["returns.html","Returns"],["guarantee.html","Lifetime Guarantee"],["index.html#faq","FAQ"],["index.html#care","Care"],["admin.html","Admin"]];
   const fcss = document.createElement("style");
   fcss.textContent = `
   .hgfoot{display:flex;justify-content:space-between;align-items:flex-start;gap:2rem;flex-wrap:wrap;padding:2.2rem 5vw;border-top:1px solid #d9cdbb;color:#7a6d5f;font:400 14.5px/1.55 Inter,system-ui,sans-serif;background:#f6f1e9}
@@ -77,7 +79,8 @@
   .dd-menu a{display:block!important;padding:.7rem .85rem;border-radius:10px;color:#2b241d;text-decoration:none}
   .dd-menu a:hover,.dd-menu a:focus{background:#f6f1e9;outline:0}
   .dd-menu a b{display:block;font:600 15px Inter,system-ui,sans-serif;color:#2b241d}.dd-menu a small{display:block;color:#7a6d5f;font-size:12.5px;margin-top:2px;font-weight:400}
-  .hgdrop .sublink{padding-left:1.8rem!important;font-size:14px!important;color:#5d5247}
+  .hgdrop .sublink{padding-left:1.6rem!important;font-size:14px!important;color:#5d5247}
+  .hgdrop .subhead{display:block;padding:.7rem 1.1rem .15rem;font:600 11px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#a08f7b}
   .hgmenu{display:none;background:none;border:1.5px solid #2b241d;border-radius:999px;padding:.45rem .95rem;font:500 14px Inter,system-ui,sans-serif;color:#2b241d}
   @media(max-width:860px){
     [data-hglinks]{position:relative;gap:.6rem!important}
@@ -97,7 +100,7 @@
       const links = LINKS.map(([h, t, kids]) => kids
         ? `<span class="dd${kids.some(k => k[0] === here) ? " on" : ""}"><button aria-expanded="false" aria-haspopup="true">${t}</button><span class="dd-menu" role="menu">${kids.map(([kh, kt, kd]) => `<a role="menuitem" href="${kh}"><b>${kt}</b><small>${kd}</small></a>`).join("")}</span></span>`
         : `<a href="${h}"${cur(h)}>${t}</a>`).join("");
-      const flat = LINKS.map(([h, t, kids]) => kids ? kids.map(([kh, kt]) => `<a class="sublink" href="${kh}">${kt}</a>`).join("") : `<a href="${h}"${cur(h)}>${t}</a>`).join("");
+      const flat = LINKS.map(([h, t, kids]) => kids ? `<span class="subhead">${t}</span>` + kids.map(([kh, kt]) => `<a class="sublink" href="${kh}">${kt}</a>`).join("") : `<a href="${h}"${cur(h)}>${t}</a>`).join("");
       n.innerHTML = links + (n.dataset.hglinks || "") + `<button class="hgmenu" aria-expanded="false" aria-label="Menu">Menu</button><div class="hgdrop">${flat}</div>`;
       n.querySelectorAll(".dd>button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const d = b.parentNode, o = d.classList.toggle("open"); b.setAttribute("aria-expanded", o); }));
       n.querySelectorAll(".dd-menu a").forEach(a => a.addEventListener("click", () => a.closest(".dd").classList.remove("open")));

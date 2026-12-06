@@ -1,0 +1,202 @@
+// Builder for plaques.html, serving.html, flight.html. The page sets <body data-kind="plaque|serving|flight">.
+// Price and geometry come from make.mjs (the same code the checkout server and the admin use).
+import { MAKE, quoteMake, makePart, cleanMake, makeSummary } from "./make.mjs";
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const C = window.HG_CONFIG || {}, KIND = document.body.dataset.kind, M = MAKE[KIND];
+const money = v => "$" + (+v).toFixed(2).replace(/\.00$/, "");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const WOOD = id => (C.woods || []).find(w => w.id === id) || { base: "#c9a676", dark: "#8a6a45", name: id };
+const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/, "");
+const dec = s => { try { return JSON.parse(decodeURIComponent(escape(atob(s)))); } catch { return null; } };
+let D = cleanMake(KIND, (location.hash.startsWith("#d=") && dec(location.hash.slice(3))) || {});
+const SAVE_KEY = "hg_make_" + KIND;
+if (!location.hash.startsWith("#d=")) { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) D = cleanMake(KIND, s); } catch {} }
+
+/* ---------- surfaces behind the preview ("real look") ---------- */
+const BRICK = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'><rect width='120' height='60' fill='#7c3a2a'/><g fill='#9a4b36'><rect x='1' y='1' width='58' height='27' rx='2'/><rect x='61' y='1' width='58' height='27' rx='2'/><rect x='-29' y='31' width='58' height='27' rx='2'/><rect x='31' y='31' width='58' height='27' rx='2'/><rect x='91' y='31' width='58' height='27' rx='2'/></g><g fill='#000' opacity='.08'><rect x='10' y='6' width='20' height='10'/><rect x='75' y='38' width='25' height='12'/></g></svg>`);
+const SURF = {
+  plaque: [["siding", "Grey siding", "repeating-linear-gradient(90deg,#8f9893 0 3px,#a3aca7 3px 92px)", "#a3aca7"], ["brick", "Red brick", `url("${BRICK}") 0 0/120px 60px`, "#8b4330"],
+    ["stucco", "Warm stucco", "radial-gradient(circle at 30% 20%,#efe4d2,#dccbb0)", "#e7dac4"], ["white", "White board & batten", "repeating-linear-gradient(90deg,#e9e6e0 0 6px,#f7f5f0 6px 120px)", "#f4f2ed"],
+    ["dark", "Charcoal", "linear-gradient(160deg,#3c3f41,#2a2c2d)", "#323435"]],
+  table: [["studio", "Studio", "radial-gradient(120% 90% at 50% 35%,#fff 0,#efe6d8 75%,#e6dac7 100%)", "#efe6d8"], ["linen", "Linen", "repeating-linear-gradient(0deg,#e9e2d6 0 2px,#efe9df 2px 4px),#ece5da", "#ece5da"],
+    ["slate", "Slate", "radial-gradient(circle at 40% 30%,#5b6066,#3d4146)", "#474b50"], ["marble", "Marble", "linear-gradient(115deg,#f3f1ee 0,#e6e3df 40%,#f6f4f1 41%,#ebe8e4 70%,#f4f2ef 100%)", "#efede9"],
+    ["oak", "Oak table", "repeating-linear-gradient(92deg,#b98d5c 0 7px,#c69a68 7px 19px,#b48756 19px 23px)", "#bf935f"]]
+};
+const surfs = KIND === "plaque" ? SURF.plaque : SURF.table;
+let surf = surfs[0][0];
+
+/* ---------- controls per product ---------- */
+const svgShape = (kind, k) => {
+  const P = { rect: '<rect x="6" y="10" width="52" height="24" rx="2"/>', soft: '<rect x="6" y="10" width="52" height="24" rx="8"/>', arch: '<path d="M6 34V20Q32 0 58 20V34Z"/>', oval: '<ellipse cx="32" cy="22" rx="27" ry="13"/>',
+    stadium: '<rect x="6" y="10" width="52" height="24" rx="12"/>', row: '<rect x="4" y="13" width="56" height="18" rx="4"/><g class="h">' + [12, 24, 36, 48].map(x => `<circle cx="${x}" cy="22" r="4.4"/>`).join("") + "</g>",
+    paddle: '<path d="M4 13h40v5h14a4 4 0 0 1 0 8H44v5H4z"/><g class="h">' + [11, 22, 33].map(x => `<circle cx="${x}" cy="22" r="4.4"/>`).join("") + "</g>",
+    arc: '<rect x="4" y="9" width="56" height="26" rx="10"/><g class="h">' + [[12, 26], [24, 20], [36, 20], [48, 26]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.4"/>`).join("") + "</g>",
+    sig: '<path d="M10 4h34q4 0 7 6v24q-3 6-7 6H10a3 3 0 0 1-3-3V26H4v-8h3V7a3 3 0 0 1 3-3z"/><rect x="47" y="18" width="6" height="9" rx="3" fill="#efe6d8"/><rect x="12" y="7" width="28" height="30" rx="3" fill="#c9a676" stroke="none"/><g class="h">' + [[19, 15], [33, 15], [19, 29], [33, 29]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5"/>`).join("") + '<circle cx="26" cy="22" r="4" opacity=".6"/></g>',
+    grid: '<rect x="12" y="6" width="40" height="32" rx="5"/><g class="h">' + [[22, 15], [32, 15], [42, 15], [27, 29], [37, 29]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.4"/>`).join("") + "</g>" };
+  return `<svg viewBox="0 0 64 44"><g fill="#d9b98c" stroke="#8a6a45" stroke-width="1.4">${P[k] || P.rect}</g><style>.h circle{fill:#6b4a2e;stroke:none}</style></svg>`;
+};
+const ICON_SVG = { none: "", mountain: "M4 30 15 12 21 20 28 8 40 30", wave: "M4 18q6-8 12 0t12 0 12 0M4 28q6-8 12 0t12 0 12 0", leaf: "M8 32C8 14 22 8 36 8 36 22 30 32 8 32ZM8 32 30 12",
+  sun: "M22 13a7 7 0 1 0 .1 0M22 3v5M22 36v5M3 22h5M36 22h5M9 9l3 3M32 32l3 3M9 35l3-3M32 12l3-3", paw: "M16 30a6 5 0 1 0 12 0a6 5 0 1 0-12 0M10 20a2.6 3 0 1 0 .1 0M17 14a2.6 3 0 1 0 .1 0M27 14a2.6 3 0 1 0 .1 0M34 20a2.6 3 0 1 0 .1 0",
+  star: "M22 4l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z" };
+const iconTile = k => `<svg viewBox="0 0 44 44"><path d="${ICON_SVG[k]}" fill="none" stroke="#5a3d26" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${k === "none" ? '<text x="22" y="27" font-size="11" text-anchor="middle" fill="#9a8b7a">none</text>' : ""}</svg>`;
+const priceTag = v => v ? `+${money(v)}` : "";
+
+const UI = {
+  plaque: [
+    ["Your number", () => `<label class="f" for="fNum">House number</label><input id="fNum" class="big" type="text" maxlength="6" inputmode="text" autocomplete="off" value="${esc(D.num)}">
+      <label class="f" for="fSt" style="margin-top:12px">Street or family name <small>(optional)</small></label><input id="fSt" type="text" maxlength="26" placeholder="Birch Lane" value="${esc(D.street)}">`,
+      () => { $("#fNum").oninput = e => set({ num: e.target.value }, true); $("#fSt").oninput = e => set({ street: e.target.value }, true); }],
+    ["Size", () => chips("size", Object.entries(M.sizes).map(([k, v]) => [k, v[0], money(Math.round(v[3] * M.woods[D.wood][1]))])) + `<div class="chips" style="margin-top:8px">${chipRow("orient", Object.entries(M.orient).map(([k, v]) => [k, v]))}</div>`],
+    ["Shape", () => tiles("shape", Object.entries(M.shapes).map(([k, v]) => [k, v[0], priceTag(v[1]), svgShape("plaque", k)]))],
+    ["Lettering", () => `<div class="row2"><div><label class="f">Number font</label>${select("font", M.fonts)}</div><div><label class="f">Street font</label>${select("streetFont", M.fonts)}</div></div>
+      <div class="chips" style="margin-top:10px">${chipRow("weight", Object.entries(M.weight).map(([k, v]) => [k, v[0], priceTag(v[1])]))}</div>`],
+    ["Paint fill", () => `<div class="chips">${Object.entries(M.fills).map(([k, v]) => `<button class="chip${D.fill === k ? " on" : ""}" data-k="fill" data-v="${k}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;background:${v[2] || "linear-gradient(135deg,#c9a676,#8a6a45)"};border:1px solid #0002"></span>${v[0]}<small>${priceTag(v[1])}</small></button>`).join("")}</div>
+      <p class="note">Exterior enamel, sanded flush so the edges stay crisp.</p>`],
+    ["Wood", () => woods() + `<p class="note">Finished with 3 coats of marine spar urethane. White oak and walnut weather best outside.</p>`],
+    ["Extras", () => tiles("icon", Object.entries(M.icons).map(([k, v]) => [k, v[0], priceTag(v[1]), iconTile(k)])) +
+      `<label class="tog" style="margin-top:10px"><input type="checkbox" data-t="border" ${D.border ? "checked" : ""}> Carved border line <small>+${money(M.border)}</small></label>`],
+    ["Mounting", () => chips("mount", Object.entries(M.mounts).map(([k, v]) => [k, v[0], priceTag(v[1])]))]
+  ],
+  serving: [
+    ["Size", () => chips("size", Object.entries(M.sizes).map(([k, v]) => [k, v[0], money(Math.round(v[3] * M.woods[D.wood][1]))]))],
+    ["Shape", () => tiles("shape", Object.entries(M.shapes).map(([k, v]) => [k, v[0], priceTag(v[1]), svgShape("serving", k)]))],
+    ["Handles", () => chips("handles", Object.entries(M.handles).map(([k, v]) => [k, v[0], priceTag(v[1])]))],
+    ["Well", () => chips("depth", Object.entries(M.depth).map(([k, v]) => [k, v[0], priceTag(v[1])])) + `<div class="chips" style="margin-top:8px">${chipRow("divide", Object.entries(M.divide).map(([k, v]) => [k, v[0], priceTag(v[1])]))}</div>`],
+    ["Wood", () => woods()],
+    ["Engraving", () => `<div class="row2"><input id="fTx" type="text" maxlength="24" placeholder="The Millers · Est. 2026" value="${esc(D.text)}">${select("font", MAKE.plaque.fonts)}</div><p class="note">Engraved on the front rim. +${money(M.textAdd)}</p>`,
+      () => { $("#fTx").oninput = e => set({ text: e.target.value }, true); }]
+  ],
+  flight: [
+    ["Layout", () => tiles("layout", Object.entries(M.layouts).map(([k, v]) => [k, v[0], k === "sig" ? "Thumb-hole carry · spill well" : priceTag(v[1]), svgShape("flight", k)]))
+      + (D.layout === "sig" ? `<p class="note">Jack's own design: thumb through the hole, fingers over the top, the tray cradles every glass. Slosh lands in the spill well, not the floor. Dots match the beer card. Hang it by the little hole.</p>` : "")],
+    ["Glasses", () => (D.layout === "sig" ? chips("count", [["4", "4 glasses"], ["5", "4 + bonus center"]]) : chips("count", Object.entries(M.counts).map(([k, v]) => [k, `${k} glasses`, money(Math.round(v * M.woods[D.wood][1]))])))
+      + (D.layout === "sig" ? `<p class="note">Rings fit 5 oz taster glasses with a 2-1/8″ base, deep enough that they don't tip when you carry it.</p>` : `<div class="chips" style="margin-top:8px">${chipRow("glass", Object.entries(M.glasses).map(([k, v]) => [k, v[0]]))}</div>`)],
+    ["Wood", () => woods()],
+    ["Make it yours", () => `<label class="tog"><input type="checkbox" data-t="chalk" ${D.chalk ? "checked" : ""}> Chalkboard label under each glass <small>+${money(M.chalk)}</small></label>
+      <label class="tog"><input type="checkbox" data-t="glasses" ${D.glasses ? "checked" : ""}> Include the glasses <small>+${money(M.glassEach)} each</small></label>
+      <div class="row2" style="margin-top:8px"><input id="fTx" type="text" maxlength="24" placeholder="${D.layout === "paddle" ? "Name on the handle" : "Bar or family name"}" value="${esc(D.text)}">${select("font", MAKE.plaque.fonts)}</div><p class="note">Engraving +${money(M.textAdd)}.</p>`,
+      () => { $("#fTx").oninput = e => set({ text: e.target.value }, true); }]
+  ]
+}[KIND];
+
+function chipRow(key, opts) { return opts.map(([v, l, p]) => `<button class="chip${String(D[key]) === String(v) ? " on" : ""}" data-k="${key}" data-v="${v}">${l}${p ? `<small>${p}</small>` : ""}</button>`).join(""); }
+const chips = (key, opts) => `<div class="chips">${chipRow(key, opts)}</div>`;
+const tiles = (key, opts) => `<div class="tiles">${opts.map(([v, l, s, svg, off]) => `<button class="tile${D[key] === v ? " on" : ""}" data-k="${key}" data-v="${v}" ${off ? "disabled" : ""}>${svg}<b>${l}</b>${s ? `<small>${s}</small>` : ""}</button>`).join("")}</div>`;
+const select = (key, opts) => `<select data-s="${key}">${Object.entries(opts).map(([k, v]) => `<option value="${k}" ${D[key] === k ? "selected" : ""}>${v}</option>`).join("")}</select>`;
+function woods() {
+  return `<div class="swatches">${Object.entries(M.woods).map(([k, v]) => { const w = WOOD(k), base = Math.round((KIND === "flight" ? M.counts[D.count] : M.sizes[D.size][3]));
+    const dlt = Math.round(base * v[1]) - Math.round(base * M.woods[Object.keys(M.woods)[0]][1]);
+    return `<button class="sw${D.wood === k ? " on" : ""}" data-k="wood" data-v="${k}"><i style="background:${w.img ? `url(img/wood/${w.img}.jpg) center/cover` : `linear-gradient(135deg,${w.base},${w.dark})`}"></i><span>${v[0]}</span><small>${dlt > 0 ? "+" + money(dlt) : "included"}</small></button>`; }).join("")}</div>`;
+}
+
+/* ---------- state ---------- */
+let tq = 0;
+function set(patch, soft) {
+  D = cleanMake(KIND, { ...D, ...patch });
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(D)); } catch {}
+  if (!soft) renderOpts(); else markOn();
+  cancelAnimationFrame(tq); tq = requestAnimationFrame(() => { draw(); summary(); });
+}
+function markOn() { $$("[data-k]").forEach(b => b.classList.toggle("on", String(D[b.dataset.k]) === b.dataset.v)); }
+function renderOpts() {
+  const box = $("#opts"), y = scrollY;
+  box.innerHTML = UI.map(([t, h], i) => `<section class="card"><h3><i>${i + 1}</i>${t}</h3>${h()}</section>`).join("");
+  UI.forEach(u => u[2] && u[2]());
+  box.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { if (b.disabled) return; set({ [b.dataset.k]: b.dataset.v }, !["size", "wood", "count", "layout", "shape"].includes(b.dataset.k)); });
+  box.querySelectorAll("[data-s]").forEach(s => s.onchange = () => set({ [s.dataset.s]: s.value }, true));
+  box.querySelectorAll("[data-t]").forEach(c => c.onchange = () => set({ [c.dataset.t]: c.checked }, true));
+  scrollTo(0, y);
+}
+
+/* ---------- preview: the real part geometry, drawn ---------- */
+const BEERS = [["#f2c14e", "#d99a22"], ["#e8a33a", "#b86a12"], ["#8a3b1d", "#5c1f0b"], ["#c45a2a", "#8f3512"], ["#f6dc8a", "#e2b54c"], ["#2a160d", "#120804"], ["#e4b34f", "#b07f1e"], ["#a8481f", "#6e2a0d"]];
+function partSVG(p, opt = {}) {
+  const W = p.W, H = p.H, pad = 8, w = WOOD(p.wood), y = v => H - v;
+  const pth = P => "M" + P.map(q => `${q[0].toFixed(1)} ${y(q[1]).toFixed(1)}`).join("L") + "Z";
+  const ln = P => "M" + P.map(q => `${q[0].toFixed(1)} ${y(q[1]).toFixed(1)}`).join("L");
+  const bg = (surfs.find(s => s[0] === surf) || surfs[0])[3];
+  const woodFill = w.img ? `<pattern id="wd" patternUnits="userSpaceOnUse" width="${Math.max(W, H) * 1.05}" height="${Math.max(W, H) * 0.7}"><image href="img/wood/${w.img}.jpg" width="${Math.max(W, H) * 1.05}" height="${Math.max(W, H) * 0.7}" preserveAspectRatio="xMidYMid slice"/></pattern>`
+    : `<linearGradient id="wd" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="${w.base}"/><stop offset=".5" stop-color="${w.dark}" stop-opacity=".55"/><stop offset="1" stop-color="${w.base}"/></linearGradient>`;
+  const fillCol = p.fill || "rgba(38,22,10,.82)";
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${W + 2 * pad} ${H + 2 * pad}" role="img" aria-label="Preview">
+  <defs>${woodFill}<filter id="in" x="-5%" y="-5%" width="110%" height="110%"><feOffset dx="0" dy="2.2"/><feGaussianBlur stdDeviation="2.4" result="o"/><feComposite in="SourceGraphic" in2="o" operator="out" result="s"/><feFlood flood-color="#1b0f06" flood-opacity=".55"/><feComposite in2="s" operator="in"/><feComposite in2="SourceGraphic" operator="over"/></filter>
+  <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient>
+  <radialGradient id="foam"><stop offset=".72" stop-color="#fffdf5"/><stop offset="1" stop-color="#e9dfc9"/></radialGradient></defs>
+  <path d="${pth(p.outline)}" fill="url(#wd)" stroke="${w.dark}" stroke-width="1.4"/>
+  <path d="${pth(p.outline)}" fill="url(#sh)"/>`;
+  for (const h of p.hogs || []) s += `<path d="${pth(h.poly)}" fill="url(#wd)" filter="url(#in)"/><path d="${pth(h.poly)}" fill="rgba(30,16,6,.13)"/>`;
+  for (const k of p.pockets) { const through = k.depth >= p.T; s += through ? `<path d="${pth(k.poly)}" fill="${bg}" stroke="${w.dark}" stroke-width="1"/>`
+    : `<path d="${pth(k.poly)}" fill="${k.label === "Chalk labels" ? "#2f3330" : "url(#wd)"}" filter="url(#in)"/>${k.label === "Glass rings" ? `<path d="${pth(k.poly)}" fill="rgba(30,16,6,.22)"/>` : ""}`; }
+  if (p.grooves?.length) s += `<g fill="none" stroke="${fillCol}" stroke-width="${p.layout.grooveW}" stroke-linecap="round" stroke-linejoin="round">${p.grooves.map(g => `<path d="${ln(g.pts)}"/>`).join("")}</g>`;
+  if (p.lines.length) s += `<g fill="none" stroke="${KIND === "plaque" && p.fill ? fillCol : "rgba(38,22,10,.78)"}" stroke-linecap="round" stroke-linejoin="round">${p.lines.map(l => `<path d="${ln(l.pts)}" stroke-width="${Math.max(1, l.depth * 1.9).toFixed(2)}"/>`).join("")}</g>`;
+  for (const [hx, hy] of p.holes) s += `<circle cx="${hx}" cy="${y(hy)}" r="1.8" fill="#2a1a0e"/>`;
+  if (KIND === "serving" && D.handles === "brass") for (const x of [7.5, W - 7.5]) s += `<rect x="${x - 5}" y="${y(H / 2 + 52)}" width="10" height="104" rx="5" fill="#c9a24e" stroke="#8c6a26" stroke-width="1.2"/>`;
+  for (const dt of p.dots || []) s += `<circle cx="${dt.x}" cy="${y(dt.y)}" r="${dt.depth}" fill="rgba(30,16,6,.75)"/>`;
+  if (p.spots && opt.glasses !== false) p.spots.forEach(([gx, gy], i) => { const r = p.glassD / 2, [a, b] = BEERS[i % BEERS.length], cy = y(gy), id = "b" + i;
+    s += `<defs><radialGradient id="${id}" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs>
+    <g><circle cx="${gx + 3}" cy="${cy + 5}" r="${r}" fill="#000" opacity=".25"/><circle cx="${gx}" cy="${cy}" r="${r}" fill="rgba(255,255,255,.55)" stroke="rgba(255,255,255,.9)" stroke-width="1.2"/>
+    <circle cx="${gx}" cy="${cy}" r="${r * 0.9}" fill="url(#${id})"/><circle cx="${gx}" cy="${cy}" r="${r * 0.8}" fill="none" stroke="#fbf3df" stroke-opacity=".9" stroke-width="${r * 0.2}"/>
+    <ellipse cx="${gx - r * 0.38}" cy="${cy - r * 0.42}" rx="${r * 0.26}" ry="${r * 0.09}" fill="#fff" opacity=".7" transform="rotate(-35 ${gx - r * 0.38} ${cy - r * 0.42})"/></g>`; });
+  return s + "</svg>";
+}
+let lastP = null;
+function draw() {
+  const p = makePart(KIND, D); lastP = p;
+  $("#pv").innerHTML = partSVG(p);
+  const inW = (p.W / 25.4).toFixed(1).replace(/\.0$/, ""), inH = (p.H / 25.4).toFixed(1).replace(/\.0$/, "");
+  $("#dims").textContent = `${inW}″ × ${inH}″ · 3/4″ thick`;
+}
+function summary() {
+  const q = quoteMake(KIND, D);
+  $("#lines").innerHTML = q.lines.map(l => `<div class="line"><span>${esc(l[0])}</span><span>${money(l[1])}</span></div>`).join("") + `<div class="line"><span>Shipping</span><span>Free</span></div>`;
+  $("#grand").textContent = money(q.total); $("#mTot").textContent = money(q.total);
+}
+
+/* ---------- surfaces ---------- */
+function surfBar() {
+  const b = $("#surfs"); b.innerHTML = `<span>${KIND === "plaque" ? "On a wall:" : "On a table:"}</span>` + surfs.map(([k, n, css]) => `<button title="${n}" aria-label="${n}" data-sf="${k}" style="background:${css}"></button>`).join("");
+  b.querySelectorAll("[data-sf]").forEach(x => x.onclick = () => { surf = x.dataset.sf; paintSurf(); draw(); });
+  paintSurf();
+}
+function paintSurf() { const s = surfs.find(x => x[0] === surf); $("#stage").style.background = s[2]; $$("[data-sf]").forEach(x => x.classList.toggle("on", x.dataset.sf === surf)); }
+
+/* ---------- share + save ---------- */
+const shareUrl = () => location.origin + location.pathname + "#d=" + enc(D);
+function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+async function copy() { try { await navigator.clipboard.writeText(shareUrl()); toast("Link copied — paste it anywhere"); } catch { prompt("Copy this link", shareUrl()); } }
+async function share() { const data = { title: "My Handgrain " + M.name.toLowerCase(), url: shareUrl() }; if (navigator.share) { try { await navigator.share(data); } catch {} } else copy(); }
+async function snapBlob() {
+  const svg = partSVG(lastP || makePart(KIND, D)), W = 1600, H = 1200, cv = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = cv.getContext("2d");
+  const s = surfs.find(x => x[0] === surf); g.fillStyle = s[3]; g.fillRect(0, 0, W, H);
+  // inline the wood image so the canvas isn't tainted
+  let txt = svg; const m = txt.match(/href="(img\/wood\/[^"]+)"/);
+  if (m) { const b = await (await fetch(m[1])).blob(); const u = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); txt = txt.replace(m[1], u); }
+  const im = new Image(); im.src = URL.createObjectURL(new Blob([txt], { type: "image/svg+xml" })); await im.decode();
+  const k = Math.min(W * 0.86 / im.width, H * 0.82 / im.height); g.shadowColor = "rgba(30,18,8,.35)"; g.shadowBlur = 40; g.shadowOffsetY = 18;
+  g.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k); g.shadowColor = "transparent";
+  if (window.HGSite?.stamp) HGSite.stamp(g, W, H);
+  return await new Promise(r => cv.toBlob(r, "image/png"));
+}
+async function snap() { const a = document.createElement("a"); a.href = URL.createObjectURL(await snapBlob()); a.download = `my-handgrain-${KIND}.png`; a.click(); toast("Image saved"); }
+
+/* ---------- checkout ---------- */
+const CO = {};
+function mountCheckout() {
+  const box = $("#co"); if (!box || !window.HGCheckout) return;
+  HGCheckout.mount(box, { state: CO, total: () => quoteMake(KIND, D).total, needs21: () => false, purchase: async info => {
+    if (C.api) { const r = await fetch(C.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "make", product: KIND, design: D, email: info.email, name: info.name, embedded: !!info.embedded }) });
+      const j = await r.json(); if (j.clientSecret || j.url) return j; throw new Error(j.error || "Checkout failed"); }
+    const id = HGSite.orderId(), q = quoteMake(KIND, D);
+    const order = { id, kind: "make", product: KIND, d: q.d, name: info.name, email: info.email, address: [info.addr, info.city, info.zip].filter(Boolean).join(", "), date: new Date().toLocaleDateString("en-CA"),
+      status: "new", thick: 19.05, rough: 25.4, total: q.total, quote: q.lines, summary: makeSummary(KIND, q.d) };
+    const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"); list.unshift(order); localStorage.setItem("hg_orders", JSON.stringify(list.slice(0, 30)));
+    return { demo: true, id };
+  } });
+  const sh = $("#share"); if (sh && !sh.firstChild) { sh.innerHTML = HGCheckout.shareHTML(); HGCheckout.bindShare(sh, { share, save: snap, copy }); }
+}
+
+/* ---------- start ---------- */
+renderOpts(); surfBar(); draw(); summary(); mountCheckout();
+$("#mGo")?.addEventListener("click", () => $("#co").scrollIntoView({ behavior: "smooth", block: "center" }));
+$$(".reveal").forEach(el => new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { el.classList.add("in"); ob.disconnect(); } }, { threshold: 0.08 }).observe(el));

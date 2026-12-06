@@ -17,10 +17,10 @@ const TOOLS = {
   round: { name: '1/8" roundover (1/4" tip)',     dia: 6.35,   radius: 3.175, feed: 800, plunge: 250, rpm: "dial 3–4", color: "#8a4b2a" },
   ball:  { name: '1/8" ball nose',                dia: 3.175,  feed: 1800, plunge: 300, doc: 1.0, rpm: "dial 2", color: "#b8862f", loc: 12.7, shankDia: 6.35 }   // TODO Jack: real flute length / shank
 };
-TOOLS.rgh = TOOLS.e14;   // topo "rough relief" pass runs on the 1/4" end mill
-const PASS_ORDER = ["surf", "rgh", "ball", "d18", "v90", "e14", "round"];
-const PASS_NAME = { rgh: "Rough relief", ball: "Finish relief", surf: "Surface to thickness", d18: "Detail / slots", v90: "Engrave", e14: "Pockets & cut out", round: "Roundover" };
-const TRAY_KEY = { e18: "d18", v90: "v90", e14: "e14", round: "round" };   // tray builder job keys → shop passes
+TOOLS.rgh = TOOLS.e14; TOOLS.hog = TOOLS.surf;   // "hog" = big tray wells (serving + flight trays) cleared with the surfacing bit   // topo "rough relief" pass runs on the 1/4" end mill
+const PASS_ORDER = ["surf", "hog", "rgh", "ball", "d18", "v90", "e14", "round"];
+const PASS_NAME = { hog: "Hog tray wells (surfacing bit)", rgh: "Rough relief", ball: "Finish relief", surf: "Surface to thickness", d18: "Detail / slots", v90: "Engrave", e14: "Pockets & cut out", round: "Roundover" };
+const TRAY_KEY = { surf: "hog", e18: "d18", v90: "v90", e14: "e14", round: "round" };   // tray builder job keys → shop passes
 const TRAY_LABEL = { e18: "Paper slots + card dock", v90: "Engraving", e14: "Pockets, rolling station, then cut out with 4 tabs", round: "Roundover top edge (rides the cutout slot)" };
 
 /* ---------- orders ---------- */
@@ -41,6 +41,10 @@ TOPO_SAMPLES.push({ id: "HG-T105", name: "Topo sample", date: "2026-12-05", stat
   x: { thick: "t25", finish: "shaded", resin: "teal", eng: { where: "rim", l1: "CRATER LAKE", l2: "OREGON", coords: true } },
   summary: { place: "Crater Lake · 1\" framed, shaded, teal resin, frame words", finish: "Shaded (stained valleys, bright peaks)", lakes: "Lagoon teal resin", engrave: "On the frame: CRATER LAKE / OREGON / + coordinates" } });
 SAMPLE.push(...TOPO_SAMPLES);
+// made-to-order samples: only the design is stored; make.mjs rebuilds the cut files (same code as the pages and checkout)
+SAMPLE.push({ id: "HG-P201", name: "Dana W.", date: "2026-12-05", status: "new", kind: "make", product: "plaque", thick: 19.05, d: { num: "1847", street: "Birch Lane", size: "m", wood: "walnut", shape: "soft", fill: "black", icon: "mountain" } },
+  { id: "HG-S202", name: "Rob M.", date: "2026-12-05", status: "new", kind: "make", product: "serving", thick: 19.05, d: { size: "m", wood: "cherry", shape: "rect", handles: "cut", divide: "two", text: "The Mellos" } },
+  { id: "HG-F203", name: "Kai L.", date: "2026-12-05", status: "new", kind: "make", product: "flight", thick: 19.05, d: { layout: "sig", count: "5", wood: "walnut", text: "Tap Room" } });
 const TOPO_R = {}, TOPO_PENDING = {}; let SPLIT = (() => { try { return JSON.parse(localStorage.getItem("hg_split")) || false; } catch { return false; } })();
 const TOPO_RELIEF = { 19.05: 12.7, 25.4: 19.05, 38.1: 25.4 };   // finished thickness → deepest carve; > 12.7 needs a long-reach ball nose
 const topoKey = o => `${o.id}|${o.thick}|${o.rough}|${SPLIT ? 1 : 0}`;
@@ -55,12 +59,23 @@ function topoRun(o) {
 }
 const topoSize = o => { const f = String(o.code || "").split("_"), [a, b] = C.sizeIn[f[5]] || C.sizeIn.m; return f[6] === "p" ? [b, a] : [a, b]; };
 let RETURNS = []; let REMOTE = [], FULL = {}, TOKEN = sessionStorage.getItem("hg_admin") || "";
+let MK = null; import("./make.mjs").then(m => { MK = m; ORDERS = allOrders(); try { render(); } catch {} });
+function makeToGame(o) {
+  if (!MK) return null;
+  if (!o.d) return { ...o, kind: "game", makeKind: o.product, parts: [{ key: "board", label: o.summary?.product || "Made to order", wood: "", W: 300, H: 200, T: 19.05 }], summary: { ...(o.summary || {}), game: o.summary?.product || "Made to order" } };
+  const r = MK.makeJobs(o.product, o.d, o.id), p = r.part, sm = MK.makeSummary(o.product, r.part && MK.cleanMake(o.product, o.d));
+  const jobs = Object.entries(r.jobs).filter(([, j]) => !j.skip).map(([k, j]) => ({ k, n: MK.MAKE_JOB_NAMES[k], tool: k, rpm: "", min: j.min, code: j.code }));
+  const wood = (C.woods.find(w => w.id === p.wood) || {}).name || p.wood;
+  return { ...o, kind: "game", makeKind: o.product, pack: p.pack, parts: [{ key: "board", label: sm.product, wood: p.wood, W: p.W, H: p.H, T: p.T, jobs, svg: MK.partSVG ? MK.partSVG(p) : "" }],
+    summary: { ...(o.summary || {}), game: sm.product, size: sm.size, wood, thick: '3/4"', fill: o.product === "plaque" ? (sm.fill === "Natural (no paint)" ? "Natural" : sm.fill + " paint") : "Natural", engrave: sm.text || "—" } };
+}
 function normalize(o) {
+  if (o.kind === "make") o = makeToGame(o) || o;
   const kind = o.kind || "board", thick = o.thick ?? o.stock ?? 19.05;
   const rough = store.get("hg_rough", {})[o.id] ?? o.rough ?? 25.4;
   return { ...o, kind, thick, rough, status: store.get("hg_status", {})[o.id] || o.status || "new", sample: SAMPLE.includes(o) };
 }
-function allOrders() { return [...REMOTE, ...(C.api ? [] : [...store.get("hg_orders", []), ...SAMPLE])].map(normalize); }
+function allOrders() { return [...REMOTE, ...(C.api ? [] : [...store.get("hg_orders", []), ...SAMPLE])].filter(o => o.kind !== "make" || MK).map(normalize); }
 let ORDERS = allOrders(), CUR = ORDERS[0]?.id, SEL = new Set(), PATHS = true, PART = 0;
 // a game order is several blanks (board + piece sheets); each one is cut like a tray-builder job
 const isJobs = o => o.kind === "tray" || o.kind === "part";
