@@ -10,11 +10,12 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 /* ---------- bits (edit to match yours) ---------- */
 const TOOLS = {
   surf:  { name: '1-3/8" surfacing bit',         dia: 34.925, feed: 1500, plunge: 400, doc: 0.8, step: 0.43, rpm: "dial 1–2", color: "#c89b6a" },
-  d18:   { name: '1/8" flat end mill',            dia: 3.175,  feed: 700,  plunge: 250, doc: 0.8, step: 0.45, rpm: "dial 4–5", color: "#2b5d8a" },
+  // loc = cutting (flute) length, shankDia = shank. The topo engine keeps shanks off the wood and warns what it can't reach.
+  d18:   { name: '1/8" flat end mill',            dia: 3.175,  feed: 700,  plunge: 250, doc: 0.8, step: 0.45, rpm: "dial 4–5", color: "#2b5d8a", loc: 12.7, shankDia: 6.35 },
   v90:   { name: "90° V-bit",                     dia: 12.7,   feed: 900,  plunge: 200, rpm: "dial 4–5", color: "#7b4d9e" },
-  e14:   { name: '1/4" flat end mill',            dia: 6.35,   feed: 1000, plunge: 300, doc: 1.5, step: 0.45, rpm: "dial 3–4", color: "#3f5a40" },
+  e14:   { name: '1/4" flat end mill',            dia: 6.35,   feed: 1000, plunge: 300, doc: 1.5, step: 0.45, rpm: "dial 3–4", color: "#3f5a40", loc: 19.05, shankDia: 6.35 },
   round: { name: '1/8" roundover (1/4" tip)',     dia: 6.35,   radius: 3.175, feed: 800, plunge: 250, rpm: "dial 3–4", color: "#8a4b2a" },
-  ball:  { name: '1/8" ball nose',                dia: 3.175,  feed: 1800, plunge: 300, doc: 1.0, rpm: "dial 2", color: "#b8862f" }
+  ball:  { name: '1/8" ball nose',                dia: 3.175,  feed: 1800, plunge: 300, doc: 1.0, rpm: "dial 2", color: "#b8862f", loc: 12.7, shankDia: 6.35 }   // TODO Jack: real flute length / shank
 };
 TOOLS.rgh = TOOLS.e14;   // topo "rough relief" pass runs on the 1/4" end mill
 const PASS_ORDER = ["surf", "rgh", "ball", "d18", "v90", "e14", "round"];
@@ -291,6 +292,17 @@ function renderStoreOrder(o) {
       <li>Mark the piece sold in store-items.mjs (stock − ${it.reduce((a, l) => a + l.qty, 0)})</li></ol></details>
       <details class="setup" open><summary>Ship to</summary><p>${esc(o.name)}<br>${esc(o.address || "Address comes with the Stripe payment")}<br><small>${esc(o.email || "")}</small></p></details></div>`;
 }
+// topo: how deep each bit goes below the top vs how long it cuts (from engine 1.1's r.reach)
+function reachTable(reach) {
+  const rows = Object.entries(reach || {}).filter(([, v]) => v && v.depthMm > 0);
+  if (!rows.length) return "";
+  const necked = k => { const t = TOOLS[k] || {}; return t.shankDia > t.dia; };   // 1/8" bits on a 1/4" shank: the shank can rub
+  const over = ([k, v]) => v.locMm && v.depthMm > v.locMm;
+  const long = rows.some(r => over(r) && necked(r[0]));
+  return `<details class="setup reach"${long ? " open" : ""}><summary>Bit reach${long ? ' <b class="warnc">· a longer bit helps</b>' : ""}</summary><table><tr><th>Pass</th><th>Bit</th><th>Deepest cut</th><th>Cutting length</th><th></th></tr>
+    ${rows.map(([k, v]) => `<tr><td>${esc(PASS_NAME[k] || k)}</td><td>${esc(v.tool || TOOLS[k]?.name || "")}</td><td>${f(v.depthMm)} mm</td><td>${v.locMm ? f(v.locMm) + " mm" : "—"}</td><td>${!over([k, v]) ? "✓" : necked(k) ? `<span class="warnc">needs ${f(Math.ceil(v.depthMm + 1))} mm flute</span>` : `✓ <small class="muted">${f(Math.ceil(v.depthMm + 6))} mm+ stickout</small>`}</td></tr>`).join("")}</table>
+    <small class="muted">Edit <code>loc</code> / <code>shankDia</code> in shop.js TOOLS to match your real bits; the engine plans around them.</small></details>`;
+}
 function brandInfo(o, g) {
   if (!BR) return null;
   if (o.kind === "part" && !(o.thick >= 12)) return null;        // 3/8" piece stock: meeples, tiles, tokens
@@ -446,7 +458,7 @@ async function renderDetail() {
         <label class="rough">Rough stock (measure it) <span><input type="number" step="0.1" min="${f(g.T)}" value="${g.rough}" data-rough> mm</span></label>
       </div>
     </div>
-    ${o.kind === "topo" && (TOPO_RELIEF[o.thick] || 0) > 12.7 ? `<p class="warn">⚠ ${thickName(o.thick)} board: relief up to ${(TOPO_RELIEF[o.thick] / 25.4).toFixed(2).replace(/0$/, "")}″ deep. Needs a 1/8″ ball nose and 1/4″ end mill with at least ${Math.ceil(TOPO_RELIEF[o.thick] + 3)} mm of cutting length.</p>` : ""}
+    ${o.kind === "topo" && topoRes(o)?.reach ? reachTable(topoRes(o).reach) : ""}
     ${big ? `<p class="warn">⚠ Blank is ${Math.ceil(g.bw)}×${Math.ceil(g.bh)} mm — bigger than your ${WORK} mm work area. Cut it in a tiling setup or downsize.</p>` : ""}
     ${thin ? `<p class="warn">⚠ Rough stock is thinner than the finished thickness.</p>` : ""}
     ${o.kind === "topo" ? `<div class="row" style="gap:10px;margin:10px 0"><label class="splitTog" style="display:inline-flex;gap:6px;align-items:center;font-size:.9rem"><input type="checkbox" id="splitBig" ${SPLIT ? "checked" : ""}> Split big files (200k lines)</label>${String(o.code).split("_")[10] ? '<button class="btn ghost" id="paintGuide">Paint guide</button>' : ""}${topoRes(o) ? '<button class="btn ghost" id="setupSheet">Setup sheet</button>' : ""}</div>${(topoRes(o)?.warnings || []).map(w => `<p class="warn">⚠ ${esc(w)}</p>`).join("")}` : ""}
