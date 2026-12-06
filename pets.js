@@ -7,8 +7,8 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const C = window.HG_CONFIG || {}, money = v => "$" + (+v).toFixed(2).replace(/\.00$/, "");
 const WOOD = id => (C.woods || []).find(w => w.id === id) || { base: "#c9a676", dark: "#8a6a45" };
 let X = cleanPet({}), img = null, pan = { x: 0, y: 0, z: 1 }, tol = 34, brush = "keep", bsize = 18;
-let N = { w: 0, h: 0 }, photo = null, mask = null, manual = null, HM = null, sliders = { vol: 0.55, det: 0.5, smooth: 1.2 };
-const RIM_IN = 0.5;
+let N = { w: 0, h: 0 }, photo = null, mask = null, manual = null, HM = null, sliders = { vol: 0.7, det: 0.6, smooth: 0.6 };
+const RIM_IN = 0.315;   // 8 mm rim (PET_CUT.rimMm)
 
 /* ---------- sizes / aspect ---------- */
 function boardIn() { const s = PET.sizes[X.size]; return X.orient === "p" ? [s[2], s[1]] : [s[1], s[2]]; }
@@ -17,7 +17,7 @@ function reliefAspect() { const [a, b] = boardIn(), r = X.edge === "f" ? RIM_IN 
 /* ---------- options ---------- */
 function renderOpts() {
   $("#oSize").innerHTML = Object.entries(PET.sizes).map(([k, v]) => `<button class="chip${X.size === k ? " on" : ""}" data-k="size" data-v="${k}">${v[0]}<small>${money(r5(v[3] * (window.HGW?.[X.wood] || 1)))}</small></button>`).join("");
-  $("#oOri").innerHTML = X.size === "q" ? "" : Object.entries(PET.orient).map(([k, v]) => `<button class="chip${X.orient === k ? " on" : ""}" data-k="orient" data-v="${k}">${v}</button>`).join("");
+  $("#oOri").innerHTML = "";
   $("#oEdge").innerHTML = Object.entries(PET.edges).map(([k, v]) => `<button class="chip${X.edge === k ? " on" : ""}" data-k="edge" data-v="${k}">${v[0]}</button>`).join("");
   $("#oWood").innerHTML = PET.woods.map(k => { const w = WOOD(k); return `<button class="sw${X.wood === k ? " on" : ""}" data-k="wood" data-v="${k}"><i style="background:${w.img ? `url(img/wood/${w.img}.jpg) center/cover` : `linear-gradient(135deg,${w.base},${w.dark})`}"></i><span>${w.name}</span></button>`; }).join("");
   $$("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; X = cleanPet({ ...X, [k]: b.dataset.v }); renderOpts(); if (k === "size" || k === "orient" || k === "edge") { fitPhoto(); } else render3(); summary(); });
@@ -61,7 +61,7 @@ $("#zoom").oninput = e => { pan.z = +e.target.value; drawCrop(); clearTimeout(dr
 /* ---------- depth cut-out (opt-in: pets.html?depth=1) ----------
    Depth Anything v2 (small, runs in the browser) estimates how close each pixel is. Near = the pet.
    Mask = near pixels (Otsu threshold) kept to the biggest blob; relief = the depth itself + fine detail from the photo. */
-const AI = new URLSearchParams(location.search).has("depth"); let DEPTH = null, depthP = null, depthFor = null;
+const AI = !new URLSearchParams(location.search).has("basic"); let DEPTH = null, depthP = null, depthFor = null;   // smart depth cut-out by default; ?basic=1 forces the old one
 async function depthMap() {
   if (!AI || !img) return null; const key = img.src + "|" + pan.x + "|" + pan.y + "|" + pan.z + "|" + N.w; if (depthFor === key && DEPTH) return DEPTH;
   $("#aiNote")?.removeAttribute("hidden");
@@ -76,7 +76,13 @@ async function depthMap() {
 function otsu(a) { const h = new Array(64).fill(0); for (const v of a) h[Math.min(63, v * 64 | 0)]++; let tot = a.length, sum = 0; for (let i = 0; i < 64; i++) sum += i * h[i];
   let sB = 0, wB = 0, best = 0, th = 32; for (let i = 0; i < 64; i++) { wB += h[i]; if (!wB) continue; const wF = tot - wB; if (!wF) break; sB += i * h[i]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) ** 2; if (v > best) { best = v; th = i; } } return (th + 0.5) / 64; }
 async function aiMask() {
-  const D = await depthMap(); if (!D) return false; const W = N.w, H = N.h, n = W * H, th = otsu(D) + (tol - 34) / 300;
+  const D0 = await depthMap(); if (!D0) return false; const W = N.w, H = N.h, n = W * H;
+  // floors and walls get nearer toward the camera too: per row, subtract what the side edges of the photo say the background depth is
+  const D = new Float32Array(n), band = Math.max(3, Math.round(W * 0.07));
+  for (let y = 0; y < H; y++) { const v = []; for (let x = 0; x < band; x++) v.push(D0[y * W + x], D0[y * W + W - 1 - x]); v.sort((a, b) => a - b); const bg = v[Math.floor(v.length * 0.5)];
+    for (let x = 0; x < W; x++) D[y * W + x] = Math.max(0, D0[y * W + x] - bg * 0.9); }
+  let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, D[i]); for (let i = 0; i < n; i++) D[i] /= mx || 1;
+  const th = otsu(D) + (tol - 34) / 300;
   mask = new Float32Array(n); for (let i = 0; i < n; i++) mask[i] = D[i] > th ? 1 : 0;
   // keep the biggest blob, fill its holes
   const lbl = new Int32Array(n), q = new Int32Array(n); let best = 0, bestN = 0, id = 0;
@@ -146,16 +152,26 @@ function distanceT(m, W, H) {   // chamfer distance to the background, in cells
   return d;
 }
 function build() {
+  // Sculpted relief, not "brightness = height": a rounded body form + band-pass detail (fur, eyes, ears) from the photo.
   if (!photo || !mask) return; const W = N.w, H = N.h, n = W * H, m = finalMask(); showMask();
   const L = new Float32Array(n); for (let i = 0; i < n; i++) L[i] = (0.299 * photo[i * 4] + 0.587 * photo[i * 4 + 1] + 0.114 * photo[i * 4 + 2]) / 255;
-  const Ls = blur(L, W, H, 0.8), Lb = blur(L, W, H, W / 22), dt = distanceT(m, W, H); let md = 1; for (let i = 0; i < n; i++) if (dt[i] > md && dt[i] < 1e8) md = dt[i];
-  const h = new Float32Array(n);
-  if (AI && DEPTH && DEPTH.length === n) { let lo = 1, hi = 0; for (let i = 0; i < n; i++) if (m[i]) { lo = Math.min(lo, DEPTH[i]); hi = Math.max(hi, DEPTH[i]); }
-    for (let i = 0; i < n; i++) { if (!m[i]) continue; const dep = (DEPTH[i] - lo) / ((hi - lo) || 1), det = Math.max(-1, Math.min(1, (Ls[i] - Lb[i]) * 3.2)); h[i] = 0.14 + sliders.vol * 0.8 * dep + sliders.det * 0.22 * det; } }
-  else for (let i = 0; i < n; i++) { if (!m[i]) continue; const dome = Math.sqrt(Math.min(1, dt[i] / (md * 0.8))), det = Math.max(-1, Math.min(1, (Ls[i] - Lb[i]) * 3.2)), tone = Ls[i];
-    h[i] = 0.16 + sliders.vol * 0.7 * dome + sliders.det * 0.32 * det + 0.12 * tone; }
-  let hs = blur(h, W, H, sliders.smooth); const ms = blur(m, W, H, 0.9);
-  let hi = 0; for (let i = 0; i < n; i++) { hs[i] *= ms[i] > 0.02 ? Math.min(1, ms[i] * 1.6) : 0; if (hs[i] > hi) hi = hs[i]; }
+  const k = W / 400;                                       // scale filters with resolution
+  const L1 = blur(L, W, H, 0.7 * k), L2 = blur(L, W, H, 1.8 * k), L3 = blur(L, W, H, 5 * k), L4 = blur(L, W, H, 18 * k);
+  const fine = new Float32Array(n), mid = new Float32Array(n), big = new Float32Array(n);
+  for (let i = 0; i < n; i++) { fine[i] = L1[i] - L2[i]; mid[i] = L2[i] - L3[i]; big[i] = L3[i] - L4[i]; }
+  const sd = a => { let s = 0, c = 0; for (let i = 0; i < n; i++) if (m[i]) { s += a[i] * a[i]; c++; } return Math.sqrt(s / Math.max(1, c)) || 1; };
+  const sf = sd(fine), sm = sd(mid), sb = sd(big), clip = v => Math.max(-2.5, Math.min(2.5, v));
+  // body form: distance from the silhouette, eased so edges roll over like a carved relief
+  const dt = distanceT(m, W, H); let md = 1; for (let i = 0; i < n; i++) if (dt[i] > md && dt[i] < 1e8) md = dt[i];
+  const form0 = new Float32Array(n); for (let i = 0; i < n; i++) if (m[i]) { const t = Math.min(1, dt[i] / (md * 0.9)); form0[i] = Math.sin(t * Math.PI / 2) ** 0.8; }
+  const form = blur(form0, W, H, 6 * k);
+  const useDepth = AI && DEPTH && DEPTH.length === n; let lo = 1, hi0 = 0; if (useDepth) for (let i = 0; i < n; i++) if (m[i]) { lo = Math.min(lo, DEPTH[i]); hi0 = Math.max(hi0, DEPTH[i]); }
+  const h = new Float32Array(n), V = sliders.vol, Dt = sliders.det;
+  for (let i = 0; i < n; i++) { if (!m[i]) continue;
+    const base = useDepth ? 0.35 * form[i] + 0.65 * Math.pow((DEPTH[i] - lo) / ((hi0 - lo) || 1), 0.85) : form[i];
+    h[i] = 0.08 + V * 0.85 * base + Dt * (0.028 * clip(fine[i] / sf) + 0.045 * clip(mid[i] / sm) + 0.04 * clip(big[i] / sb)); }
+  const hs = blur(h, W, H, sliders.smooth * k), ms = blur(m, W, H, 0.8 * k);
+  let hi = 0; for (let i = 0; i < n; i++) { hs[i] = ms[i] > 0.02 ? Math.max(0.02, hs[i]) * Math.min(1, ms[i] * 1.5) : 0; if (hs[i] > hi) hi = hs[i]; }
   const data = new Uint8Array(n); for (let i = 0; i < n; i++) data[i] = hs[i] > 0.004 ? Math.max(1, Math.round(hs[i] / (hi || 1) * 255)) : 0;
   HM = { w: W, h: H, data }; render3();
 }
@@ -169,11 +185,11 @@ $("#reset").onclick = () => { manual?.fill(0); build(); };
 let woodImg = {}, light = -0.8;
 function woodTex(id) { const w = WOOD(id); if (!w.img) return null; if (!woodImg[id]) { woodImg[id] = new Image(); woodImg[id].onload = render3; woodImg[id].src = `img/wood/${w.img}.jpg`; } return woodImg[id].complete ? woodImg[id] : null; }
 function render3() {
-  const cv = $("#relief"); if (!HM) return; const [a, b] = boardIn(), PX = 46, W = Math.round(a * PX), H = Math.round(b * PX); cv.width = W; cv.height = H;
+  const cv = $("#relief"); if (!HM) return; const [a, b] = boardIn(), PX = Math.min(110, Math.round(560 / Math.max(a, b))), W = Math.round(a * PX), H = Math.round(b * PX); cv.width = W; cv.height = H;
   const g = cv.getContext("2d"), w = WOOD(X.wood), tex = woodTex(X.wood);
   if (tex) { g.drawImage(tex, 0, 0, W, H); } else { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, w.base); gr.addColorStop(1, w.dark); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
   g.fillStyle = w.base; g.globalAlpha = 0.45; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
-  const base = g.getImageData(0, 0, W, H), out = g.createImageData(W, H), rim = X.edge === "f" ? RIM_IN * PX : 0, rw = W - 2 * rim, rh = H - 2 * rim, D = 9 / 25.4 * PX;  // 9 mm relief in px
+  const base = g.getImageData(0, 0, W, H), out = g.createImageData(W, H), rim = X.edge === "f" ? RIM_IN * PX : 0, rw = W - 2 * rim, rh = H - 2 * rim, D = 6 / 25.4 * PX;  // 6 mm relief in px
   const hAt = (x, y) => { if (x < rim || y < rim || x >= W - rim || y >= H - rim) return D; const u = (x - rim) / rw * HM.w, v = (y - rim) / rh * HM.h, i = Math.min(HM.w - 2, Math.max(0, u | 0)), j = Math.min(HM.h - 2, Math.max(0, v | 0)), fx = Math.min(1, Math.max(0, u - i)), fy = Math.min(1, Math.max(0, v - j)), d = HM.data, Wd = HM.w;
     return ((d[j * Wd + i] * (1 - fx) + d[j * Wd + i + 1] * fx) * (1 - fy) + (d[(j + 1) * Wd + i] * (1 - fx) + d[(j + 1) * Wd + i + 1] * fx) * fy) / 255 * D; };
   const Hm = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) Hm[y * W + x] = hAt(x, y);

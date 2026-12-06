@@ -29,7 +29,7 @@
     <section class="card" id="step1"><h3><i>1</i>Your photo</h3>
       <label class="drop" id="drop"><input type="file" id="file" accept="image/*" hidden>
         <b>Drop a photo here</b><span>or tap to pick one</span><small>Best: your pet facing the camera, plain background, good light.</small></label>
-      <p class="note">Tip: a photo taken from your pet's eye level carves best.</p></section>
+      <p class="note">Tip: head-and-shoulders photos from your pet's eye level carve best.</p></section>
     <section class="card" id="step2"><h3><i>2</i>Frame it</h3>
       <div class="pre"><span class="cw"><canvas id="crop"></canvas><canvas id="maskov"></canvas></span><p class="empty">Your photo shows up here</p></div>
       <div class="ctl"><label>Zoom <input type="range" id="zoom" min="1" max="4" step="0.01" value="1"></label><span class="muted">Drag the photo to move it.</span></div>
@@ -37,15 +37,15 @@
       <div class="ctl"><label>Background pickiness <input type="range" id="tol" min="8" max="90" value="34"></label></div>
       <div class="chips"><button class="chip" data-brush="keep">🖌 Brush back in</button><button class="chip" data-brush="erase">⌫ Erase background</button><button class="chip" id="reset">Undo brush</button>
         <label class="muted" style="display:flex;gap:6px;align-items:center">Brush <input type="range" id="bsize" min="6" max="60" value="18"></label></div>
-      <p class="note">The dark area is background: it's carved away flat. Your pet stays raised.</p><p class="note" id="aiNote" hidden>Loading the smart cut-out (first time takes a few seconds)…</p></section>
+      <p class="note">The dark area is background: it's carved away flat. Your pet stays raised.</p><p class="note" id="aiNote" hidden>Finding your pet… (the first photo takes a few seconds)</p></section>
     <section class="card"><h3><i>3</i>Size &amp; wood <i class="tipdot" tabindex="0" data-tip="Shipping is built into every price. Bigger pieces cost a little more because they&#39;re heavier to ship, and we use our own discounted rates to keep it as low as we can. One number, all in." aria-label="About shipping">?</i></h3>
       <div class="chips" id="oSize"></div><div class="chips" id="oOri" style="margin-top:8px"></div><div class="chips" id="oEdge" style="margin-top:8px"></div>
       <div class="swatches" id="oWood" style="margin-top:12px"></div></section>
     <section class="card"><h3><i>4</i>Carve style</h3>
       <div class="ctl"><label>Depth &amp; roundness <input type="range" id="s-vol" min="0" max="1" step="0.01"></label></div>
       <div class="ctl"><label>Fur &amp; face detail <input type="range" id="s-det" min="0" max="1" step="0.01"></label></div>
-      <div class="ctl"><label>Smoothness <input type="range" id="s-smooth" min="0.3" max="3" step="0.05"></label></div>
-      <p class="note">Carved 9 mm deep with a 1/8″ ball nose bit. Very fine whiskers soften; eyes, ears, nose and fur shape come through.</p></section>
+      <div class="ctl"><label>Smoothness <input type="range" id="s-smooth" min="0.2" max="2" step="0.05"></label></div>
+      <p class="note">Carved in two passes: a roughing pass, then a fine detail pass with a tapered bit just 1/32″ at the tip, so fur, eyes and ears come through crisp.</p></section>
   </div>
   <div class="view">
     <div class="stage wood" id="rstage"><canvas id="relief"></canvas><img class="ph" src="img/make/pet-hero.jpg" alt=""><span class="dims" id="dims"></span><span class="lt">Move over it to change the light</span></div>

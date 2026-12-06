@@ -47,8 +47,8 @@ SAMPLE.push(...TOPO_SAMPLES);
 { const w = 120, h = 150, d = new Uint8Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const head = ((i - 60) / 40) ** 2 + ((j - 62) / 46) ** 2, earL = ((i - 26) / 14) ** 2 + ((j - 40) / 30) ** 2, earR = ((i - 94) / 14) ** 2 + ((j - 40) / 30) ** 2, eye = Math.min(((i - 46) / 6) ** 2 + ((j - 55) / 6) ** 2, ((i - 74) / 6) ** 2 + ((j - 55) / 6) ** 2), nose = ((i - 60) / 9) ** 2 + ((j - 80) / 7) ** 2;
     let v = head < 1 ? 70 + 150 * Math.sqrt(1 - head) : earL < 1 || earR < 1 ? 90 : j > 100 && Math.abs(i - 60) < 34 ? 110 : 0; if (eye < 1 && v) v -= 60; if (nose < 1) v += 30; d[j * w + i] = Math.max(0, Math.min(255, v)); }
   let b = ""; for (const v of d) b += String.fromCharCode(v);
-  SAMPLE.push({ id: "HG-D204", name: "Pet sample", date: "2026-12-05", status: "new", kind: "topo", pet: { w, h, b64: btoa(b) }, px: { size: "s", orient: "p", edge: "f", wood: "walnut" }, x: {}, code: "pet_0_0_0_0_s_p_walnut_sm_f", thick: 19.05, rough: 25.4,
-    summary: { place: "Pet portrait · Biscuit", size: '8×10"', wood: "Black walnut", edge: "Framed (flat rim)" } }); }
+  SAMPLE.push({ id: "HG-D204", name: "Pet sample", date: "2026-12-05", status: "new", kind: "topo", pet: { w, h, b64: btoa(b) }, px: { size: "s6", orient: "l", edge: "f", wood: "walnut" }, x: {}, code: "pet_0_0_0_0_s6_l_walnut_sm_f", thick: 19.05, rough: 19.05,
+    summary: { place: "Pet portrait · Biscuit", size: '6×6"', wood: "Black walnut", edge: "Framed (flat rim)" } }); }
 // made-to-order samples: only the design is stored; make.mjs rebuilds the cut files (same code as the pages and checkout)
 SAMPLE.push({ id: "HG-P201", name: "Dana W.", date: "2026-12-05", status: "new", kind: "make", product: "plaque", thick: 19.05, d: { num: "1847", street: "Birch Lane", size: "m", wood: "walnut", shape: "soft", fill: "black", icon: "mountain" } },
   { id: "HG-S202", name: "Rob M.", date: "2026-12-05", status: "new", kind: "make", product: "serving", thick: 19.05, d: { size: "m", wood: "cherry", shape: "rect", handles: "cut", divide: "two", text: "The Mellos" } },
@@ -64,10 +64,10 @@ function topoRun(o) {
   w.onmessage = e => { TOPO_R[key] = e.data; delete TOPO_PENDING[key]; w.terminate(); render(); };
   w.onerror = e => { TOPO_R[key] = { error: e.message || "Cut job failed" }; delete TOPO_PENDING[key]; w.terminate(); render(); };
   if (o.pet) { import("./pets.mjs").then(P => { const hm = P.decodeHM(o.pet), x = o.px || {}; if (!hm) { TOPO_R[key] = { error: "Bad pet height map" }; delete TOPO_PENDING[key]; render(); return; }
-      w.postMessage({ id: o.id, portrait: { hm, order: { size: x.size || "s", orient: x.orient || "p", edge: x.edge || "f", style: "sm", wood: x.wood } }, opt: { thickMm: o.thick, roughStockMm: o.rough, maxReliefMm: 9, sizeIn: P.petSizeIn, tools, maxLines: SPLIT ? 200000 : 0 } }); }); return; }
+      const big = !P.PET.sizes[x.size]; w.postMessage({ id: o.id, portrait: { hm, order: { size: x.size || "s6", orient: x.orient || "l", edge: x.edge || "f", style: "sm", wood: x.wood } }, opt: big ? { thickMm: o.thick, roughStockMm: o.rough, maxReliefMm: 9, sizeIn: { s: [10, 8], m: [14, 11], q: [12, 12] }, tools, maxLines: SPLIT ? 200000 : 0 } : { ...P.PET_CUT, thickMm: o.thick, roughStockMm: o.thick, sizeIn: P.petSizeIn, tools: { ...tools, ball: { ...P.PET_FINE } }, maxLines: SPLIT ? 200000 : 0 } }); }); return; }
   w.postMessage({ id: o.id, code: o.code, opt: { thickMm: o.thick, roughStockMm: o.rough, maxReliefMm: TOPO_RELIEF[o.thick] || Math.min(12.7, o.thick - 6.35), tools, maxLines: SPLIT ? 200000 : 0 } });
 }
-const PET_IN = { s: [10, 8], m: [14, 11], q: [12, 12] };
+const PET_IN = { s: [10, 8], m: [14, 11], q: [12, 12], s5: [5, 5], s6: [6, 6], p68: [8, 6], s8: [8, 8] };
 const topoSize = o => { const f = String(o.code || "").split("_"), [a, b] = (o.pet ? PET_IN[f[5]] : C.sizeIn[f[5]]) || C.sizeIn.m; return f[6] === "p" ? [b, a] : [a, b]; };
 let RETURNS = []; let REMOTE = [], FULL = {}, TOKEN = sessionStorage.getItem("hg_admin") || "";
 let MK = null; import("./make.mjs").then(m => { MK = m; ORDERS = allOrders(); try { render(); } catch {} });
