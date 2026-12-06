@@ -359,7 +359,7 @@ body.s-5 .cart .have,body.s-5 .cart .empty a{display:none}
   </section></div>
 <div class="step" data-s="5"><section class="card" id="v3d">
     <div class="row" style="margin:0;justify-content:space-between"><h3 style="margin:0">See it in 3D</h3>
-      <div class="chips" id="v3modes"><button class="chip" data-v="empty">Empty</button><button class="chip on" data-v="loaded">Loaded</button></div></div>
+      <div class="row" style="margin:0;gap:8px"><div class="chips" id="v3lid" hidden><button class="chip on" data-l="off">Lid off</button><button class="chip" data-l="on">Lid on</button></div><div class="chips" id="v3modes"><button class="chip" data-v="empty">Empty</button><button class="chip on" data-v="loaded">Loaded</button></div></div></div>
     <div id="v3wrap"><canvas id="v3"></canvas><button class="btn" id="v3go">View in 3D</button><span id="v3msg"></span></div>
     <div class="bar"><button class="btn ghost sm" id="v3spin">⟳ Auto-spin: on</button><button class="btn ghost sm" id="v3top">⬇ Top view</button><button class="btn ghost sm" id="v3reset">↺ Reset view</button><span class="sp"></span><span class="muted">Drag to spin · scroll or pinch to zoom</span></div>
   </section></div>
@@ -598,7 +598,7 @@ const TEMPLATES=[
   {id:'pocket',n:'Pocket Pal',d:'Travel size, fits a backpack',size:'pocket',wood:'shedua',style:'classic',zone:'right',items:['bicmini','rawsw','pokers']}
 ];
 
-const st={lid:false,bookmatch:true,lidText:'',showGear:true,mode:'layout',tpl:'classic',size:'medium',wood:'walnut',style:'classic',river:'teal',thick:'0.75',zone:'bottom',roll:'auto',gutter:'right',card:'short',engrave:'',font:'script',items:[],extras:{},sel:null,clr:1.5,notchD:22,slotW:3.175,miss:[]};
+const st={lid:false,bookmatch:true,lidText:'',lidView:'off',showGear:true,mode:'layout',tpl:'classic',size:'medium',wood:'walnut',style:'classic',river:'teal',thick:'0.75',zone:'bottom',roll:'auto',gutter:'right',card:'short',engrave:'',font:'script',items:[],extras:{},sel:null,clr:1.5,notchD:22,slotW:3.175,miss:[]};
 const ph={cv:null,w:0,h:0,refPt:null,mmpp:null,dets:[],demoPick:null};
 
 // ---------- geometry ----------
@@ -1562,8 +1562,8 @@ function start(){
   R.setAnimationLoop(()=>{ctl.update();R.render(scene,cam);});
 }
 function resize(){const w=wrap.clientWidth,h=wrap.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
-function frame(top){const [W,H]=boardMM(),m=Math.max(W,H);
-  if(top)cam.position.set(0,m*2.1,0.01);else cam.position.set(m*0.18,m*0.95,m*1.32);ctl.target.set(0,8,0);ctl.update();}
+function frame(top){const [W,H]=boardMM(),both=st.lid&&st.lidView!=='on',m=Math.max(both?W*2+40:W,H),cx=both?(W+40)/2:0;
+  if(top)cam.position.set(cx,m*2.1,0.01);else cam.position.set(cx+m*0.18,m*0.95,m*1.32);ctl.target.set(cx,8,0);ctl.update();}
 
 function makeTexture(W,H){
   const tok=++texToken,px=2048,ph=Math.round(px*H/W);
@@ -1599,19 +1599,24 @@ function build(reframe){
   cuts.forEach((c,i)=>{const y0=T-c,y1=T-(cuts[i+1]||0),holes=pk.filter(p=>p.d>=c).flatMap(p=>p.polys);if(S.dock.d>=c)holes.push(dockPoly);layer(y0,y1,holes,i===cuts.length-1,c);});
   makeTexture(W,H).then(tx=>{if(!tx)return;topMat.map=tx;topMat.needsUpdate=true;
     floorMats.forEach(m=>{m.map=tx;m.color.set(m.userData.col===0x8a7f76?0x7a6e66:m.userData.col);m.needsUpdate=true;});});
-  if(mode==='loaded')for(const p of pk){const sp=spec(p.it);if(!sp)continue;
+  const showGear=mode==='loaded'&&!(st.lid&&st.lidView==='on');
+  if(showGear)for(const p of pk){const sp=spec(p.it);if(!sp)continue;
     const g=geom(p.it),c=st.clr,cx=g.w/2,cy=g.h/2,sx=Math.max(0.2,(g.w-2*c-1.6)/g.w),sy=Math.max(0.2,(g.h-2*c-1.6)/g.h);
     const lx=g.w>=g.h,polys=sp.slot?g.shape.map(pl=>pl.map(q=>[cx+(q[0]-cx)*(lx?sx:0.75),cy+(q[1]-cy)*(lx?0.75:sy)])):g.shape.map(pl=>pl.map(q=>[cx+(q[0]-cx)*sx,cy+(q[1]-cy)*sy]));
     for(const pl of polys){
       const geo=new THREE.ExtrudeGeometry(toShape(pl,THREE.Shape),{depth:sp.h-1.6,bevelEnabled:true,bevelThickness:0.8,bevelSize:0.8,bevelSegments:2,curveSegments:10});
       geo.rotateX(-Math.PI/2);geo.translate(p.it.x-W/2,T-p.d+0.8,p.it.y-H/2);
       const cap=gearCap(p.it,g,sp);const m=new THREE.Mesh(geo,cap?[cap,sp.mat]:sp.mat);m.castShadow=true;m.receiveShadow=true;group.add(m);}}
-  if(mode==='loaded'){const geo=new THREE.BoxGeometry(85.6,54,0.9);const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xc9ccd0,metalness:0.9,roughness:0.28,envMapIntensity:1.5}));
+  if(showGear){const geo=new THREE.BoxGeometry(85.6,54,0.9);const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xc9ccd0,metalness:0.9,roughness:0.28,envMapIntensity:1.5}));
     m.position.set(S.dock.x+44-W/2,T-S.dock.d+27,S.dock.y+0.9-H/2);m.castShadow=true;group.add(m);}
-  if(st.lid){const lg=new THREE.ExtrudeGeometry(toShape(outline(W,H,12,null),THREE.Shape),{depth:T,bevelEnabled:true,bevelThickness:1.2,bevelSize:1.2,bevelSegments:3,curveSegments:10});
-    lg.rotateX(-Math.PI/2);lg.translate(-W/2,0,-H/2);const lm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.5});
-    new THREE.TextureLoader().load(WOODS[st.wood].img?'img/wood/'+WOODS[st.wood].img+'.jpg':'img/wood/oak.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/W,1/H);lm.map=t;if(!WOODS[st.wood].img)lm.color.set(WOODS[st.wood].base);lm.needsUpdate=true;});
-    const lid=new THREE.Mesh(lg,[lm,sideMat]);lid.castShadow=true;lid.position.set(0,T+H*0.2,-H*0.66);lid.rotation.x=0.5;group.add(lid);}
+  { const lb=document.getElementById('v3lid'); if(lb) lb.hidden=!st.lid; }
+  if(st.lid){const lr=2.4,ls=toShape(outline(W-2*lr,H-2*lr,Math.max(1,12-lr),null),THREE.Shape),lg=new THREE.ExtrudeGeometry(ls,{depth:T-2*lr,bevelEnabled:true,bevelThickness:lr,bevelSize:lr,bevelSegments:5,curveSegments:24});
+    lg.rotateX(-Math.PI/2);lg.translate(-(W-2*lr)/2,lr,-(H-2*lr)/2);
+    const lm=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:0.5,clearcoat:0.3,clearcoatRoughness:0.5});
+    new THREE.TextureLoader().load(WOODS[st.wood].img?'img/wood/'+WOODS[st.wood].img+'.jpg':'img/wood/oak.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.repeat.set(1/W,1/H);lm.map=t;if(!WOODS[st.wood].img)lm.color.set(WOODS[st.wood].base);lm.needsUpdate=true;});
+    const lid=new THREE.Mesh(lg,lm);lid.castShadow=lid.receiveShadow=true;
+    if(st.lidView==='on')lid.position.set(0,T+0.4,0);else lid.position.set(W+40,0,0);
+    group.add(lid);}
   if(reframe)frame(false);
   document.getElementById('v3msg').textContent=(mode==='loaded'?'Loaded':'Empty')+' · '+SIZES[st.size].d+' · '+wd.n+' · '+THICK[st.thick].n+' thick';
 }
@@ -1628,6 +1633,7 @@ window.v3dSurface=k=>{if(!started)start();
     for(let i=0;i<d.data.length;i+=4){const px=(i/4)%512,py=(i/4/512)|0,n=(Math.random()-.5)*(k==='slate'?22:14)+(k==='linen'?(px%3?0:-5)+(py%3?0:-5):0);d.data[i]+=n;d.data[i+1]+=n;d.data[i+2]+=n;}g.putImageData(d,0,0);tx=new THREE.CanvasTexture(c);tx.repeat.set(40,40);}
   tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;table.material.map=tx;table.material.needsUpdate=true;table.visible=true;ground.visible=false;};
 new IntersectionObserver((es,ob)=>{if(es.some(e=>e.isIntersecting)&&!started){start();ob.disconnect();}},{rootMargin:'200px'}).observe(wrap);
+document.querySelectorAll('#v3lid .chip').forEach(b=>b.onclick=()=>{st.lidView=b.dataset.l;document.querySelectorAll('#v3lid .chip').forEach(x=>x.classList.toggle('on',x===b));if(!started)start();else build(true);});
 document.querySelectorAll('#v3modes .chip').forEach(b=>b.onclick=()=>{mode=b.dataset.v;document.querySelectorAll('#v3modes .chip').forEach(x=>x.classList.toggle('on',x===b));if(!started)start();else build(false);});
 document.getElementById('v3spin').onclick=e=>{spin=!spin;if(ctl)ctl.autoRotate=spin;e.target.textContent='⟳ Auto-spin: '+(spin?'on':'off');};
 document.getElementById('v3top').onclick=()=>{if(!started)start();spin=false;ctl.autoRotate=false;document.getElementById('v3spin').textContent='⟳ Auto-spin: off';frame(true);};
