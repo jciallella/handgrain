@@ -100,3 +100,13 @@ input.big{font-size:26px;font-family:var(--serif);letter-spacing:.04em;padding:1
 #v3d .v3still.on{opacity:1}
 #v3d.rendering::after{content:"Rendering the real look… " var(--prog,"");position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.9);padding:8px 16px;border-radius:999px;font-size:13px;color:#2b241d}
 .stage.real .hint3,.stage.real .busy{display:none!important}
+/* hero legibility: text sits on a soft dark panel of gradient, image pushed right */
+.mhero img{object-position:70% 50%}
+.mhero:after{background:linear-gradient(90deg,rgba(18,12,7,.9) 0%,rgba(18,12,7,.72) 34%,rgba(18,12,7,.25) 62%,rgba(18,12,7,0) 80%),linear-gradient(0deg,rgba(18,12,7,.6),transparent 45%)}
+.mhero .in{max-width:min(620px,92vw)}
+.mhero h1,.mhero p.sub{text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.pts{display:grid;gap:.45rem;margin-top:20px}.pts span{display:flex;align-items:center;gap:.55rem}
+.pts span:before{content:"✓";display:grid;place-items:center;width:1.25rem;height:1.25rem;border-radius:50%;background:rgba(227,192,143,.22);color:#e7cfa9;font-size:.75rem;font-weight:700;flex:none}
+@media(max-width:700px){.mhero{min-height:auto;padding-top:46vw}.mhero img{object-position:60% 0;height:62vw;bottom:auto}
+  .mhero:after{background:linear-gradient(180deg,rgba(18,12,7,0) 0,rgba(18,12,7,0) 34vw,rgba(18,12,7,.96) 62vw,#140d08 100%)}
+  .mhero .in{padding-top:6vw;padding-bottom:9vw}}
