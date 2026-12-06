@@ -946,7 +946,7 @@ function renderCart(){
   $('cart').querySelectorAll('.tog').forEach(t=>t.querySelectorAll('button').forEach(b=>b.onclick=()=>{const it=st.items.find(i=>i.u===+t.dataset.u);it.buy=b.dataset.b==='1';renderSel();renderCart();}));
   $('cart').querySelectorAll('.qty button').forEach(b=>b.onclick=()=>{const k=b.dataset.x;st.extras[k]=Math.max(0,(st.extras[k]||0)+ +b.dataset.d);renderCart();});
   $('checkout').onclick=()=>window.hgCheckout&&window.hgCheckout();
-  $('shareT').onclick=()=>hgShare();$('snapT').onclick=()=>hgSnap();$('copyT').onclick=()=>hgCopy();{const sb=document.createElement('div');sb.innerHTML=HGCheckout.shareHTML();HGCheckout.bindShare(sb,{share:hgShare,save:hgSnap,copy:hgCopy,url:tShareUrl});$('shareT').onclick=()=>sb.querySelector('[data-hs=share]').click();$('copyT').onclick=()=>sb.querySelector('[data-hs=bookmark]').click();}
+  $('shareT').onclick=()=>hgShare();$('snapT').onclick=()=>hgSnap();$('copyT').onclick=()=>hgCopy();{const sb=document.createElement('div');sb.innerHTML=HGCheckout.shareHTML();HGCheckout.bindShare(sb,{share:hgShare,save:hgSnap,copy:hgCopy,url:()=>tShareUrl()});$('shareT').onclick=()=>sb.querySelector('[data-hs=share]').click();$('copyT').onclick=()=>sb.querySelector('[data-hs=bookmark]').click();}
 }
 function renderCatalog(){
   const groups={};for(const [k,c] of Object.entries(CAT))(groups[c.g]=groups[c.g]||[]).push([k,c]);
