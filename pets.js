@@ -58,7 +58,40 @@ function drawCrop() {
 $("#zoom").oninput = e => { pan.z = +e.target.value; drawCrop(); clearTimeout(drawCrop.t); drawCrop.t = setTimeout(autoMask, 200); };
 
 /* ---------- cut-out: flood the background in from the edges, then brush fixes ---------- */
+/* ---------- AI depth (opt-in: pets.html?ai=1) ----------
+   Depth Anything v2 (small, runs in the browser) estimates how close each pixel is. Near = the pet.
+   Mask = near pixels (Otsu threshold) kept to the biggest blob; relief = the depth itself + fine detail from the photo. */
+const AI = new URLSearchParams(location.search).has("ai"); let DEPTH = null, depthP = null, depthFor = null;
+async function depthMap() {
+  if (!AI || !img) return null; const key = img.src + "|" + pan.x + "|" + pan.y + "|" + pan.z + "|" + N.w; if (depthFor === key && DEPTH) return DEPTH;
+  $("#aiNote")?.removeAttribute("hidden");
+  const T = await (depthP ||= import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.1.2").then(async m => ({ m, pipe: await m.pipeline("depth-estimation", "onnx-community/depth-anything-v2-small", { dtype: "q8" }) })));
+  const cv = $("#crop"), r = await T.pipe(await T.m.RawImage.fromCanvas(cv));
+  const d = r.depth, c = document.createElement("canvas"); c.width = N.w; c.height = N.h; const g = c.getContext("2d");
+  const src = document.createElement("canvas"); src.width = d.width; src.height = d.height; const sg = src.getContext("2d"), id = sg.createImageData(d.width, d.height);
+  for (let i = 0; i < d.width * d.height; i++) { const v = d.data[i * d.channels]; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; } sg.putImageData(id, 0, 0);
+  g.drawImage(src, 0, 0, N.w, N.h); const px = g.getImageData(0, 0, N.w, N.h).data, out = new Float32Array(N.w * N.h); for (let i = 0; i < out.length; i++) out[i] = px[i * 4] / 255;
+  $("#aiNote")?.setAttribute("hidden", ""); depthFor = key; return (DEPTH = out);
+}
+function otsu(a) { const h = new Array(64).fill(0); for (const v of a) h[Math.min(63, v * 64 | 0)]++; let tot = a.length, sum = 0; for (let i = 0; i < 64; i++) sum += i * h[i];
+  let sB = 0, wB = 0, best = 0, th = 32; for (let i = 0; i < 64; i++) { wB += h[i]; if (!wB) continue; const wF = tot - wB; if (!wF) break; sB += i * h[i]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) ** 2; if (v > best) { best = v; th = i; } } return (th + 0.5) / 64; }
+async function aiMask() {
+  const D = await depthMap(); if (!D) return false; const W = N.w, H = N.h, n = W * H, th = otsu(D) + (tol - 34) / 300;
+  mask = new Float32Array(n); for (let i = 0; i < n; i++) mask[i] = D[i] > th ? 1 : 0;
+  // keep the biggest blob, fill its holes
+  const lbl = new Int32Array(n), q = new Int32Array(n); let best = 0, bestN = 0, id = 0;
+  for (let s0 = 0; s0 < n; s0++) { if (!mask[s0] || lbl[s0]) continue; id++; let qh = 0, qt = 0, c = 0; q[qt++] = s0; lbl[s0] = id;
+    while (qh < qt) { const i = q[qh++], x = i % W, y = (i / W) | 0; c++; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const j = yy * W + xx; if (mask[j] && !lbl[j]) { lbl[j] = id; q[qt++] = j; } } }
+    if (c > bestN) { bestN = c; best = id; } }
+  for (let i = 0; i < n; i++) mask[i] = lbl[i] === best ? 1 : 0;
+  if (!manual || manual.length !== n) manual = new Int8Array(n); else manual.fill(0);
+  return true;
+}
 function autoMask() {
+  if (AI) { aiMask().then(ok => { if (ok) build(); else autoMaskClassic(); }).catch(e => { console.error(e); toast("The smart cut-out couldn't load. Using the basic one."); autoMaskClassic(); }); return; }
+  autoMaskClassic();
+}
+function autoMaskClassic() {
   if (!photo) return; const W = N.w, H = N.h, n = W * H, bg = new Uint8Array(n), q = new Int32Array(n); let qh = 0, qt = 0;
   const lab = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const r = photo[i * 4], g = photo[i * 4 + 1], b = photo[i * 4 + 2]; lab[i * 3] = 0.299 * r + 0.587 * g + 0.114 * b; lab[i * 3 + 1] = (r - g) * 0.9; lab[i * 3 + 2] = (g + r) / 2 - b; }
@@ -117,7 +150,9 @@ function build() {
   const L = new Float32Array(n); for (let i = 0; i < n; i++) L[i] = (0.299 * photo[i * 4] + 0.587 * photo[i * 4 + 1] + 0.114 * photo[i * 4 + 2]) / 255;
   const Ls = blur(L, W, H, 0.8), Lb = blur(L, W, H, W / 22), dt = distanceT(m, W, H); let md = 1; for (let i = 0; i < n; i++) if (dt[i] > md && dt[i] < 1e8) md = dt[i];
   const h = new Float32Array(n);
-  for (let i = 0; i < n; i++) { if (!m[i]) continue; const dome = Math.sqrt(Math.min(1, dt[i] / (md * 0.8))), det = Math.max(-1, Math.min(1, (Ls[i] - Lb[i]) * 3.2)), tone = Ls[i];
+  if (AI && DEPTH && DEPTH.length === n) { let lo = 1, hi = 0; for (let i = 0; i < n; i++) if (m[i]) { lo = Math.min(lo, DEPTH[i]); hi = Math.max(hi, DEPTH[i]); }
+    for (let i = 0; i < n; i++) { if (!m[i]) continue; const dep = (DEPTH[i] - lo) / ((hi - lo) || 1), det = Math.max(-1, Math.min(1, (Ls[i] - Lb[i]) * 3.2)); h[i] = 0.14 + sliders.vol * 0.8 * dep + sliders.det * 0.22 * det; } }
+  else for (let i = 0; i < n; i++) { if (!m[i]) continue; const dome = Math.sqrt(Math.min(1, dt[i] / (md * 0.8))), det = Math.max(-1, Math.min(1, (Ls[i] - Lb[i]) * 3.2)), tone = Ls[i];
     h[i] = 0.16 + sliders.vol * 0.7 * dome + sliders.det * 0.32 * det + 0.12 * tone; }
   let hs = blur(h, W, H, sliders.smooth); const ms = blur(m, W, H, 0.9);
   let hi = 0; for (let i = 0; i < n; i++) { hs[i] *= ms[i] > 0.02 ? Math.min(1, ms[i] * 1.6) : 0; if (hs[i] > hi) hi = hs[i]; }
