@@ -59,14 +59,23 @@
   const BOARDS = [["games.html","Game Boards","Chess, cribbage, meeples, hex sets"],["index.html#design=charcuterie","Charcuterie Boards","Serving boards, coasters, knives"],["index.html#design=cutting","Cutting Boards","One solid slab for the kitchen"]];
   const WALLS = [["topo.html","Maps","Carved 3D topo of any place"],["plaques.html","Address Plaques","House numbers, made for outdoors"],["pets.html","Pet Portraits","Your pet's photo, carved in relief"]];
   const LINKS = [["#trays","Trays",TRAYS],["#boards","Boards",BOARDS],["#walls","Walls",WALLS],["store.html","Shop"],["about.html","About"],["track.html","Track Order"]];
-  const FOOT = [["store.html","Shop"],["tray.html","Rolling Trays"],["serving.html","Serving Trays"],["flight.html","Beer Flight Trays"],["games.html","Game Boards"],["index.html#design=charcuterie","Charcuterie Boards"],["index.html#design=cutting","Cutting Boards"],["topo.html","Maps"],["plaques.html","Address Plaques"],["pets.html","Pet Portraits"],["about.html","About"],["track.html","Track Order"],["returns.html","Returns"],["guarantee.html","Lifetime Guarantee"],["index.html#faq","FAQ"],["index.html#care","Care"],["admin.html","Admin"]];
+  const FOOT = [
+    ["Trays", [["tray.html", "Rolling Trays"], ["serving.html", "Serving Trays"], ["flight.html", "Beer Flight Trays"]]],
+    ["Boards", [["games.html", "Game Boards"], ["index.html#design=charcuterie", "Charcuterie Boards"], ["index.html#design=cutting", "Cutting Boards"]]],
+    ["Walls", [["topo.html", "Topo Maps"], ["plaques.html", "Address Plaques"], ["pets.html", "Pet Portraits"]]],
+    ["Help", [["track.html", "Track an order"], ["returns.html", "Returns"], ["guarantee.html", "Lifetime guarantee"], ["index.html#faq", "FAQ"], ["index.html#care", "Care"]]],
+    ["Handgrain", [["store.html", "Shop ready-made"], ["about.html", "About us"], ["admin.html", "Admin"]]]];
   const fcss = document.createElement("style");
   fcss.textContent = `
-  .hgfoot{display:flex;justify-content:space-between;align-items:flex-start;gap:2rem;flex-wrap:wrap;padding:2.2rem 5vw;border-top:1px solid #d9cdbb;color:#7a6d5f;font:400 14.5px/1.55 Inter,system-ui,sans-serif;background:#f6f1e9}
-  .hgfoot b{font:600 1.15rem Fraunces,Georgia,serif;color:#2b241d;display:inline-flex;align-items:center;gap:.4rem}
-  .hgfoot b img{height:1.3em;width:auto}
-  .hgfoot nav{display:flex;gap:.5rem 1.4rem;flex-wrap:wrap;max-width:640px}
+  .hgfoot{display:grid;grid-template-columns:1.4fr repeat(5,1fr);gap:2rem;padding:3rem 5vw 1.4rem;border-top:1px solid #d9cdbb;color:#7a6d5f;font:400 14px/1.55 Inter,system-ui,sans-serif;background:#f3ece1}
+  .hgfoot .brand b{font:600 1.25rem Fraunces,Georgia,serif;color:#2b241d;display:inline-flex;align-items:center;gap:.45rem}.hgfoot .brand b img{height:1.3em;width:auto}
+  .hgfoot .brand p{margin:.5rem 0 1rem;max-width:260px}.hgfoot .brand ul{list-style:none;padding:0;margin:0;display:grid;gap:.35rem;font-size:13px}.hgfoot .brand li:before{content:"✓ ";color:#3f7a46}
+  .hgfoot h4{font:600 11.5px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#2b241d;margin:.3rem 0 .7rem}
+  .hgfoot nav{display:grid;gap:.45rem;align-content:start}
   .hgfoot a{color:inherit;text-decoration:none}.hgfoot a:hover{color:#2b241d;text-decoration:underline}
+  .hgfoot .base{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:.6rem;border-top:1px solid #e0d4c2;padding-top:1.1rem;margin-top:.6rem;font-size:12.5px}
+  @media(max-width:900px){.hgfoot{grid-template-columns:repeat(3,1fr)}.hgfoot .brand{grid-column:1/-1}}
+  @media(max-width:560px){.hgfoot{grid-template-columns:1fr 1fr}}
   .nav,.hgnav,.hgfoot{padding-left:max(5vw,calc((100vw - 1240px)/2))!important;padding-right:max(5vw,calc((100vw - 1240px)/2))!important}
   [data-hglinks] a.on,[data-hglinks] .dd.on>button{font-weight:600}
   .dd{position:relative;display:inline-block}
@@ -109,7 +118,10 @@
       const mb = n.querySelector(".hgmenu"); mb.addEventListener("click", e => { e.stopPropagation(); const o = n.classList.toggle("open"); mb.setAttribute("aria-expanded", o); });
       document.addEventListener("click", () => { n.classList.remove("open"); mb.setAttribute("aria-expanded", "false"); }); });
     document.querySelectorAll("[data-hgfoot]:not([data-done])").forEach(f => { f.dataset.done = 1; f.className = "hgfoot"; const mail = window.HG_CONFIG?.contactEmail || "";
-      f.innerHTML = `<div><b><img src="img/logo-mark.svg" alt="">Handgrain</b><br><span>Handmade in the USA, one board at a time.</span></div><nav aria-label="Footer">${FOOT.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}${mail ? `<a href="mailto:${mail}">${mail}</a>` : ""}</nav>`; });
+      f.innerHTML = `<div class="brand"><b><img src="img/logo-mark.svg" alt="">Handgrain</b><p>Custom pieces carved from salvaged American hardwood. Handmade in the USA, one at a time.</p>
+        <ul><li>One price, all in</li><li>Ships in as little as 7 days</li><li>No chemicals, ever</li><li>Lifetime guarantee</li></ul></div>`
+        + FOOT.map(([h, links]) => `<div><h4>${h}</h4><nav aria-label="${h}">${links.map(([u, t]) => `<a href="${u}">${t}</a>`).join("")}</nav></div>`).join("")
+        + `<div class="base"><span>© ${new Date().getFullYear()} Handgrain</span>${mail ? `<a href="mailto:${mail}">${mail}</a>` : ""}</div>`; });
   }
   chrome(); document.addEventListener("DOMContentLoaded", chrome);
 

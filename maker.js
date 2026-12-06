@@ -53,8 +53,8 @@ const UI = {
     ["Lettering", () => `<div class="row2"><div><label class="f">Number font</label>${select("font", M.fonts)}</div><div><label class="f">Street font</label>${select("streetFont", M.fonts)}</div></div>
       <div class="chips" style="margin-top:10px">${chipRow("weight", Object.entries(M.weight).map(([k, v]) => [k, v[0], priceTag(v[1])]))}</div>`],
     ["Paint fill", () => `<div class="chips">${Object.entries(M.fills).map(([k, v]) => `<button class="chip${D.fill === k ? " on" : ""}" data-k="fill" data-v="${k}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;background:${v[2] || "linear-gradient(135deg,#c9a676,#8a6a45)"};border:1px solid #0002"></span>${v[0]}<small>${priceTag(v[1])}</small></button>`).join("")}</div>
-      <p class="note">Exterior enamel, sanded flush so the edges stay crisp.</p>`],
-    ["Wood", () => woods() + `<p class="note">Sealed for outdoors. White oak and walnut weather best.</p>`],
+      <p class="note">Sanded flush after painting so the edges stay crisp.</p>`],
+    ["Wood", () => woods() + `<p class="note">White oak and walnut weather best outside.</p>`],
     ["Extras", () => tiles("icon", Object.entries(M.icons).map(([k, v]) => [k, v[0], priceTag(v[1]), iconTile(k)])) +
       `<label class="tog" style="margin-top:10px"><input type="checkbox" data-t="border" ${D.border ? "checked" : ""}> Carved border line <small>+${money(M.border)}</small></label>`],
     ["Mounting", () => chips("mount", Object.entries(M.mounts).map(([k, v]) => [k, v[0], priceTag(v[1])]))]

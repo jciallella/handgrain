@@ -151,8 +151,8 @@ export function makePart(kind, d0) {
     if (iconAt) for (const l of iconLines(d.icon, ...iconAt)) p.lines.push({ pts: l, depth: 1.5 });
     if (d.border) p.lines.push({ pts: closed(offsetPoly(p.outline, -Math.max(9, m * 0.055))), depth: 1.0 });
     p.fill = M.fills[d.fill][2]; p.layout = { numCx, numCy, numH: realH, grooveW: grooveR * 2 };
-    p.pack = [`Mount: ${M.mounts[d.mount][0]}`, d.fill !== "none" ? `Paint the carved number + street ${M.fills[d.fill][0].toLowerCase()} (exterior enamel), sand face after it dries` : "Natural: no paint",
-      "Finish: 3 coats exterior spar urethane, edges and back too", d.mount === "keyhole" ? "Route 2 keyhole slots on the back by hand, 1/3 in from each end" : ""].filter(Boolean);
+    p.pack = [`Mount: ${M.mounts[d.mount][0]}`, d.fill !== "none" ? `Paint the carved number + street ${M.fills[d.fill][0].toLowerCase()} sand face after it dries` : "Natural: no paint",
+      "Finish: natural oil (no chemical sealers), edges and back too", d.mount === "keyhole" ? "Route 2 keyhole slots on the back by hand, 1/3 in from each end" : ""].filter(Boolean);
     return p;
   }
   if (kind === "serving") {

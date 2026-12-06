@@ -1350,7 +1350,7 @@ function renderCart(flash){
     '<div class="grand"><span>Total</span><span id="totv">'+money(lastTot??q.total)+'</span></div></div>';
   const needs21=buying.length>0||sel.some(([k])=>!['oil','card','cardEng'].includes(k));
   h+='<div id="coBox"></div>'+HGCheckout.shareHTML();
-  h+='<div class="muted" style="margin-top:10px;font-size:12px">Ships in 7–10 days. Rolling accessories are sold for tobacco use only; you must be 21+ to order gear.</div></div>';
+  h+='<div class="muted" style="margin-top:10px;font-size:12px">Ships in as little as 7 days. Rolling accessories are sold for tobacco use only; you must be 21+ to order gear.</div></div>';
   $('cart').innerHTML=h;$('mtotal').textContent=money(q.total);
   const tv=$('totv'),from=lastTot??q.total,to=q.total,t0=performance.now();lastTot=to;
   if(from!==to){(function tick(t){const k=Math.min(1,(t-t0)/450),v=from+(to-from)*(1-Math.pow(1-k,3));tv.textContent=money(Math.round(v*100)/100);if(k<1)requestAnimationFrame(tick);else tv.textContent=money(to);})(t0);tv.parentNode.classList.add('flash');}

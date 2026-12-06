@@ -456,7 +456,7 @@ function cartHTML(full) {
   q.board.slice(1).forEach(b => h += row(b[0], b[1]));
   if (full) { q.pieces.forEach(p => h += row(p[0], p[1])); q.extras.forEach(e => h += row(e[0], e[2])); }
   else { if (q.pieces.length) h += row(q.pieces.length > 1 ? `${q.pieces.length} piece sets` : q.pieces[0][0].split(" · ")[0], q.piecesT); if (q.extras.length) h += row(q.extras.length + " extra" + (q.extras.length > 1 ? "s" : ""), q.extrasT); }
-  if (full) h += `<ul class="incl"><li>Surfaced flat, carved, edges eased</li><li>Hand-sanded and oiled</li><li>Ships in 7–10 days</li></ul>`;
+  if (full) h += `<ul class="incl"><li>Surfaced flat, carved, edges eased</li><li>Hand-sanded and oiled</li><li>Ships in as little as 7 days</li></ul>`;
   h += `<div class="tot"><div class="grand"><span>Total</span><span id="totv">${money(lastTot ?? q.total)}</span></div><small>Free shipping, always</small></div>`;
   h += full ? `<div id="coBox"></div>${HGCheckout.shareHTML()}<p class="foot">Each piece is unique. Grain and color will vary, that's the point.</p>` : `<button class="btn big" id="toReview">Review &amp; checkout</button>`;
   return h + "</div>";
