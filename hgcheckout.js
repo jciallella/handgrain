@@ -111,7 +111,7 @@
     document.body.appendChild(m); setTimeout(() => m.remove(), 6000);
   }
   function bindShare(root, h) { root.querySelectorAll("[data-hs]").forEach(b => b.onclick = () => { const k = b.dataset.hs;
-    if (k === "share") shareSheet(h); else if (k === "bookmark") bookmark(h); else h[k] && h[k](); }); }
+    if (k === "share") { window.HGSite?.track?.("share_open", { page: location.pathname }); shareSheet(h); } else if (k === "bookmark") bookmark(h); else h[k] && h[k](); }); }
 
   let stripeP = null;
   const stripe = () => !C.stripePk ? null : (stripeP = stripeP || new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://js.stripe.com/v3/"; s.onload = () => res(window.Stripe(C.stripePk)); s.onerror = rej; document.head.appendChild(s); }));
@@ -148,6 +148,7 @@
       if (n21 && !S.f.age21) { msg.textContent = "Please confirm you're 21 or older to order gear."; return; }
       msg.textContent = ""; btn.disabled = true; btn.textContent = "Securing your order…";
       try {
+        window.HGSite?.track?.("begin_checkout", { value: o.total(), currency: "USD", page: location.pathname });
         const r = await o.purchase({ ...S.f, age21: !!(S.f.age21 || (window.HGSite?.is21 && HGSite.is21())), embedded: live() });
         if (r.clientSecret && live()) {
           S.stage = "paying"; const sp = await stripe(), ck = await sp.initEmbeddedCheckout({ clientSecret: r.clientSecret });
@@ -155,6 +156,7 @@
         }
         if (r.url) { location.href = r.url; return; }
         S.stage = "done";
+        window.HGSite?.track?.("purchase", { value: o.total(), currency: "USD", transaction_id: r.id || "", page: location.pathname });
         S.doneHTML = `<div class="hgco-done"><div class="ck">${ICON.check}</div><b>Order ${esc(r.id)} is in.</b><p>${demo ? "Preview mode: no payment was taken. Your order number works on the tracking page." : "Check your email for the receipt. Save your order number to track it."}</p><p><a href="track.html#o=${encodeURIComponent(r.id)}&e=${encodeURIComponent(S.f?.email || "")}">Track this order →</a>${demo ? ' · <a href="admin.html">Admin page</a>' : ""}</p></div>`;
         el.innerHTML = S.doneHTML; o.onDone && o.onDone(r);
       } catch (e) { btn.disabled = false; btn.textContent = "Purchase now · " + money(o.total()); msg.textContent = e.message || "Something went wrong. Try again."; }

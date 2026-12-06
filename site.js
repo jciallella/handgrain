@@ -216,6 +216,17 @@
   function closeViewer() { if (!V) return; V.el.classList.remove("on"); document.documentElement.style.overflow = ""; if (V.last && V.last.focus) V.last.focus({ preventScroll: true }); }
   HG.openViewer = openViewer;
 
+  /* ---------- analytics (config.js → analytics). Admin, machine and local preview are never counted. ---------- */
+  (function analytics() {
+    const A = (window.HG_CONFIG && HG_CONFIG.analytics) || {}, page = location.pathname.split("/").pop() || "index.html";
+    const skip = /^(admin|sender|shop)\.html$/.test(page) || /^(localhost|127\.|\[::1\])/.test(location.hostname) || localStorage.getItem("hg_noanalytics") === "1";
+    HG.track = (name, params = {}) => { try { if (window.gtag && !skip) gtag("event", name, params); } catch {} };
+    if (skip) return;
+    if (A.cfBeacon) { const s = document.createElement("script"); s.defer = true; s.src = "https://static.cloudflareinsights.com/beacon.min.js"; s.setAttribute("data-cf-beacon", JSON.stringify({ token: A.cfBeacon })); document.head.appendChild(s); }
+    if (A.ga4) { const s = document.createElement("script"); s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(A.ga4); document.head.appendChild(s);
+      window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); }; gtag("js", new Date()); gtag("config", A.ga4, { anonymize_ip: true }); }
+  })();
+
   /* ---------- woods out of stock (config.js woodsOut): grey out in every builder ---------- */
   const OUT_TIP = "Out for now. We only use trees that have already come down, so each wood comes and goes as we find them. We'll have more soon.";
   const WOOD_SEL = ".woods button, #woods button, #oWood button, #lightW button, #darkW button, .swatches button[data-k='wood'], [data-field='wood'] button";
