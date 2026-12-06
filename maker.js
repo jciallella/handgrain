@@ -34,13 +34,18 @@ const svgShape = (kind, k) => {
     paddle: '<path d="M4 13h40v5h14a4 4 0 0 1 0 8H44v5H4z"/><g class="h">' + [11, 22, 33].map(x => `<circle cx="${x}" cy="22" r="4.4"/>`).join("") + "</g>",
     arc: '<rect x="4" y="9" width="56" height="26" rx="10"/><g class="h">' + [[12, 26], [24, 20], [36, 20], [48, 26]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.4"/>`).join("") + "</g>",
     sig: '<path d="M10 4h34q4 0 7 6v24q-3 6-7 6H10a3 3 0 0 1-3-3V26H4v-8h3V7a3 3 0 0 1 3-3z"/><rect x="47" y="18" width="6" height="9" rx="3" fill="#efe6d8"/><rect x="12" y="7" width="28" height="30" rx="3" fill="#c9a676" stroke="none"/><g class="h">' + [[19, 15], [33, 15], [19, 29], [33, 29]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5"/>`).join("") + '<circle cx="26" cy="22" r="4" opacity=".6"/></g>',
+    dock: '<rect x="4" y="8" width="56" height="28" rx="5"/><g class="h"><rect x="8" y="11" width="48" height="4" rx="2"/><circle cx="16" cy="26" r="6"/><rect x="26" y="19" width="16" height="13" rx="3"/><circle cx="50" cy="26" r="5"/></g>',
+    catchall: '<rect x="4" y="8" width="56" height="28" rx="5"/><g class="h"><rect x="9" y="13" width="46" height="18" rx="4"/></g>',
+    desk: '<rect x="4" y="8" width="56" height="28" rx="5"/><g class="h"><rect x="8" y="11" width="48" height="4" rx="2"/><rect x="8" y="19" width="5" height="13" rx="2.5"/><rect x="17" y="19" width="20" height="13" rx="3"/><circle cx="50" cy="26" r="5"/></g>',
+    star: '<path d="M32 4l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z"/>', tree: '<path d="M32 4l12 14h-6l10 12h-12v8h-8v-8H16l10-12h-6z"/>', heart: '<path d="M32 40C18 30 10 23 10 15a9 9 0 0 1 22-3 9 9 0 0 1 22 3c0 8-8 15-22 25z"/>', round: '<circle cx="32" cy="22" r="17"/>',
     grid: '<rect x="12" y="6" width="40" height="32" rx="5"/><g class="h">' + [[22, 15], [32, 15], [42, 15], [27, 29], [37, 29]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.4"/>`).join("") + "</g>" };
   return `<svg viewBox="0 0 64 44"><g fill="#d9b98c" stroke="#8a6a45" stroke-width="1.4">${P[k] || P.rect}</g><style>.h circle{fill:#6b4a2e;stroke:none}</style></svg>`;
 };
-const ICON_SVG = { none: "", mountain: "M4 30 15 12 21 20 28 8 40 30", wave: "M4 18q6-8 12 0t12 0 12 0M4 28q6-8 12 0t12 0 12 0", leaf: "M8 32C8 14 22 8 36 8 36 22 30 32 8 32ZM8 32 30 12",
+const ICON_SVG = { none: "", house: "M6 30V18L22 6l16 12v12H28V22h-12v8z", mountain: "M4 30 15 12 21 20 28 8 40 30", wave: "M4 18q6-8 12 0t12 0 12 0M4 28q6-8 12 0t12 0 12 0", leaf: "M8 32C8 14 22 8 36 8 36 22 30 32 8 32ZM8 32 30 12",
   sun: "M22 13a7 7 0 1 0 .1 0M22 3v5M22 36v5M3 22h5M36 22h5M9 9l3 3M32 32l3 3M9 35l3-3M32 12l3-3", paw: "M16 30a6 5 0 1 0 12 0a6 5 0 1 0-12 0M10 20a2.6 3 0 1 0 .1 0M17 14a2.6 3 0 1 0 .1 0M27 14a2.6 3 0 1 0 .1 0M34 20a2.6 3 0 1 0 .1 0",
-  star: "M22 4l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z" };
-const iconTile = k => `<svg viewBox="0 0 44 44"><path d="${ICON_SVG[k]}" fill="none" stroke="#5a3d26" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${k === "none" ? '<text x="22" y="27" font-size="11" text-anchor="middle" fill="#9a8b7a">none</text>' : ""}</svg>`;
+  star: "M22 4l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z", tree: "M22 4l11 14h-6l9 11H25v8h-6v-8H8l9-11h-6z", heart: "M22 37C10 28 5 22 5 15a8 8 0 0 1 17-4 8 8 0 0 1 17 4c0 7-5 13-17 22z" };
+const iconTile = k => (k === "snow" ? `<svg viewBox="0 0 44 44"><path d="M22 4v36M6 13l32 18M6 31l32-18M18 6l4 4 4-4M18 38l4-4 4 4" fill="none" stroke="#5a3d26" stroke-width="2.2" stroke-linecap="round"/></svg>` : iconTileB(k));
+const iconTileB = k => `<svg viewBox="0 0 44 44"><path d="${ICON_SVG[k]}" fill="none" stroke="#5a3d26" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${k === "none" ? '<text x="22" y="27" font-size="11" text-anchor="middle" fill="#9a8b7a">none</text>' : ""}</svg>`;
 const SHIPDOT = ` <i class="tipdot" tabindex="0" data-tip="Shipping is built into every price. Bigger pieces cost a little more because they&#39;re heavier to ship, and we use our own discounted rates to keep it as low as we can. One number, all in." aria-label="About shipping">?</i>`;
 const priceTag = v => v ? `+${money(v)}` : "";
 
@@ -69,6 +74,22 @@ const UI = {
     ["Engraving", () => `<div class="row2"><input id="fTx" type="text" maxlength="24" placeholder="The Millers · Est. 2026" value="${esc(D.text)}">${select("font", MAKE.plaque.fonts)}</div><p class="note">Engraved on the front rim. +${money(M.textAdd)}</p>`,
       () => { $("#fTx").oninput = e => set({ text: e.target.value }, true); }]
   ],
+  valet: [
+    ["Layout", () => tiles("layout", Object.entries(M.layouts).map(([k, v]) => [k, v[0], { dock: "Phone, watch, keys, coins", catchall: "One big well", desk: "Phone, pens, cards, clips" }[k], svgShape("valet", k)]))],
+    ["Size", () => chips("size", Object.entries(M.sizes).map(([k, v]) => [k, v[0], money(r5(v[3] * M.woods[D.wood][1]))]))],
+    ["Wood", () => woods()],
+    ["Engraving", () => `<div class="row2"><input id="fTx" type="text" maxlength="22" placeholder="Initials, a name, a date" value="${esc(D.text)}">${select("font", MAKE.plaque.fonts)}</div><p class="note">Engraved along the front edge. +${money(M.textAdd)}</p>`,
+      () => { $("#fTx").oninput = e => set({ text: e.target.value }, true); }]
+  ],
+  ornament: [
+    ["Shape", () => tiles("shape", Object.entries(M.shapes).map(([k, v]) => [k, v[0], '3" across', svgShape("ornament", k)]))],
+    ["Your words", () => `<label class="f" for="fL1">Big line (a name)</label><input id="fL1" type="text" maxlength="14" value="${esc(D.l1)}">
+      <label class="f" for="fL2" style="margin-top:10px">Small line (a year, "Baby's first Christmas")</label><input id="fL2" type="text" maxlength="16" value="${esc(D.l2)}">
+      <div style="margin-top:10px">${select("font", MAKE.plaque.fonts)}</div>`, () => { $("#fL1").oninput = e => set({ l1: e.target.value }, true); $("#fL2").oninput = e => set({ l2: e.target.value }, true); }],
+    ["Little picture", () => tiles("icon", Object.entries(M.icons).map(([k, v]) => [k, v[0], "", iconTile(k)]))],
+    ["How many", () => chips("count", Object.entries(M.counts).map(([k, v]) => [k, k === "1" ? "1 ornament" : `${k} ornaments`, money(r5(v * (1 + (M.woods[D.wood][1] - 1) * 0.5)))])) + `<p class="note">Same design on each. Want different names? Add another set to your order.</p>`],
+    ["Wood", () => woods()]
+  ],
   flight: [
     ["Layout", () => tiles("layout", Object.entries(M.layouts).map(([k, v]) => [k, v[0], k === "sig" ? "Thumb-hole carry · spill well" : priceTag(v[1]), svgShape("flight", k)]))
       + (D.layout === "sig" ? `<p class="note">Jack's own design: thumb through the hole, fingers over the top, the tray cradles every glass. Slosh lands in the spill well, not the floor. Dots match the beer card. Hang it by the little hole.</p>` : "")],
@@ -87,7 +108,7 @@ const chips = (key, opts) => `<div class="chips">${chipRow(key, opts)}</div>`;
 const tiles = (key, opts) => `<div class="tiles">${opts.map(([v, l, s, svg, off]) => `<button class="tile${D[key] === v ? " on" : ""}" data-k="${key}" data-v="${v}" ${off ? "disabled" : ""}>${svg}<b>${l}</b>${s ? `<small>${s}</small>` : ""}</button>`).join("")}</div>`;
 const select = (key, opts) => `<select data-s="${key}">${Object.entries(opts).map(([k, v]) => `<option value="${k}" ${D[key] === k ? "selected" : ""}>${v}</option>`).join("")}</select>`;
 function woods() {
-  return `<div class="swatches">${Object.entries(M.woods).map(([k, v]) => { const w = WOOD(k), base = Math.round((KIND === "flight" ? M.counts[D.count] : M.sizes[D.size][3]));
+  return `<div class="swatches">${Object.entries(M.woods).map(([k, v]) => { const w = WOOD(k), base = Math.round((KIND === "flight" || KIND === "ornament" ? M.counts[D.count] : M.sizes[D.size][3]));
     const dlt = r5(base * v[1]) - r5(base * M.woods[Object.keys(M.woods)[0]][1]);
     return `<button class="sw${D.wood === k ? " on" : ""}" data-k="wood" data-v="${k}"><i style="background:${w.img ? `url(img/wood/${w.img}.jpg) center/cover` : `linear-gradient(135deg,${w.base},${w.dark})`}"></i><span>${v[0]}</span><small>${dlt > 0 ? "+" + money(dlt) : "included"}</small></button>`; }).join("")}</div>`;
 }
@@ -117,7 +138,7 @@ function partSVG(p, opt = {}) {
   const W = p.W, H = p.H, pad = 8, w = WOOD(p.wood), y = v => H - v;
   const pth = P => "M" + P.map(q => `${q[0].toFixed(1)} ${y(q[1]).toFixed(1)}`).join("L") + "Z";
   const ln = P => "M" + P.map(q => `${q[0].toFixed(1)} ${y(q[1]).toFixed(1)}`).join("L");
-  const bg = (surfs.find(s => s[0] === surf) || surfs[0])[3];
+  const bg = (surfs.find(s => s[0] === surf) || surfs[0])[3], bgc = bg;
   const woodFill = w.img ? `<pattern id="wd" patternUnits="userSpaceOnUse" width="${Math.max(W, H) * 1.05}" height="${Math.max(W, H) * 0.7}"><image href="img/wood/${w.img}.jpg" width="${Math.max(W, H) * 1.05}" height="${Math.max(W, H) * 0.7}" preserveAspectRatio="xMidYMid slice"/></pattern>`
     : `<linearGradient id="wd" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="${w.base}"/><stop offset=".5" stop-color="${w.dark}" stop-opacity=".55"/><stop offset="1" stop-color="${w.base}"/></linearGradient>`;
   const fillCol = p.fill || "rgba(38,22,10,.82)";
@@ -125,14 +146,13 @@ function partSVG(p, opt = {}) {
   <defs>${woodFill}<filter id="in" x="-5%" y="-5%" width="110%" height="110%"><feOffset dx="0" dy="2.2"/><feGaussianBlur stdDeviation="2.4" result="o"/><feComposite in="SourceGraphic" in2="o" operator="out" result="s"/><feFlood flood-color="#1b0f06" flood-opacity=".55"/><feComposite in2="s" operator="in"/><feComposite in2="SourceGraphic" operator="over"/></filter>
   <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient>
   <radialGradient id="foam"><stop offset=".72" stop-color="#fffdf5"/><stop offset="1" stop-color="#e9dfc9"/></radialGradient></defs>
-  <path d="${pth(p.outline)}" fill="url(#wd)" stroke="${w.dark}" stroke-width="1.4"/>
-  <path d="${pth(p.outline)}" fill="url(#sh)"/>`;
+  ${(p.outlines?.length ? p.outlines.map(o => o.poly) : [p.outline]).map(o => `<path d="${pth(o)}" fill="url(#wd)" stroke="${w.dark}" stroke-width="1.4"/><path d="${pth(o)}" fill="url(#sh)"/>`).join("")}`;
   for (const h of p.hogs || []) s += `<path d="${pth(h.poly)}" fill="url(#wd)" filter="url(#in)"/><path d="${pth(h.poly)}" fill="rgba(30,16,6,.13)"/>`;
   for (const k of p.pockets) { const through = k.depth >= p.T; s += through ? `<path d="${pth(k.poly)}" fill="${bg}" stroke="${w.dark}" stroke-width="1"/>`
     : `<path d="${pth(k.poly)}" fill="${k.label === "Chalk labels" ? "#2f3330" : "url(#wd)"}" filter="url(#in)"/>${k.label === "Glass rings" ? `<path d="${pth(k.poly)}" fill="rgba(30,16,6,.22)"/>` : ""}`; }
   if (p.grooves?.length) s += `<g fill="none" stroke="${fillCol}" stroke-width="${p.layout.grooveW}" stroke-linecap="round" stroke-linejoin="round">${p.grooves.map(g => `<path d="${ln(g.pts)}"/>`).join("")}</g>`;
   if (p.lines.length) s += `<g fill="none" stroke="${KIND === "plaque" && p.fill ? fillCol : "rgba(38,22,10,.78)"}" stroke-linecap="round" stroke-linejoin="round">${p.lines.map(l => `<path d="${ln(l.pts)}" stroke-width="${Math.max(1, l.depth * 1.9).toFixed(2)}"/>`).join("")}</g>`;
-  for (const [hx, hy] of p.holes) s += `<circle cx="${hx}" cy="${y(hy)}" r="1.8" fill="#2a1a0e"/>`;
+  for (const [hx, hy] of p.holes) s += `<circle cx="${hx}" cy="${y(hy)}" r="${KIND === "ornament" ? 2.4 : 1.8}" fill="${KIND === "ornament" ? bgc : "#2a1a0e"}" stroke="${w.dark}" stroke-width=".6"/>`;
   if (KIND === "serving" && D.handles === "brass") for (const x of [7.5, W - 7.5]) s += `<rect x="${x - 5}" y="${y(H / 2 + 52)}" width="10" height="104" rx="5" fill="#c9a24e" stroke="#8c6a26" stroke-width="1.2"/>`;
   for (const dt of p.dots || []) s += `<circle cx="${dt.x}" cy="${y(dt.y)}" r="${dt.depth}" fill="rgba(30,16,6,.75)"/>`;
   if (p.spots && opt.glasses !== false) p.spots.forEach(([gx, gy], i) => { const r = p.glassD / 2, [a, b] = BEERS[i % BEERS.length], cy = y(gy), id = "b" + i;
@@ -157,7 +177,7 @@ function draw() {
   const p = makePart(KIND, D); lastP = p; if (VIEW !== "layout") { clearTimeout(d3t); d3t = setTimeout(draw3, 180); }
   $("#pv").innerHTML = partSVG(p);
   const inW = (p.W / 25.4).toFixed(1).replace(/\.0$/, ""), inH = (p.H / 25.4).toFixed(1).replace(/\.0$/, "");
-  $("#dims").textContent = `${inW}″ × ${inH}″ · 3/4″ thick`;
+  $("#dims").textContent = `${inW}″ × ${inH}″ · ${KIND === "ornament" ? "3/8" : "3/4"}″ thick`;
 }
 function summary() {
   const q = quoteMake(KIND, D);

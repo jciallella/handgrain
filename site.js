@@ -55,12 +55,12 @@
 
   /* ---------- one nav + one footer for every page ---------- */
   const here = (location.pathname.split("/").pop() || "index.html").toLowerCase();
-  const TRAYS = [["tray.html","Rolling Trays","Custom-fit to your gear"],["serving.html","Serving Trays","Handles, rims, coffee-table ready"],["flight.html","Beer Flight Trays","Taster glasses, your layout"]];
+  const TRAYS = [["tray.html","Rolling Trays","Custom-fit to your gear"],["serving.html","Serving Trays","Handles, rims, coffee-table ready"],["flight.html","Beer Flight Trays","Taster glasses, your layout"],["valet.html","Valet Trays","Phone, watch, keys, wallet"]];
   const BOARDS = [["games.html","Game Boards","Chess, cribbage, meeples, hex sets"],["index.html#design=charcuterie","Charcuterie Boards","Serving boards, coasters, knives"],["index.html#design=cutting","Cutting Boards","One solid slab for the kitchen"]];
-  const WALLS = [["topo.html","Maps","Carved 3D topo of any place"],["plaques.html","Address Plaques","House numbers, made for outdoors"],["pets.html","Pet Portraits","Your pet's photo, carved in relief"]];
+  const WALLS = [["topo.html","Maps","Carved 3D topo of any place"],["plaques.html","Address Plaques","House numbers, made for outdoors"],["pets.html","Pet Portraits","Your pet's photo, carved in relief"],["ornaments.html","Ornaments","Seasonal · names for the tree"]];
   const LINKS = [["#trays","Trays",TRAYS],["#boards","Boards",BOARDS],["#walls","Walls",WALLS],["store.html","Shop"],["about.html","About"],["track.html","Track Order"]];
   const FOOT = [
-    ["Trays", [["tray.html", "Rolling Trays"], ["serving.html", "Serving Trays"], ["flight.html", "Beer Flight Trays"]]],
+    ["Trays", [["tray.html", "Rolling Trays"], ["serving.html", "Serving Trays"], ["flight.html", "Beer Flight Trays"], ["valet.html", "Valet Trays"], ["ornaments.html", "Ornaments"]]],
     ["Boards", [["games.html", "Game Boards"], ["index.html#design=charcuterie", "Charcuterie Boards"], ["index.html#design=cutting", "Cutting Boards"]]],
     ["Walls", [["topo.html", "Topo Maps"], ["plaques.html", "Address Plaques"], ["pets.html", "Pet Portraits"]]],
     ["Help", [["track.html", "Track an order"], ["returns.html", "Returns"], ["guarantee.html", "Lifetime guarantee"], ["index.html#faq", "FAQ"], ["index.html#care", "Care"]]],

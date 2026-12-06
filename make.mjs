@@ -32,6 +32,20 @@ export const MAKE = {
     divide:  { none: ["One open well", 0], two: ["Two wells", 10] },
     textAdd: 10
   },
+  valet: {
+    name: "Valet tray",
+    sizes:   { s: ["Compact 9×6\"", 9, 6, 60], m: ["Classic 11×7\"", 11, 7, 75], l: ["Large 13×8\"", 13, 8, 90] },
+    woods:   woodsOf(["maple", "oak", "cherry", "walnut", "spalted", "purple", "shedua"]),
+    layouts: { dock: ["Nightstand dock", 0], catchall: ["Catch-all", 0], desk: ["Desk set", 0] },
+    textAdd: 10
+  },
+  ornament: {
+    name: "Ornament",
+    shapes:  { round: ["Round", 0], star: ["Star", 0], tree: ["Tree", 0], heart: ["Heart", 0] },
+    woods:   woodsOf(["maple", "cherry", "walnut"]),
+    counts:  { 1: 25, 2: 40, 4: 65, 6: 90 },
+    icons:   { none: ["None", 0], snow: ["Snowflake", 0], tree: ["Pine tree", 0], heart: ["Heart", 0], paw: ["Paw", 0], star: ["Star", 0], house: ["House", 0] }
+  },
   flight: {
     name: "Beer flight tray",
     counts:  { 4: 60, 5: 70, 6: 80, 8: 100 },
@@ -56,6 +70,9 @@ export function cleanMake(kind, d = {}) {
     size: pick(d.size, M.sizes, "m"), wood: pick(d.wood, M.woods, "walnut"), shape: pick(d.shape, M.shapes, "rect"), handles: pick(d.handles, M.handles, "cut"),
     depth: pick(d.depth, M.depth, "low"), divide: pick(d.divide, M.divide, "none"), text: txt(d.text, 24), font: pick(d.font, MAKE.plaque.fonts, "script")
   };
+  if (kind === "valet") return { size: pick(d.size, M.sizes, "m"), wood: pick(d.wood, M.woods, "walnut"), layout: pick(d.layout, M.layouts, "dock"), text: txt(d.text, 22), font: pick(d.font, MAKE.plaque.fonts, "classic") };
+  if (kind === "ornament") return { shape: pick(d.shape, M.shapes, "round"), wood: pick(d.wood, M.woods, "maple"), count: String(pick(String(d.count), M.counts, "1")), icon: pick(d.icon, M.icons, "snow"),
+    l1: txt(d.l1, 14) || "The Millers", l2: txt(d.l2, 16) || "Christmas 2026", font: pick(d.font, MAKE.plaque.fonts, "script") };
   return {
     count: d.layout === "sig" || d.layout == null ? (String(d.count) === "4" ? "4" : "5") : String(pick(String(d.count), M.counts, "5")), wood: pick(d.wood, M.woods, "walnut"), glass: pick(d.glass, M.glasses, "taster"), layout: pick(d.layout, M.layouts, "sig"),
     chalk: !!d.chalk, glasses: !!d.glasses, text: txt(d.text, 24), font: pick(d.font, MAKE.plaque.fonts, "classic")
@@ -78,6 +95,11 @@ export function quoteMake(kind, d0) {
     const s = M.sizes[d.size]; L.push([`${s[0]} serving tray · ${wood[0]}`, r5(s[3] * wood[1])]);
     for (const [k, t] of [["shape", "shapes"], ["handles", "handles"], ["depth", "depth"], ["divide", "divide"]]) { const o = M[t][d[k]]; if (o[1]) L.push([o[0], o[1]]); }
     if (d.text.trim()) L.push(["Engraving", M.textAdd]);
+  } else if (kind === "valet") {
+    const s = M.sizes[d.size]; L.push([`${s[0]} valet tray · ${M.layouts[d.layout][0]} · ${wood[0]}`, r5(s[3] * wood[1])]);
+    if (d.text.trim()) L.push(["Engraving", M.textAdd]);
+  } else if (kind === "ornament") {
+    const n = +d.count; L.push([`${n} × ${M.shapes[d.shape][0].toLowerCase()} ornament${n > 1 ? "s" : ""} · ${wood[0]}`, r5(M.counts[d.count] * (1 + (wood[1] - 1) * 0.5))]);
   } else {
     const n = +d.count; if (d.layout === "sig") { L.push([`Signature carrier · 4 glasses${n === 5 ? " + bonus center" : ""} · ${wood[0]}`, r5((M.counts[4] + M.layouts.sig[1]) * wood[1])]);
       if (d.chalk) L.push(["Chalkboard labels", M.chalk]); if (d.text.trim()) L.push(["Engraving", M.textAdd]); if (d.glasses) L.push([`${n} × 5 oz taster glasses`, n * M.glassEach]);
@@ -95,6 +117,8 @@ export function makeSummary(kind, d) {
   if (kind === "plaque") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], shape: M.shapes[d.shape][0], text: `${d.num}${d.street ? " · " + d.street : ""}`,
     fill: M.fills[d.fill][0], icon: M.icons[d.icon][0], mount: M.mounts[d.mount][0] };
   if (kind === "serving") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], shape: M.shapes[d.shape][0], handles: M.handles[d.handles][0], wells: M.divide[d.divide][0], text: d.text };
+  if (kind === "valet") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], layout: M.layouts[d.layout][0], text: d.text };
+  if (kind === "ornament") return { product: `${d.count} × ornament`, size: `${M.shapes[d.shape][0]} 3"`, wood: M.woods[d.wood][0], text: `${d.l1} · ${d.l2}`, icon: M.icons[d.icon][0] };
   return { product: M.name, size: `${d.count} glasses · ${M.layouts[d.layout][0]}`, wood: M.woods[d.wood][0], glass: M.glasses[d.glass][0], text: d.text, chalk: d.chalk ? "yes" : "no" };
 }
 
@@ -106,6 +130,11 @@ const ICONS = {
   leaf: () => [[...arc(0.9, -0.9, 1.7, 110, 160, 14)], [...arc(-0.9, 0.9, 1.7, -70, -20, 14)], [[-0.75, -0.75], [0.8, 0.8]]],
   sun: () => [closed(circle(0, 0, 0.42, 28)), ...Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return [[0.62 * Math.cos(a), 0.62 * Math.sin(a)], [0.95 * Math.cos(a), 0.95 * Math.sin(a)]]; })],
   paw: () => [closed(circle(0, -0.35, 0.42, 24)), ...[[-0.62, 0.2], [-0.22, 0.6], [0.22, 0.6], [0.62, 0.2]].map(([x, y]) => closed(circle(x, y, 0.2, 14)))],
+  snow: () => [0, 1, 2].flatMap(i => { const a = i * Math.PI / 3, c = Math.cos(a), sn = Math.sin(a), R = (x, y) => [x * c - y * sn, x * sn + y * c];
+    return [[R(-1, 0), R(1, 0)], ...[1, -1].flatMap(e => [[R(e * 0.55, 0.22), R(e * 0.72, 0), R(e * 0.55, -0.22)]])]; }),
+  tree: () => [closed([[0, 1], [0.5, 0.3], [0.25, 0.3], [0.7, -0.4], [0.15, -0.4], [0.15, -0.8], [-0.15, -0.8], [-0.15, -0.4], [-0.7, -0.4], [-0.25, 0.3], [-0.5, 0.3]])],
+  heart: () => [closed(Array.from({ length: 40 }, (_, i) => { const t = i / 40 * 2 * Math.PI; return [Math.sin(t) ** 3, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16 + 0.1]; }))],
+  house: () => [closed([[-0.75, -0.8], [-0.75, 0.15], [0, 0.85], [0.75, 0.15], [0.75, -0.8]]), closed([[-0.2, -0.8], [-0.2, -0.25], [0.2, -0.25], [0.2, -0.8]])],
   star: () => [closed(Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.42 : 1; return [r * Math.cos(a), r * Math.sin(a)]; }))]
 };
 const iconLines = (k, cx, cy, s) => (ICONS[k] ? ICONS[k]() : []).map(l => l.map(([x, y]) => [cx + x * s, cy + y * s]));
@@ -177,6 +206,8 @@ export function makePart(kind, d0) {
     p.pack = [d.handles === "brass" ? "Fit 2 brass bar handles over the pilot holes at each end" : "", "Finish: food-safe mineral oil + beeswax"].filter(Boolean);
     return p;
   }
+  if (kind === "valet") return valetPart(d, M);
+  if (kind === "ornament") return ornamentPart(d, M);
   // flight
   if (d.layout === "sig") return sigFlight(d, M);
   const n = +d.count, D = M.glasses[d.glass][1] + 2.5, gap = 22, edge = 26, T = 19.05, depth = 9;
@@ -203,6 +234,54 @@ export function makePart(kind, d0) {
     for (const l of EL.lines) if (l.pts.length > 1) p.lines.push({ pts: l.pts, depth: 0.9 }); }
   p.spots = spots; p.glassD = D - 2.5;
   p.pack = [d.glasses ? `${n} × ${M.glasses[d.glass][0]} glasses` : "", d.chalk ? "Chalkboard paint in the label strips (2 coats), cure 24 h, include a chalk pencil" : "", "Finish: food-safe oil + wax"].filter(Boolean);
+  return p;
+}
+
+/* ---------- valet / nightstand dock: one slab, wells sized for real things ---------- */
+function valetPart(d, M) {
+  const s = M.sizes[d.size], W = s[1] * IN, H = s[2] * IN, T = 19.05, p = part("Valet tray", d.wood, W, H, T), m = 14, dep = 12;
+  finish(p, rrect(0, 0, W, H, 16, 10));
+  const well = (x, y, w, h, r, label, depth = dep) => p.pockets.push({ poly: rrect(x, y, w, h, Math.min(r, w / 2 - 0.01, h / 2 - 0.01), 10), depth, label });
+  const iw = W - 2 * m, ih = H - 2 * m;
+  if (d.layout === "dock") {   // phone slot along the back, watch dish, keys/wallet well, coin dish
+    well(m, H - m - 16, iw, 16, 8, "Phone slot", 15);
+    const r = Math.min(30, (ih - 16 - 10) / 2 - 2); p.pockets.push({ poly: circle(m + r + 2, m + r + 2, r, 48), depth: 10, label: "Watch dish" });
+    well(m + 2 * r + 14, m, iw - 2 * r - 14 - 70, ih - 16 - 10, 12, "Keys + wallet");
+    p.pockets.push({ poly: circle(W - m - 32, m + (ih - 26) / 2, Math.min(30, (ih - 26) / 2), 48), depth: 8, label: "Coin dish" });
+  } else if (d.layout === "desk") {   // pen trough, card well, phone slot, clip dish
+    well(m, H - m - 16, iw, 16, 8, "Phone slot", 15);
+    well(m, m, 26, ih - 26, 13, "Pen trough");
+    well(m + 38, m, iw * 0.45, ih - 26, 10, "Notes + cards");
+    p.pockets.push({ poly: circle(W - m - 30, m + (ih - 26) / 2, Math.min(28, (ih - 26) / 2), 48), depth: 8, label: "Clip dish" });
+  } else p.hogs.push({ poly: ccw(rrect(m, m, iw, ih, 14, 10)), depth: 12, label: "Catch-all well" });
+  if (d.text.trim()) { const EL = engraveLines(d.text, d.font, W / 2, m / 2 + 0.5, Math.min(8, m * 0.55), W * 0.6); for (const l of EL.lines) if (l.pts.length > 1) p.lines.push({ pts: l.pts, depth: 0.8 }); }
+  p.pack = ["Finish: natural oil + wax", "Felt dots on the bottom"];
+  return p;
+}
+
+/* ---------- ornaments: 3" pieces from 3/8" stock, laid out on one blank, each with a ribbon hole ---------- */
+function ornShape(k, cx, cy, R) {
+  if (k === "star") return Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.5 : R; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+  if (k === "tree") return [[cx, cy + R], [cx + R * 0.45, cy + R * 0.35], [cx + R * 0.25, cy + R * 0.35], [cx + R * 0.7, cy - R * 0.35], [cx + R * 0.15, cy - R * 0.35], [cx + R * 0.15, cy - R], [cx - R * 0.15, cy - R], [cx - R * 0.15, cy - R * 0.35], [cx - R * 0.7, cy - R * 0.35], [cx - R * 0.25, cy + R * 0.35], [cx - R * 0.45, cy + R * 0.35]];
+  if (k === "heart") return Array.from({ length: 64 }, (_, i) => { const t = i / 64 * 2 * Math.PI, x = 16 * Math.sin(t) ** 3, y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t); return [cx + x * R / 17, cy + y * R / 17 + R * 0.12]; });
+  return circle(cx, cy, R, 72);
+}
+function ornamentPart(d, M) {
+  const n = +d.count, R = 38.1, gap = 18, cols = Math.min(n, 3), rows = Math.ceil(n / cols), T = 9.525;
+  const W = cols * 2 * R + (cols - 1) * gap + 2, H = rows * 2 * R + (rows - 1) * gap + 2, p = part(`${n} ornament${n > 1 ? "s" : ""}`, d.wood, W, H, T);
+  p.holeDepth = T + 0.3; p.spotsOrn = [];
+  for (let k = 0; k < n; k++) { const c = k % cols, r = Math.floor(k / cols), cx = 1 + R + c * (2 * R + gap), cy = H - 1 - R - r * (2 * R + gap);
+    const poly = ornShape(d.shape, cx, cy, R); const Q = ccw(poly); p.outlines.push({ poly: Q, tabs: tabsOn(Q, 3) }); p.rims.push(closed(offsetPoly(Q, TIP)));
+    const hy = d.shape === "star" ? cy + R * 0.72 : d.shape === "tree" ? cy + R * 0.78 : d.shape === "heart" ? cy + R * 0.55 : cy + R - 7; p.holes.push([cx, hy]);
+    const inner = d.shape === "star" ? 0.45 : d.shape === "tree" ? 0.5 : 0.78, tw = R * 2 * inner;
+    if (d.icon !== "none") for (const l of iconLines(d.icon, cx, cy + R * 0.32, R * 0.2)) p.lines.push({ pts: l, depth: 0.7 });
+    for (const [txtv, yy, hh, f] of [[d.l1, cy - R * 0.05, R * 0.24, d.font], [d.l2, cy - R * 0.38, R * 0.15, "classic"]]) { if (!String(txtv).trim()) continue;
+      const EL = engraveLines(txtv, f, cx, yy, hh, tw); for (const l of EL.lines) if (l.pts.length > 1) p.lines.push({ pts: l.pts, depth: 0.6 }); }
+    p.spotsOrn.push([cx, cy]);
+  }
+  if (p.outlines.length) p.outline = p.outlines[0].poly;
+  p.cutTool = "e14"; p.chamfer = 0;
+  p.pack = [`${n} ornament${n > 1 ? "s" : ""}: tie a natural twine loop through each hole`, "Finish: natural oil, buff"];
   return p;
 }
 

@@ -130,18 +130,19 @@ export function createViewer(el, { kind }) {
     }
     // ---- Real look: fixed hero camera, rendered once with accumulated soft shadows + anti-aliasing ----
     cancelAnimationFrame(raf); raf = 0; ctl.enabled = false; framed = false;
-    const plate = await loadImg(`img/make/plate-${kind}.jpg`); if (my !== token) return;
-    const surf = isWall ? "wall" : kind === "serving" ? "linen" : "bar";
+    const pk = { valet: "serving", ornament: "serving" }[kind] || kind;
+    const plate = await loadImg(`img/make/plate-${pk}.jpg`); if (my !== token) return;
+    const surf = isWall ? "wall" : pk === "serving" ? "linen" : "bar";
     if (plate) { ground = new THREE.Mesh(new THREE.PlaneGeometry(R * 10, R * 10), new THREE.ShadowMaterial({ opacity: 0.42 })); ground.receiveShadow = true; }
     else { ground = new THREE.Mesh(new THREE.PlaneGeometry(R * 10, R * 10), new THREE.MeshPhysicalMaterial({ map: surfaceTex(surf, R), roughness: surf === "bar" ? 0.35 : 0.9, clearcoat: surf === "bar" ? 0.6 : 0, clearcoatRoughness: 0.3 })); ground.receiveShadow = true; }
     if (!isWall) ground.rotation.x = -Math.PI / 2; scene.add(ground);
     let S;
     if (isWall && plate) { S = new THREE.Vector3(-R * 2.4, R * 1.4, R * 1.1); cam.fov = 30; cam.updateProjectionMatrix(); cam.position.set(R * 0.04, R * 0.02, R * 2.6); ctl.target.set(0, 0, 0); root.position.set(R * 0.02, R * 0.12, root.position.z); hemi.intensity = 0.55; hemi.color.set(0xffe2bf); fill.position.set(R, 0, R); fill.intensity = 0.3; renderer.toneMappingExposure = 1.1; }
     else if (isWall) { S = new THREE.Vector3(-R * 1.8, R * 1.1, R * 1.0); cam.position.set(R * 0.42, -R * 0.08, R * 2.0); ctl.target.set(0, 0, 0); hemi.intensity = 0.4; fill.intensity = 0.15; renderer.toneMappingExposure = 1.05; }
-    else if (plate && kind === "serving") { S = new THREE.Vector3(-R * 1.6, R * 1.4, -R * 0.4); cam.fov = 36; cam.updateProjectionMatrix(); cam.position.set(R * 0.05, R * 0.95, R * 1.15); ctl.target.set(0, 0, R * 0.06); root.position.set(R * 0.06, 0, R * 0.12); root.rotation.z = 0; hemi.intensity = 0.85; hemi.color.set(0xfff0dc); fill.position.set(R, R * 0.4, R); fill.intensity = 0.5; fill.color.set(0xfff2e0); renderer.toneMappingExposure = 1.18; }
+    else if (plate && pk === "serving") { S = new THREE.Vector3(-R * 1.6, R * 1.4, -R * 0.4); cam.fov = 36; cam.updateProjectionMatrix(); cam.position.set(R * 0.05, R * 0.95, R * 1.15); ctl.target.set(0, 0, R * 0.06); root.position.set(R * 0.06, 0, R * 0.12); root.rotation.z = 0; hemi.intensity = 0.85; hemi.color.set(0xfff0dc); fill.position.set(R, R * 0.4, R); fill.intensity = 0.5; fill.color.set(0xfff2e0); renderer.toneMappingExposure = 1.18; }
     else if (plate && kind === "flight") { S = new THREE.Vector3(-R * 2.2, R * 1.3, -R * 0.6); cam.fov = 38; cam.updateProjectionMatrix(); cam.position.set(0, R * 0.62, R * 1.32); ctl.target.set(0, p.glassD * 0.35, R * 0.02); root.position.set(R * 0.02, 0, R * 0.08); hemi.intensity = 0.9; hemi.color.set(0xffd4a0); fill.position.set(R, R * 0.3, -R); fill.intensity = 0.8; fill.color.set(0xffc58a); renderer.toneMappingExposure = 1.22; }
     else { S = new THREE.Vector3(-R * 1.2, R * 1.7, R * 0.6); const gl = !!p.spots; cam.position.set(R * 0.5, R * (gl ? 0.62 : 0.8), R * (gl ? 1.25 : 1.15)); ctl.target.set(0, gl ? p.glassD * 0.9 : 0, R * 0.02); hemi.intensity = 0.5; fill.position.set(R, R * 0.5, -R); fill.intensity = 0.3; renderer.toneMappingExposure = surf === "bar" ? 1.12 : 1.02; }
-    cam.lookAt(ctl.target); sun.intensity = isWall ? (plate ? 2.8 : 3.4) : plate ? 2.2 : 2.8; sun.color.set(plate ? (kind === "serving" ? 0xffeacc : 0xffd9a8) : 0xfff0dc);
+    cam.lookAt(ctl.target); sun.intensity = isWall ? (plate ? 2.8 : 3.4) : plate ? 2.2 : 2.8; sun.color.set(plate ? (pk === "serving" ? 0xffeacc : 0xffd9a8) : 0xfff0dc);
     el.classList.add("rendering"); still.classList.remove("on");
     const w = renderer.domElement.width, h = renderer.domElement.height, acc = Object.assign(document.createElement("canvas"), { width: w, height: h }), ag = acc.getContext("2d");
     const N = 36, jit = R * 0.05;

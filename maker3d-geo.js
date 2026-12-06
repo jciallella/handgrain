@@ -22,7 +22,7 @@ export function buildBoardGeometry(p, D) {
   const T = p.T, R = Math.min(TIP, T / 3);
 
   // 1) body: outline inset by R, extruded with an R bevel, so the outside edge is a smooth roundover. Through holes are cut by CSG below.
-  const inset = offsetClosed([toC(p.outline)], -R);
+  const inset = offsetClosed((p.outlines?.length ? p.outlines.map(o => o.poly) : [p.outline]).map(toC), -R);
   const bodyShapes = treeShapes(union(inset));
   const body = new THREE.ExtrudeGeometry(bodyShapes, { depth: T - 2 * R, bevelEnabled: true, bevelThickness: R, bevelSize: R, bevelSegments: 6, curveSegments: 24 });
   body.translate(0, 0, R);
