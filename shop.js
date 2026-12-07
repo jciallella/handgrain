@@ -73,6 +73,9 @@ let RETURNS = []; let REMOTE = [], FULL = {}, TOKEN = sessionStorage.getItem("hg
 let MK = null; import("./make.mjs").then(m => { MK = m; ORDERS = allOrders(); try { render(); } catch {} });
 function makeToGame(o) {
   if (!MK) return null;
+  if (o.product === "tap" && o.d) { const sm = MK.makeSummary("tap", MK.cleanMake("tap", o.d)), wood = (C.woods.find(w => w.id === o.d.wood) || {}).name || o.d.wood;
+    return { ...o, kind: "game", makeKind: "tap", pack: [`${o.d.qty} tap handle${+o.d.qty > 1 ? "s" : ""}: ${sm.method}`, sm.text, "Check the threads on a real tap before packing"], parts: [{ key: "board", label: sm.product + " · " + sm.size + " · " + sm.method, wood: o.d.wood, W: 50, H: 50, T: 50, jobs: [] }],
+      summary: { ...(o.summary || {}), game: sm.product, size: sm.size, wood, thick: "—", fill: "Natural", engrave: o.d.text || "—" } }; }
   if (!o.d) return { ...o, kind: "game", makeKind: o.product, parts: [{ key: "board", label: o.summary?.product || "Made to order", wood: "", W: 300, H: 200, T: 19.05 }], summary: { ...(o.summary || {}), game: o.summary?.product || "Made to order" } };
   const r = MK.makeJobs(o.product, o.d, o.id), p = r.part, sm = MK.makeSummary(o.product, r.part && MK.cleanMake(o.product, o.d));
   const jobs = Object.entries(r.jobs).filter(([, j]) => !j.skip).map(([k, j]) => ({ k, n: MK.MAKE_JOB_NAMES[k], tool: k, rpm: "", min: j.min, code: j.code }));

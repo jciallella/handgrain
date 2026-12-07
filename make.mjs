@@ -46,12 +46,25 @@ export const MAKE = {
     counts:  { 1: 25, 2: 40, 4: 65, 6: 90 },
     icons:   { none: ["None", 0], snow: ["Snowflake", 0], tree: ["Pine tree", 0], heart: ["Heart", 0], paw: ["Paw", 0], star: ["Star", 0], house: ["House", 0] }
   },
+  tap: {   // turned by hand on the lathe (or cut whole on the CNC for flat/faceted ones), never split between the two
+    name: "Tap handle",
+    shapes:  { classic: ["Classic taper", 0, "lathe"], barrel: ["Barrel", 5, "lathe"], spindle: ["Bead & cove", 15, "lathe"], bat: ["Slim bat", 0, "lathe"], faceted: ["Faceted", 10, "cnc"], paddle: ["Flat paddle", 0, "cnc"] },
+    heights: { s: ["6\" short", 65], m: ["9\" standard", 85], l: ["12\" tall", 105] },
+    woods:   woodsOf(["maple", "oak", "cherry", "walnut", "spalted", "purple", "shedua", "burl"]),
+    threads: { wood: ["Threaded hardwood", 0, "3/8\"-16 threads cut straight into the wood. Fine for home kegerators."], metal: ["Brass threaded insert", 15, "A brass 3/8\"-16 insert set in epoxy. Won't strip, ever. Best for bars."] },
+    toppers: { chalk: ["Chalkboard face", 15], band: ["Brass band", 12], cap: ["Contrast wood cap", 15], engrave: ["Name or logo, burned in", 12] },
+    maxQty: 12
+  },
   flight: {
     name: "Beer flight tray",
     counts:  { 4: 60, 5: 70, 6: 80, 8: 100 },
     woods:   woodsOf(["maple", "oak", "cherry", "walnut", "spalted", "purple", "shedua"]),
     glasses: { taster: ["5 oz taster", 54], pilsner: ["4 oz mini pilsner", 46], snifter: ["6 oz snifter", 62] },
     layouts: { sig: ["Jack's Signature carrier", 20], row: ["Straight row", 0], paddle: ["Paddle with handle", 10], arc: ["Gentle arc", 5], grid: ["Two rows", 0] },
+    seats:   { fit: ["Fitted rings", 0, "Snug ring sized to your glass"], through: ["Drop-through", 10, "Glass hangs in a hole cut all the way through. Spill-free carry."], rest: ["Shallow rest", 0, "Glass sits on top in a shallow seat. Fits most glasses."] },
+    restD: 70, restDepth: 3.5,
+    packs:   { taster: ["5 oz taster glasses", 40], pilsner: ["4 oz mini pilsner glasses", 45], snifter: ["6 oz snifter glasses", 55] },   // per dozen, shipped in their own box
+    packMax: 3,
     chalk: 10, glassEach: 5, textAdd: 10
   }
 };
@@ -59,6 +72,16 @@ export const MAKE = {
 /* ---------- clean anything a page or a customer sends ---------- */
 const pick = (v, ok, def) => (Object.prototype.hasOwnProperty.call(ok, v) ? v : def);
 const txt = (v, n, re = /[^\p{L}\p{N} .,'&!?:#-]/gu) => String(v || "").replace(re, "").replace(/\s+/g, " ").trimStart().slice(0, n);
+function cleanFlight(d, M) {
+  return {
+    count: d.layout === "sig" || d.layout == null ? (String(d.count) === "4" ? "4" : "5") : String(pick(String(d.count), M.counts, "5")), wood: pick(d.wood, M.woods, "walnut"), glass: pick(d.glass, M.glasses, "taster"), layout: pick(d.layout, M.layouts, "sig"),
+    chalk: !!d.chalk, glasses: false, text: txt(d.text, 24), font: pick(d.font, MAKE.plaque.fonts, "classic"),
+    seat: pick(d.seat, M.seats, "fit"), packs: cleanPacks(d.packs, M)
+  };
+}
+function packNote(d, M) { const e = Object.entries(d.packs || {}); return e.length ? "Ship glasses in their own padded box: " + e.map(([k, n]) => `${n * 12} × ${M.packs[k][0]}`).join(", ") : ""; }
+function packLines(d, M, L) { for (const [k, n] of Object.entries(d.packs || {})) L.push([`${n * 12} × ${M.packs[k][0]} (${n} dozen)`, n * M.packs[k][1]]); }
+function cleanPacks(v, M) { const o = {}; let left = M.packMax; for (const k of Object.keys(M.packs)) { const n = Math.max(0, Math.min(left, (v && +v[k]) | 0)); if (n) { o[k] = n; left -= n; } } return o; }
 export function cleanMake(kind, d = {}) {
   const M = MAKE[kind]; if (!M) return null;
   if (kind === "plaque") return {
@@ -70,13 +93,14 @@ export function cleanMake(kind, d = {}) {
     size: pick(d.size, M.sizes, "m"), wood: pick(d.wood, M.woods, "walnut"), shape: pick(d.shape, M.shapes, "rect"), handles: pick(d.handles, M.handles, "cut"),
     depth: pick(d.depth, M.depth, "low"), divide: pick(d.divide, M.divide, "none"), text: txt(d.text, 24), font: pick(d.font, MAKE.plaque.fonts, "script")
   };
+  if (kind === "tap") { const sh = pick(d.shape, M.shapes, "classic"), tp = [...new Set([].concat(d.toppers || []))].filter(k => M.toppers[k] && !(k === "cap" && M.shapes[sh][2] === "cnc"));
+    return { shape: sh, height: pick(d.height, M.heights, "m"), wood: pick(d.wood, M.woods, "walnut"), thread: pick(d.thread, M.threads, "metal"), toppers: tp,
+      text: tp.includes("engrave") || tp.includes("chalk") ? txt(d.text, 18) : "", qty: String(Math.max(1, Math.min(M.maxQty, (+d.qty) | 0 || 1))) }; }
+  if (kind === "flight") { const f = cleanFlight(d, M); if (f.layout === "sig" && f.seat !== "fit") f.count = "4"; return f; }
   if (kind === "valet") return { size: pick(d.size, M.sizes, "m"), wood: pick(d.wood, M.woods, "walnut"), layout: pick(d.layout, M.layouts, "dock"), text: txt(d.text, 22), font: pick(d.font, MAKE.plaque.fonts, "classic") };
   if (kind === "ornament") return { shape: pick(d.shape, M.shapes, "round"), wood: pick(d.wood, M.woods, "maple"), count: String(pick(String(d.count), M.counts, "1")), icon: pick(d.icon, M.icons, "snow"),
     l1: txt(d.l1, 14) || "The Millers", l2: txt(d.l2, 16) || "Christmas 2026", font: pick(d.font, MAKE.plaque.fonts, "script") };
-  return {
-    count: d.layout === "sig" || d.layout == null ? (String(d.count) === "4" ? "4" : "5") : String(pick(String(d.count), M.counts, "5")), wood: pick(d.wood, M.woods, "walnut"), glass: pick(d.glass, M.glasses, "taster"), layout: pick(d.layout, M.layouts, "sig"),
-    chalk: !!d.chalk, glasses: !!d.glasses, text: txt(d.text, 24), font: pick(d.font, MAKE.plaque.fonts, "classic")
-  };
+  return null;
 }
 
 /* ---------- price: the only place it's worked out ---------- */
@@ -95,6 +119,11 @@ export function quoteMake(kind, d0) {
     const s = M.sizes[d.size]; L.push([`${s[0]} serving tray · ${wood[0]}`, r5(s[3] * wood[1])]);
     for (const [k, t] of [["shape", "shapes"], ["handles", "handles"], ["depth", "depth"], ["divide", "divide"]]) { const o = M[t][d[k]]; if (o[1]) L.push([o[0], o[1]]); }
     if (d.text.trim()) L.push(["Engraving", M.textAdd]);
+  } else if (kind === "tap") {
+    const n = +d.qty, each = r5((M.heights[d.height][1] + M.shapes[d.shape][1]) * (1 + (wood[1] - 1) * 0.6));
+    L.push([`${n} × ${M.shapes[d.shape][0]} tap handle${n > 1 ? "s" : ""} · ${M.heights[d.height][0]} · ${wood[0]}`, n * each]);
+    if (M.threads[d.thread][1]) L.push([`${M.threads[d.thread][0]} × ${n}`, n * M.threads[d.thread][1]]);
+    for (const k of d.toppers) L.push([`${M.toppers[k][0]}${k === "engrave" && d.text ? ` "${d.text}"` : ""} × ${n}`, n * M.toppers[k][1]]);
   } else if (kind === "valet") {
     const s = M.sizes[d.size]; L.push([`${s[0]} valet tray · ${M.layouts[d.layout][0]} · ${wood[0]}`, r5(s[3] * wood[1])]);
     if (d.text.trim()) L.push(["Engraving", M.textAdd]);
@@ -102,13 +131,15 @@ export function quoteMake(kind, d0) {
     const n = +d.count; L.push([`${n} × ${M.shapes[d.shape][0].toLowerCase()} ornament${n > 1 ? "s" : ""} · ${wood[0]}`, r5(M.counts[d.count] * (1 + (wood[1] - 1) * 0.5))]);
   } else {
     const n = +d.count; if (d.layout === "sig") { L.push([`Signature carrier · 4 glasses${n === 5 ? " + bonus center" : ""} · ${wood[0]}`, r5((M.counts[4] + M.layouts.sig[1]) * wood[1])]);
-      if (d.chalk) L.push(["Chalkboard labels", M.chalk]); if (d.text.trim()) L.push(["Engraving", M.textAdd]); if (d.glasses) L.push([`${n} × 5 oz taster glasses`, n * M.glassEach]);
+      if (M.seats[d.seat][1]) L.push([M.seats[d.seat][0] + " glass holes", M.seats[d.seat][1]]);
+      if (d.chalk) L.push(["Chalkboard labels", M.chalk]); if (d.text.trim()) L.push(["Engraving", M.textAdd]); packLines(d, M, L);
       return { d, lines: L, total: L.reduce((a, l) => a + l[1], 0) }; }
     L.push([`${n}-glass flight tray · ${wood[0]}`, r5(M.counts[d.count] * wood[1])]);
     if (M.layouts[d.layout][1]) L.push([M.layouts[d.layout][0], M.layouts[d.layout][1]]);
     if (d.chalk) L.push(["Chalkboard labels", M.chalk]);
+    if (M.seats[d.seat][1]) L.push([M.seats[d.seat][0] + " glass holes", M.seats[d.seat][1]]);
     if (d.text.trim()) L.push(["Engraving", M.textAdd]);
-    if (d.glasses) L.push([`${n} × ${M.glasses[d.glass][0]} glasses`, n * M.glassEach]);
+    packLines(d, M, L);
   }
   return { d, lines: L, total: L.reduce((a, l) => a + l[1], 0) };
 }
@@ -117,9 +148,10 @@ export function makeSummary(kind, d) {
   if (kind === "plaque") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], shape: M.shapes[d.shape][0], text: `${d.num}${d.street ? " · " + d.street : ""}`,
     fill: M.fills[d.fill][0], icon: M.icons[d.icon][0], mount: M.mounts[d.mount][0] };
   if (kind === "serving") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], shape: M.shapes[d.shape][0], handles: M.handles[d.handles][0], wells: M.divide[d.divide][0], text: d.text };
+  if (kind === "tap") return { product: `${d.qty} × tap handle`, size: `${M.shapes[d.shape][0]} · ${M.heights[d.height][0]}`, wood: M.woods[d.wood][0], text: [M.threads[d.thread][0], ...d.toppers.map(k => M.toppers[k][0])].join(" · ") + (d.text ? ` · "${d.text}"` : ""), method: M.shapes[d.shape][2] === "cnc" ? "CNC" : "Lathe (by hand)" };
   if (kind === "valet") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], layout: M.layouts[d.layout][0], text: d.text };
   if (kind === "ornament") return { product: `${d.count} × ornament`, size: `${M.shapes[d.shape][0]} 3"`, wood: M.woods[d.wood][0], text: `${d.l1} · ${d.l2}`, icon: M.icons[d.icon][0] };
-  return { product: M.name, size: `${d.count} glasses · ${M.layouts[d.layout][0]}`, wood: M.woods[d.wood][0], glass: M.glasses[d.glass][0], text: d.text, chalk: d.chalk ? "yes" : "no" };
+  return { product: M.name, size: `${d.count} glasses · ${M.layouts[d.layout][0]}`, wood: M.woods[d.wood][0], glass: M.seats[d.seat][0] + (d.seat === "rest" ? "" : " · " + M.glasses[d.glass][0]), text: d.text, chalk: d.chalk ? "yes" : "no", packs: packNote(d, M) };
 }
 
 /* ---------- small single-stroke icons in a -1..1 box ---------- */
@@ -210,7 +242,8 @@ export function makePart(kind, d0) {
   if (kind === "ornament") return ornamentPart(d, M);
   // flight
   if (d.layout === "sig") return sigFlight(d, M);
-  const n = +d.count, D = M.glasses[d.glass][1] + 2.5, gap = 22, edge = 26, T = 19.05, depth = 9;
+  const n = +d.count, T = 19.05, base = M.glasses[d.glass][1];
+  const D = d.seat === "rest" ? M.restD : d.seat === "through" ? base + 6 : base + 2.5, depth = d.seat === "rest" ? M.restDepth : d.seat === "through" ? T + 0.3 : 9, gap = d.seat === "rest" ? 16 : 22, edge = 26;
   let cols = d.layout === "grid" ? Math.ceil(n / 2) : n, rows = d.layout === "grid" ? 2 : 1;
   const pitch = D + gap, chalkH = d.chalk ? 14 : 0, rowH = D + (d.chalk ? chalkH + 8 : 0);
   const handle = d.layout === "paddle" ? 120 : 0, rise = d.layout === "arc" ? Math.min(30, pitch * 0.45) : 0;
@@ -232,8 +265,8 @@ export function makePart(kind, d0) {
     if (d.chalk) p.pockets.push({ poly: rrect(x - D / 2 + 2, y - D / 2 - 8 - chalkH, D - 4, chalkH, 3, 6), depth: 1.2, label: "Chalk labels" }); }
   if (d.text.trim()) { const EL = d.layout === "paddle" ? engraveLines(d.text, d.font, bodyW + (handle - 20) / 2, H / 2, 12, handle - 34) : engraveLines(d.text, d.font, bodyW / 2, edge / 2 + 1, Math.min(12, edge * 0.5), bodyW * 0.7);
     for (const l of EL.lines) if (l.pts.length > 1) p.lines.push({ pts: l.pts, depth: 0.9 }); }
-  p.spots = spots; p.glassD = D - 2.5;
-  p.pack = [d.glasses ? `${n} × ${M.glasses[d.glass][0]} glasses` : "", d.chalk ? "Chalkboard paint in the label strips (2 coats), cure 24 h, include a chalk pencil" : "", "Finish: food-safe oil + wax"].filter(Boolean);
+  p.spots = spots; p.glassD = d.seat === "rest" ? base : d.seat === "through" ? base + 9 : D - 2.5; p.seat = d.seat;
+  p.pack = [packNote(d, M), d.chalk ? "Chalkboard paint in the label strips (2 coats), cure 24 h, include a chalk pencil" : "", "Finish: food-safe oil + wax"].filter(Boolean);
   return p;
 }
 
@@ -306,8 +339,9 @@ function sigFlight(d, M) {
   p.hogs.push({ poly: ccw(well), depth: 3.5, label: "Spill well" });
   const D = 54, cx = wx0 + ww / 2, cy = wy0 + wh / 2, dx = 42, dy = 39;   // rings fit 2-1/8" taster bases (Jack's glasses); 4 mm wall to the bonus ring
   const spots = [[cx - dx, cy + dy], [cx + dx, cy + dy], [cx - dx, cy - dy], [cx + dx, cy - dy]];
-  for (const [x, y] of spots) p.pockets.push({ poly: circle(x, y, D / 2, 48), depth: 13, label: "Glass rings" });
-  if (d.count === "5") { p.pockets.push({ poly: circle(cx, cy, D / 2 - 1, 48), depth: 8, label: "Glass rings" }); spots.push([cx, cy]); }
+  const sD = d.seat === "rest" ? M.restD : d.seat === "through" ? D + 4 : D, sDep = d.seat === "rest" ? M.restDepth : d.seat === "through" ? T + 0.3 : 13;
+  for (const [x, y] of spots) p.pockets.push({ poly: circle(x, y, sD / 2, 48), depth: sDep, label: "Glass rings" });
+  if (d.count === "5" && d.seat === "fit") { p.pockets.push({ poly: circle(cx, cy, D / 2 - 1, 48), depth: 8, label: "Glass rings" }); spots.push([cx, cy]); }
   // dots: 1 and 2 at the top, 3 and 4 at the bottom, next to their glasses (V-bit cones)
   const dot = (x, y) => p.dots.push({ x, y, depth: 2.4 });
   dot(40, 168); [168, 160].forEach(y => dot(226, y)); [36, 28, 20].forEach(y => dot(40, y)); [44, 36, 28, 20].forEach(y => dot(226, y));
@@ -316,8 +350,8 @@ function sigFlight(d, M) {
   p.pockets.push({ poly: rrect(25, 72, 9, 46, 4.4, 8), depth: 2.5, label: "Grip indent" });
   p.pockets.push({ poly: circle(29.5, 95, 4.2, 24), depth: T + 0.3, label: "Hang hole" });
   if (d.text.trim()) { const EL = engraveLines(d.text, d.font, 252, 148, 9, 52); for (const l of EL.lines) if (l.pts.length > 1) p.lines.push({ pts: l.pts, depth: 0.8 }); }
-  p.spots = spots; p.glassD = D - 2.5;
-  p.pack = ["Beer card: 4 rows marked with 1–4 dots, stands in the slot", d.glasses ? `${spots.length} × 5 oz taster glasses (2-1/8" base)` : "", "Finish: food-safe oil + wax, extra coat in the spill well"].filter(Boolean);
+  p.spots = spots; p.glassD = d.seat === "through" ? D + 9 : D - 2.5; p.seat = d.seat;
+  p.pack = ["Beer card: 4 rows marked with 1–4 dots, stands in the slot", packNote(d, M), "Finish: food-safe oil + wax, extra coat in the spill well"].filter(Boolean);
   return p;
 }
 const cubic = (a, b, c, e, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * e[0], u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * e[1]]; });

@@ -104,7 +104,7 @@ export function createViewer(el, { kind }) {
   function props(p, ctx, real) {
     const g = new THREE.Group(); if (ctx.bare) return g;
     if (p.spots) p.spots.forEach(([x, y], i) => { const ring = p.pockets.find(q => q.label === "Glass rings" && Math.abs(avg(q.poly, 0) - x) < 1 && Math.abs(avg(q.poly, 1) - y) < 1), depth = ring ? ring.depth : 9;
-      const r = p.glassD / 2 - 0.8, gl = glass(r, r * 3.5, BEERS[i % BEERS.length], real); gl.rotation.x = Math.PI / 2; gl.position.set(x, y, p.T - depth + 0.05); g.add(gl); });
+      const r = p.glassD / 2 - 0.8, gl = glass(r, r * 3.5, BEERS[i % BEERS.length], real), z = depth >= p.T ? p.T - 16 : p.T - depth + 0.05; gl.rotation.x = Math.PI / 2; gl.position.set(x, y, z); g.add(gl); });
     if (kind === "serving" && p.hogs.length && real) { const h = p.hogs[p.hogs.length - 1].poly, m = mug(); m.rotation.x = Math.PI / 2; m.position.set(avg(h, 0) + (Math.max(...h.map(q => q[0])) - avg(h, 0)) * 0.4, avg(h, 1) + 8, p.T - p.hogs[0].depth); g.add(m); }
     if (kind === "serving" && ctx.brass) for (const x of [7.5, p.W - 7.5]) { const bar = new THREE.Mesh(new THREE.CapsuleGeometry(4, 96, 8, 24), new THREE.MeshPhysicalMaterial({ color: 0xd2a94f, metalness: 1, roughness: 0.22, clearcoat: 0.5 })); bar.rotation.x = Math.PI / 2; bar.position.set(x, p.H / 2, p.T + 7); bar.castShadow = true; g.add(bar); }
     if (isWall && ctx.mount === "standoff") for (const [sx, sy] of [[18, 18], [p.W - 18, 18], [18, p.H - 18], [p.W - 18, p.H - 18]]) { const so = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 20, 32), new THREE.MeshPhysicalMaterial({ color: 0xc8ccd0, metalness: 1, roughness: 0.18 })); so.rotation.x = Math.PI / 2; so.position.set(sx, sy, -10); so.castShadow = true; g.add(so); }

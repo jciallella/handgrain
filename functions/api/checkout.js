@@ -131,7 +131,7 @@ export async function onRequestPost({ request, env }) {
   const params = {
     mode: "checkout",
     ...(embedded ? { ui_mode: "embedded", return_url: `${origin}/thanks.html?o=${id}&session_id={CHECKOUT_SESSION_ID}` }
-      : { success_url: `${origin}/thanks.html?o=${id}`, cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : body.kind === "game" ? "games.html" : body.kind === "store" ? "store.html" : body.kind === "pet" ? "pets.html" : body.kind === "make" ? ({ plaque: "plaques.html", serving: "serving.html", flight: "flight.html", valet: "valet.html", ornament: "ornaments.html" }[body.product] || "") : body.kind === "topo" ? "topo.html#t=" + order.code + "&x=" + btoa(unescape(encodeURIComponent(JSON.stringify(order.x)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_") : ""}` }),
+      : { success_url: `${origin}/thanks.html?o=${id}`, cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : body.kind === "game" ? "games.html" : body.kind === "store" ? "store.html" : body.kind === "pet" ? "pets.html" : body.kind === "make" ? ({ plaque: "plaques.html", serving: "serving.html", flight: "flight.html", valet: "valet.html", ornament: "ornaments.html", tap: "taps.html" }[body.product] || "") : body.kind === "topo" ? "topo.html#t=" + order.code + "&x=" + btoa(unescape(encodeURIComponent(JSON.stringify(order.x)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_") : ""}` }),
     customer_email: email,
     client_reference_id: id,
     metadata: { order_id: id },

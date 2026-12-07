@@ -94,17 +94,29 @@ const UI = {
   flight: [
     ["Layout", () => tiles("layout", Object.entries(M.layouts).map(([k, v]) => [k, v[0], k === "sig" ? "Thumb-hole carry · spill well" : priceTag(v[1]), svgShape("flight", k)]))
       + (D.layout === "sig" ? `<p class="note">Jack's own design: thumb through the hole, fingers over the top, the tray cradles every glass. Slosh lands in the spill well, not the floor. Dots match the beer card. Hang it by the little hole.</p>` : "")],
-    ["Glasses", () => (D.layout === "sig" ? chips("count", [["4", "4 glasses"], ["5", "4 + bonus center"]]) : chips("count", Object.entries(M.counts).map(([k, v]) => [k, `${k} glasses`, money(r5(v * M.woods[D.wood][1]))])))
-      + (D.layout === "sig" ? `<p class="note">Rings fit 5 oz taster glasses with a 2-1/8″ base, deep enough that they don't tip when you carry it.</p>` : `<div class="chips" style="margin-top:8px">${chipRow("glass", Object.entries(M.glasses).map(([k, v]) => [k, v[0]]))}</div>`)],
+    ["Glasses", () => (D.layout === "sig" ? chips("count", [["4", "4 glasses"], ["5", "4 + bonus center", "", D.seat !== "fit"]]) : chips("count", Object.entries(M.counts).map(([k, v]) => [k, `${k} glasses`, money(r5(v * M.woods[D.wood][1]))])))
+      + (D.layout === "sig" && D.seat === "fit" ? `<p class="note">Rings fit 5 oz taster glasses with a 2-1/8″ base, deep enough that they don't tip when you carry it.</p>` : D.layout === "sig" ? `<p class="note">The bonus center glass needs fitted rings, so this one carries 4.</p>` : "")],
+    ["How the glasses sit", () => tiles("seat", Object.entries(M.seats).filter(([k]) => !(D.layout === "sig" && k === "rest" && false)).map(([k, v]) => [k, v[0], v[1] ? "+" + money(v[1]) : "Included", seatSvg(k)]))
+      + `<p class="note">${M.seats[D.seat][2]}</p>` + (D.seat === "rest" || D.layout === "sig" ? "" : `<p class="f" style="margin:10px 0 6px;font-size:13px;color:var(--muted)">Sized for</p>${chips("glass", Object.entries(M.glasses).map(([k, v]) => [k, v[0]]))}`)],
     ["Wood", () => woods()],
     ["Make it yours", () => `<label class="tog"><input type="checkbox" data-t="chalk" ${D.chalk ? "checked" : ""}> Chalkboard label under each glass <small>+${money(M.chalk)}</small></label>
-      <label class="tog"><input type="checkbox" data-t="glasses" ${D.glasses ? "checked" : ""}> Include the glasses <small>+${money(M.glassEach)} each</small></label>
       <div class="row2" style="margin-top:8px"><input id="fTx" type="text" maxlength="24" placeholder="${D.layout === "paddle" ? "Name on the handle" : "Bar or family name"}" value="${esc(D.text)}">${select("font", MAKE.plaque.fonts)}</div><p class="note">Engraving +${money(M.textAdd)}.</p>`,
-      () => { $("#fTx").oninput = e => set({ text: e.target.value }, true); }]
+      () => { $("#fTx").oninput = e => set({ text: e.target.value }, true); }],
+    ["Add glasses", () => `<p class="note" style="margin-top:0">Sold by the dozen, packed in their own padded box. Up to ${M.packMax} dozen per order so they arrive in one piece.</p>
+      <div class="packs">${Object.entries(M.packs).map(([k, v]) => { const n = (D.packs || {})[k] || 0, left = M.packMax - Object.values(D.packs || {}).reduce((a, b) => a + b, 0);
+        return `<div class="pk${n ? " on" : ""}"><img src="img/make/glass-${k}.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><b>${v[0].replace(" glasses", "")}</b><small>${money(v[1])} / dozen</small>
+        <span class="qty"><button type="button" data-pk="${k}" data-d="-1" ${n ? "" : "disabled"} aria-label="One less dozen">−</button><span>${n}</span><button type="button" data-pk="${k}" data-d="1" ${left ? "" : "disabled"} aria-label="One more dozen">+</button></span></div>`; }).join("")}</div>`,
+      () => $$("[data-pk]").forEach(b => b.onclick = () => { const k = b.dataset.pk, P = { ...(D.packs || {}) }; P[k] = Math.max(0, (P[k] || 0) + +b.dataset.d); set({ packs: P }); })]
   ]
 }[KIND];
+function seatSvg(k) {
+  const g = k === "fit" ? '<ellipse cx="32" cy="24" rx="14" ry="4" class="h"/><path d="M20 24v-14h24v14" fill="none" stroke="currentColor" stroke-width="1.6"/>'
+    : k === "through" ? '<rect x="18" y="22" width="28" height="6" class="h"/><path d="M21 34l2-26h18l2 26" fill="none" stroke="currentColor" stroke-width="1.6"/>'
+    : '<ellipse cx="32" cy="25" rx="18" ry="3" class="h"/><path d="M22 23V6h20v17" fill="none" stroke="currentColor" stroke-width="1.6"/>';
+  return `<svg viewBox="0 0 64 40" style="color:#5b3a22"><rect x="4" y="22" width="56" height="10" rx="3" fill="#c49a6c"/>${g.replace(/class="h"/g, `fill="#5b3a22"`)}</svg>`;
+}
 
-function chipRow(key, opts) { return opts.map(([v, l, p]) => `<button class="chip${String(D[key]) === String(v) ? " on" : ""}" data-k="${key}" data-v="${v}">${l}${p ? `<small>${p}</small>` : ""}</button>`).join(""); }
+function chipRow(key, opts) { return opts.map(([v, l, p, off]) => `<button class="chip${String(D[key]) === String(v) ? " on" : ""}" data-k="${key}" data-v="${v}"${off ? " disabled" : ""}>${l}${p ? `<small>${p}</small>` : ""}</button>`).join(""); }
 const chips = (key, opts) => `<div class="chips">${chipRow(key, opts)}</div>`;
 const tiles = (key, opts) => `<div class="tiles">${opts.map(([v, l, s, svg, off]) => `<button class="tile${D[key] === v ? " on" : ""}" data-k="${key}" data-v="${v}" ${off ? "disabled" : ""}>${svg}<b>${l}</b>${s ? `<small>${s}</small>` : ""}</button>`).join("")}</div>`;
 const select = (key, opts) => `<select data-s="${key}">${Object.entries(opts).map(([k, v]) => `<option value="${k}" ${D[key] === k ? "selected" : ""}>${v}</option>`).join("")}</select>`;
@@ -125,9 +137,9 @@ function set(patch, soft) {
 function markOn() { $$("[data-k]").forEach(b => b.classList.toggle("on", String(D[b.dataset.k]) === b.dataset.v)); }
 function renderOpts() {
   const box = $("#opts"), y = scrollY;
-  box.innerHTML = UI.map(([t, h], i) => `<section class="card"><h3><i>${i + 1}</i>${t}${t === "Size" || t === "Glasses" ? SHIPDOT : ""}</h3>${h()}</section>`).join("");
+  box.innerHTML = UI.map(([t, h], i) => `<section class="card"><h3><i>${i + 1}</i>${t}${t === "Size" || t === "Glasses" || t === "Add glasses" ? SHIPDOT : ""}</h3>${h()}</section>`).join("");
   UI.forEach(u => u[2] && u[2]());
-  box.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { if (b.disabled) return; set({ [b.dataset.k]: b.dataset.v }, !["size", "wood", "count", "layout", "shape"].includes(b.dataset.k)); });
+  box.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { if (b.disabled) return; set({ [b.dataset.k]: b.dataset.v }, !["size", "wood", "count", "layout", "shape", "seat"].includes(b.dataset.k)); });
   box.querySelectorAll("[data-s]").forEach(s => s.onchange = () => set({ [s.dataset.s]: s.value }, true));
   box.querySelectorAll("[data-t]").forEach(c => c.onchange = () => set({ [c.dataset.t]: c.checked }, true));
   scrollTo(0, y);
