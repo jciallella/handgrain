@@ -385,10 +385,11 @@ export function partSVG(p) {
 }
 
 /* ---------- matching lid for a rolling tray: the second piece, cut from the same board ---------- */
-export function lidPart(W, H, T, text = "", font = "classic") {
+export function lidPart(W, H, T, text = "", font = "classic", recess = 0) {
   const p = part("Matching lid", "", W, H, T); finish(p, rrect(0, 0, W, H, 12, 10));
+  if (recess > 0) { const m = 16; p.hogs.push({ poly: ccw(rrect(m, m, W - 2 * m, H - 2 * m, 10, 10)), depth: recess, label: "Underside hollow (cut first, lid face down)" }); }
   if (String(text).trim()) { const EL = engraveLines(text, font, W / 2, H / 2, Math.min(18, H * 0.12), W * 0.7); for (const l of EL.lines) if (l.pts.length > 1) p.lines.push({ pts: l.pts, depth: 1.0 }); }
   p.pack = ["Lid: cut from the same board as the tray (bookmatch if the customer asked and the wood allows)", "Magnets: drill 4 × 10 mm holes, 3 mm deep, in the tray's top corners and the lid's underside so they line up; epoxy in, poles opposite"];
   return p;
 }
-export function lidJobs(W, H, T, text, font, id = "") { const p = lidPart(W, H, T, text, font), J = jobsFor(p, `${id} Matching lid`.trim()); return { part: p, jobs: J, minutes: partMinutes(J) }; }
+export function lidJobs(W, H, T, text, font, id = "", recess = 0) { const p = lidPart(W, H, T, text, font, recess), J = jobsFor(p, `${id} Matching lid`.trim()); if (p.hogs.length) J.surf = hogJob(p, `${id} Lid underside hollow`.trim()); return { part: p, jobs: J, minutes: partMinutes(J) }; }

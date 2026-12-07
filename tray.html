@@ -270,7 +270,7 @@ body.s-2 #board,body.s-4 #board{max-width:520px;margin:0 auto}
 .exmore{margin-top:12px}
 body.s-5 .cart .have,body.s-5 .cart .empty a{display:none}
 .mini .nudge{margin-top:8px}
-.hgmark{display:inline-block;vertical-align:-6px;margin-right:6px;height:1.3em;width:auto}.lidpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lidopt{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;background:var(--bg2,#fbf8f3);text-align:center;transition:border-color .2s,transform .2s}
+.hgmark{display:inline-block;vertical-align:-6px;margin-right:6px;height:1.3em;width:auto}.lidpick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}@media(max-width:560px){.lidpick{grid-template-columns:1fr}}.lidopt{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;background:var(--bg2,#fbf8f3);text-align:center;transition:border-color .2s,transform .2s}
 .lidopt:hover{border-color:var(--oak);transform:translateY(-2px)}.lidopt.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg);background:#fff}.lidopt svg{width:80px;height:50px;display:block;margin:0 auto 4px}.lidopt b{display:block;font-size:14px}.lidopt small{color:var(--mut);font-size:12px}
 .lidmore{grid-column:1/-1;display:grid;gap:8px;margin-top:2px}.lidmore .chk{display:flex;gap:8px;align-items:center;font-size:13.5px}.lidmore .chk small{color:var(--mut)}.lidmore input[type=text],.lidmore #lidText{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
 </style>
@@ -537,7 +537,12 @@ const WOODS={
   burl:{n:'Burl',base:'#c58f50',dark:'#5b3415',m:2.08,img:'burl',contrast:1,premium:1}
 };
 const THICK={'0.5':{n:'1/2"',mm:12.7,m:0.9,why:'Light and slim. Pockets go 8.7 mm deep, so a lighter sits a little proud.'},'0.75':{n:'3/4"',mm:19.05,m:1,why:'The standard. 13 mm pockets hold a lighter flush and papers upright.'},'0.875':{n:'7/8"',mm:22.225,m:1.08,why:'Heavy and premium. Deepest pockets (15.5 mm) and a solid feel in the hand.'}};
-const maxDepth=(s=st)=>{const T=THICK[s.thick].mm;return T-Math.max(4,T*0.3);};
+const BOX={layer:19.05,bottom:6.35,lid:25.4,recess:14,deep:38.1};   // Collector box: 2 glued 3/4" layers (pockets cut through), 1/4" bottom, 1" lid hollowed 14 mm underneath
+const BOXH={clipper:[15,15],g15:[30,30],g2:[38,45],g25:[38,50],g3:[38,56],gslim:[28,28],g4:[38,60],cvs:[38,50],tin:[30,30],cvm:[38,66],cvl:[38,90],cv2l:[38,150],rawcones:[24,24],zzcones:[24,24],rawtips:[12,12],zztips:[12,12],pokers:[8,8],scissors:[12,12],chika:[14,14],wick:[25,25],ash:[20,20]};
+const isBox=(s=st)=>s.lid==='box';
+function depthOf(it){return cutDepth(it.kind==='photo'?12:isBox()&&BOXH[it.cat]?BOXH[it.cat][0]:CAT[it.cat].depth);}
+const boxFits=c=>{const h=BOXH[c];return !h||h[1]<=BOX.deep+BOX.recess;};
+const maxDepth=(s=st)=>{if(isBox(s))return BOX.deep;const T=THICK[s.thick].mm;return T-Math.max(4,T*0.3);};
 const cutDepth=(d,s=st)=>+Math.min(d,maxDepth(s)).toFixed(2);
 const STYLES={classic:{n:'Classic',p:0},butcher:{n:'Butcher block',p:25},river:{n:'Resin river',p:45}};
 const RIVERS={teal:{n:'Ocean',c:'#1cc0cf',c2:'#0a5872'},purple:{n:'Galaxy',c:'#9566ff',c2:'#33188a'},green:{n:'Moss',c:'#7dff52',c2:'#1d8a28',glow:1},smoke:{n:'Smoke',c:'#6b7178',c2:'#141618'}};
@@ -572,9 +577,11 @@ const CAT={
   g2:{n:'2" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(26,26,52)],depth:6,prod:{n:'2" 4-piece grinder',p:14.99},img:'grinder'},
   g25:{n:'2.5" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(32,32,64)],depth:6,prod:{n:'2.5" 4-piece grinder',p:24.99},img:'grinder'},
   g3:{n:'3" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(38.5,38.5,77)],depth:6,prod:{n:'3" 4-piece grinder',p:34.99},img:'grinder'},
+  gslim:{n:'Slim 3" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(38.5,38.5,77)],depth:6,prod:{n:'Slim 3" 2-piece grinder (1.1" tall)',p:39.99},img:'grinder'},
   g4:{n:'4" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(50,50,100)],depth:6,prod:{n:'4" 4-piece grinder',p:44.99},img:'grinder'},
   cvs:{n:'CVault Small',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(41.3,41.3,82.6)],depth:6,prod:{n:'CVault Small',p:17.99},img:'container'},
   cvm:{n:'CVault Medium',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(50.8,50.8,101.6)],depth:6,prod:{n:'CVault Medium',p:24.99},img:'container'},
+  tin:{n:'Slim stash tin',s:'Tin',g:'Stash containers',round:1,prims:()=>[cP(38,38,76)],depth:6,prod:{n:'Slim stainless stash tin (1.2" tall)',p:19.99},img:'container'},
   cvl:{n:'CVault Large',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(60.35,60.35,120.7)],depth:6,prod:{n:'CVault Large',p:31.99},img:'container'},
   cv2l:{n:'CVault 2 Liter',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(88.9,88.9,177.8)],depth:6,prod:{n:'CVault 2 Liter (7")',p:54.99},img:'container',big:1},
   pokers:{n:'Bamboo pokers (3)',s:'Pokers',g:'Tools',prims:()=>[rrP(0,0,112,10,4)],notch:1,depth:6,prod:{n:'Bamboo pokers, 3 pack',p:1.49},img:'pokers'},
@@ -716,11 +723,14 @@ function money(v){return '$'+v.toFixed(2).replace(/\.00$/,'');}
 function R5(v){return v>0?Math.max(5,Math.round(v/5)*5):0;}
 var _priced=false;function syncPrices(){if(_priced)return;_priced=true;for(const k in CAT){const p=CAT[k].prod;if(p)p.p=Math.max(1,Math.round(p.p));}for(const k in EXTRAS)EXTRAS[k].p=['stash','grinderWood','cardEng','card','sweep'].includes(k)?R5(EXTRAS[k].p):Math.max(1,Math.round(EXTRAS[k].p));}
 function lidPrice(s=st){const sz=SIZES[s.size],wd=WOODS[s.wood];return R5(R5(sz.p*wd.m*THICK[s.thick].m)*0.6)+15;}
+function boxPrice(s=st){const B=R5(SIZES[s.size].p*WOODS[s.wood].m*THICK['0.75'].m);return R5(B*0.8)+R5(B*0.75)+15+15+25;}
 function renderLid(){const el=$('lidPick');if(!el)return;
-  el.innerHTML='<div class="lidopt'+(st.lid?'':' on')+'" data-lid="0"><svg viewBox="0 0 80 50"><rect x="6" y="18" width="68" height="22" rx="5" fill="#d9b98c" stroke="#8a6a45"/></svg><b>Open tray</b><small>Just the tray</small></div>'+
-   '<div class="lidopt'+(st.lid?' on':'')+'" data-lid="1"><svg viewBox="0 0 80 50"><rect x="6" y="24" width="68" height="18" rx="5" fill="#d9b98c" stroke="#8a6a45"/><rect x="6" y="8" width="68" height="12" rx="5" fill="#c9a676" stroke="#8a6a45" transform="rotate(-6 40 14)"/></svg><b>Tray + matching lid</b><small>+'+money(lidPrice())+' · 2 pieces, same board</small></div>'+
-   (st.lid?'<div class="lidmore"><label class="chk"><input type="checkbox" id="bookm"'+(st.bookmatch?' checked':'')+'> Bookmatch the lid when the wood allows <small>(free, mirror-image grain)</small></label><input id="lidText" maxlength="24" placeholder="Engrave the lid (optional, +$15)" value="'+esc(st.lidText)+'"></div>':'');
-  el.querySelectorAll('[data-lid]').forEach(b=>b.onclick=()=>{st.lid=b.dataset.lid==='1';renderLid();renderCart(true);window.v3dUpdate&&window.v3dUpdate();});
+  const opt=(v,svg,b,sm)=>'<div class="lidopt'+(String(st.lid)===v?' on':'')+'" data-lid="'+v+'">'+svg+'<b>'+b+'</b><small>'+sm+'</small></div>';
+  el.innerHTML=opt('false','<svg viewBox="0 0 80 50"><rect x="6" y="18" width="68" height="22" rx="5" fill="#d9b98c" stroke="#8a6a45"/></svg>','Open tray','Just the tray')+
+   opt('true','<svg viewBox="0 0 80 50"><rect x="6" y="24" width="68" height="18" rx="5" fill="#d9b98c" stroke="#8a6a45"/><rect x="6" y="8" width="68" height="12" rx="5" fill="#c9a676" stroke="#8a6a45" transform="rotate(-6 40 14)"/></svg>','Tray + flat lid','+'+money(lidPrice())+' · 2 pieces, same board')+
+   opt('box','<svg viewBox="0 0 80 50"><rect x="6" y="20" width="68" height="24" rx="4" fill="#d9b98c" stroke="#8a6a45"/><line x1="6" y1="32" x2="74" y2="32" stroke="#8a6a45" stroke-opacity=".5"/><rect x="6" y="6" width="68" height="13" rx="4" fill="#c9a676" stroke="#8a6a45"/></svg>','Collector box · ~2¾″ tall','+'+money(boxPrice())+' · gear sits deep, lid closes over it')+
+   (st.lid?'<div class="lidmore">'+(isBox()?'<p class="note" style="margin:0">Built from two 3/4″ layers glued over a 1/4″ bottom, so pockets go a full 1½″ deep. The 1″ lid is hollowed underneath for anything taller. Fits gear up to 2″ tall: pick the <b>slim grinder</b> and <b>slim stash tin</b> to keep it trim.</p>':'')+'<label class="chk"><input type="checkbox" id="bookm"'+(st.bookmatch?' checked':'')+'> Bookmatch the lid when the wood allows <small>(free, mirror-image grain)</small></label><input id="lidText" maxlength="24" placeholder="Engrave the lid (optional, +$15)" value="'+esc(st.lidText)+'"></div>':'');
+  el.querySelectorAll('[data-lid]').forEach(b=>b.onclick=()=>{const v=b.dataset.lid;st.lid=v==='box'?'box':v==='true';if(isBox())st.thick='0.75';renderLid();renderAll&&renderAll();renderCart(true);window.gStale&&window.gStale();window.v3dUpdate&&window.v3dUpdate();});
   const bm=$('bookm');if(bm)bm.onchange=()=>{st.bookmatch=bm.checked;renderCart(true);};const lt=$('lidText');if(lt)lt.oninput=()=>{st.lidText=lt.value;renderCart(true);};}
 function quote(s=st){syncPrices();
   const sz=SIZES[s.size],wd=WOODS[s.wood],sty=STYLES[s.style],on=onItems(s),board=[];
@@ -729,7 +739,8 @@ function quote(s=st){syncPrices();
   const extraP=Math.max(0,on.length-6);if(extraP)board.push([extraP+' extra pocket'+(extraP>1?'s':'')+' · $5 ea',extraP*5]);
   const ph_=on.filter(i=>i.kind==='photo').length;if(ph_)board.push(['Custom-fit tracing · '+ph_+' pocket'+(ph_>1?'s':''),ph_*5]);
   if(s.engrave.trim())board.push(['Engraving: "'+s.engrave.trim()+'"',15]);
-  if(s.lid){board.push(['Matching lid, cut beside your tray from the same board'+(s.bookmatch?' (bookmatched when the wood allows)':'')+' · magnet close',lidPrice(s)]);if((s.lidText||'').trim())board.push(['Lid engraving: "'+s.lidText.trim()+'"',15]);}
+  if(isBox(s)){board.push(['Collector box: second layer, 1/4" bottom, 1" lid hollowed for tall gear · magnet close',boxPrice(s)]);if((s.lidText||'').trim())board.push(['Lid engraving: "'+s.lidText.trim()+'"',15]);}
+  else if(s.lid){board.push(['Matching lid, cut beside your tray from the same board'+(s.bookmatch?' (bookmatched when the wood allows)':'')+' · magnet close',lidPrice(s)]);if((s.lidText||'').trim())board.push(['Lid engraving: "'+s.lidText.trim()+'"',15]);}
   const boardTotal=board.reduce((a,b)=>a+b[1],0);
   const gear=on.filter(i=>i.buy&&product(i)).map(i=>[product(i).n,product(i).p]);
   const extras=Object.entries(s.extras).filter(e=>e[1]>0).map(([k,q])=>[EXTRAS[k].n,q,EXTRAS[k].p*q]);
@@ -1074,8 +1085,9 @@ const TOOLS={
 };
 const JOBS=[{k:'surf',n:'1 · Surface'},{k:'e18',n:'2 · Slots'},{k:'v90',n:'3 · Chamfer + engrave'},{k:'e14',n:'4 · Pockets + cut out'},{k:'round',n:'5 · Roundover'}];
 const gf=v=>String(Math.round(v*1000)/1000);
+let LAYER=0;
 function Gw(tk,title){
-  const T=THICK[st.thick].mm,[W,H]=boardMM(),tool=TOOLS[tk];
+  const T=LAYER?BOX.layer:THICK[st.thick].mm,[W,H]=boardMM(),tool=TOOLS[tk];
   const o={L:[],x:0,y:0,z:null,dist:0,tool,T,W,H,safe:T+5,segs:[],cur:null,warn:[]};
   o.L.push('( Handgrain · '+title+' )','( Tool: '+tool.n+' · router speed: '+tool.rpm+' )','( Z zero = SPOILBOARD surface · XY zero = front-left corner of the finished board )','( Board '+gf(W)+' x '+gf(H)+' mm · stock '+gf(T)+' mm )','G21 G90 G17','M3 S18000','G0 Z'+gf(o.safe));
   return o;
@@ -1188,7 +1200,9 @@ function genPockets(){
   const o=Gw('e14','Job 4 of 5 · Pockets, rolling station, then cut out with tabs'),T=o.T,r=o.tool.d/2,step=o.tool.d*o.tool.so;
   for(const it of onItems().filter(i=>!isSlot(i))){const loops=pocketLoops(placedPolys(it),r,step);
     if(!loops.length){o.warn.push(it.label+' is too small for the 1/4" bit');continue;}
-    cutLoops(o,loops,cutDepth(it.kind==='photo'?12:CAT[it.cat].depth));}
+    const d=depthOf(it),gd=LAYER===1?Math.min(d,BOX.layer+0.4):LAYER===2?(d>BOX.layer+0.2?Math.min(d-BOX.layer,BOX.layer+0.4):0):d;
+    if(gd>0)cutLoops(o,loops,gd);}
+  if(LAYER!==2){
   const S=station();
   cutLoops(o,pocketLoops([rectPoly(S.deck.x,S.sy0,S.deck.w,S.sy1-S.sy0)],r,step),S.deck.d);
   cutLoops(o,pocketLoops([rectPoly(S.gut.x,S.gut.y,S.gut.w,S.gut.h+r+3)],r,step),S.gut.d);
@@ -1198,6 +1212,7 @@ function genPockets(){
     for(const x of xs){const tz=tgt(x);if(tz<=prev+1e-6)continue;const z=T-Math.min(lv,tz),a=toM(o,[x,dir>0?yA:yB]),c=toM(o,[x,dir>0?yB:yA]);
       if(first){gZ(o,T+1,true);gRapid(o,a[0],a[1]);gZ(o,z,false);first=false;}else gCut(o,a[0],a[1],z);gCut(o,c[0],c[1]);dir=-dir;}
     prev=lv;gZ(o,T+1,true);}
+  }
   const P=roundRectPath(-r,-r,o.W+2*r,o.H+2*r,12+r,12).map(p=>toM(o,p)),dense=[];
   for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let k=0;k<n;k++)dense.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}
   dense.push(P[P.length-1]);
@@ -1209,7 +1224,9 @@ function genPockets(){
   return gEnd(o);
 }
 let GJOBS=null,GSEL='surf';
-async function genAll(){const t0=performance.now();const v=await genChamfer();GJOBS={surf:genSurf(),e18:genSlots(),v90:v,e14:genPockets(),round:genRound()};GJOBS.ms=Math.round(performance.now()-t0);showJob(GSEL);renderJobSheet();}
+let GBOX=null;
+async function genAll(){const t0=performance.now();LAYER=isBox()?1:0;const v=await genChamfer();GJOBS={surf:genSurf(),e18:genSlots(),v90:v,e14:genPockets(),round:genRound()};
+  GBOX=null;if(isBox()){LAYER=2;GBOX={surf:genSurf(),e14:genPockets()};}LAYER=0;GJOBS.ms=Math.round(performance.now()-t0);showJob(GSEL);renderJobSheet();}
 function showJob(k){GSEL=k;if(!GJOBS)return;const j=GJOBS[k],tool=TOOLS[k];
   $('jobs').innerHTML=JOBS.map(J=>'<button class="chip'+(J.k===k?' on':'')+'" data-k="'+J.k+'">'+J.n+' <small>~'+GJOBS[J.k].min+' min</small></button>').join('');
   $('jobs').querySelectorAll('.chip').forEach(b=>b.onclick=()=>showJob(b.dataset.k));
@@ -1285,8 +1302,8 @@ window.hgPurchase=async(info)=>{
     await genAll();
     const q=quote(),D=jobSheetData();
     const order={id:HGSite.orderId(),kind:'tray',name:(info.name||'').trim()||'Guest',email:info.email,date:new Date().toLocaleDateString('en-CA'),status:'new',
-      thick:THICK[st.thick].mm,rough:+$('rough').value||25.4,design:packDesign(),quote:q,lid:st.lid?{text:(st.lidText||'').slice(0,24),bookmatch:!!st.bookmatch}:null,
-      summary:{size:SIZES[st.size].n+' '+SIZES[st.size].d,wood:WOODS[st.wood].n,thick:THICK[st.thick].n,style:STYLES[st.style].n+(st.style==='river'?' · '+RIVERS[st.river].n:''),engrave:st.engrave,font:st.font,W:D.W,H:D.H},
+      thick:THICK[st.thick].mm,rough:+$('rough').value||25.4,design:packDesign(),quote:q,lid:st.lid?{text:(st.lidText||'').slice(0,24),bookmatch:!!st.bookmatch,box:isBox()}:null,box:GBOX?{layers:[{k:'surf',n:'Layer 2 · Surface',code:GBOX.surf.code,min:GBOX.surf.min},{k:'e14',n:'Layer 2 · Pockets through + cut out',code:GBOX.e14.code,min:GBOX.e14.min}],bottom:6.35,lidT:25.4,recess:14}:null,
+      summary:{size:SIZES[st.size].n+' '+SIZES[st.size].d,wood:WOODS[st.wood].n,thick:isBox()?'Collector box: 2 × 3/4" layers + 1/4" bottom, 1" lid':THICK[st.thick].n,style:STYLES[st.style].n+(st.style==='river'?' · '+RIVERS[st.river].n:''),engrave:st.engrave,font:st.font,W:D.W,H:D.H},
       priceInput:{lid:st.lid,bookmatch:st.bookmatch,lidText:st.lidText,size:st.size,wood:st.wood,thick:st.thick,style:st.style,river:st.river,engrave:st.engrave,items:onItems().map(i=>({kind:i.kind,cat:i.cat,type:i.type,buy:!!(i.buy&&product(i))})),extras:st.extras},
       pockets:D.pockets,svg:boardSVG(st,{id:'o',small:true,plain:true}),
       jobs:JOBS.filter(J=>!GJOBS[J.k].skip).map((J,i)=>({k:J.k,n:J.n,tool:TOOLS[J.k].n,rpm:TOOLS[J.k].rpm,min:GJOBS[J.k].min,code:GJOBS[J.k].code})),
@@ -1309,14 +1326,14 @@ var TIERS=[
  {id:'signature',n:'The Signature',sub:'The one most people pick',best:1,img:'img/photos/tier-signature.jpg',fb:'img/photos/tray-walnut.jpg',
   cfg:{size:'medium',wood:'walnut',thick:'0.75',style:'classic',zone:'bottom',items:['bic','rawkss','g25','cvs','pokers','scissors'],buy:false,extras:{},engrave:''},
   yes:['16×10" black walnut','Rolling station + card gutter','6 pockets, room for a grinder + CVault']},
- {id:'collector',n:'The Collector\'s Set',sub:'Everything, with a matching lid',img:'img/photos/tier-collector.jpg',fb:'img/photos/tray-burl.jpg',
-  cfg:{size:'large',wood:'walnut',thick:'0.875',style:'classic',zone:'bottom',items:['clipper','rawkss','zzkss','g3','cvm','chika','ash'],buy:true,extras:{stash:1,grinderWood:1,cardEng:1},engrave:'',lid:true},
-  yes:['18×12" black walnut tray + matching lid from the same board','Magnet close, bookmatched when the wood allows','Stash box, wood-cap grinder, engraved card','Every pocket stocked with gear']},
+ {id:'collector',n:'The Collector\'s Set',sub:'The 3″ box: deep pockets, matching lid',img:'img/photos/tier-collector.jpg',fb:'img/photos/tray-burl.jpg',
+  cfg:{size:'medium',wood:'walnut',thick:'0.75',style:'classic',zone:'bottom',items:['clipper','rawkss','zzkss','gslim','tin','ash'],buy:true,extras:{stash:1,cardEng:1},engrave:'',lid:'box'},
+  yes:['14×10" black walnut box, about 2¾" tall closed','Pockets 1½" deep, so gear sits on the bottom','1" lid from the same board, magnet close','Slim grinder, slim tin, papers, lighter, ash well','Matching stash box + engraved card']},
  {id:'heirloom',n:'The Heirloom',sub:'One of a kind · from $350',img:'img/photos/tier-heirloom.jpg',fb:'img/photos/tray-burl.jpg',
   cfg:{size:'large',wood:'burl',thick:'0.875',style:'classic',zone:'bottom',items:['bic','rawkss','zzkss','rawcones','g3','cvm','chika','pokers','ash'],buy:false,extras:{},engrave:''},
   yes:['18×12" figured burl, 7/8" thick','9 pockets incl. an ash well','The rarest wood we cut']}
 ];
-function tierState(t){const c=t.cfg;return {...st,lid:!!c.lid,lidText:'',...c,river:'teal',items:c.items.map(k=>({kind:'cat',cat:k,on:true,buy:c.buy&&!!CAT[k].prod})),extras:{...c.extras}};}
+function tierState(t){const c=t.cfg;return {...st,lid:c.lid==='box'?'box':!!c.lid,lidText:'',...c,river:'teal',items:c.items.map(k=>({kind:'cat',cat:k,on:true,buy:c.buy&&!!CAT[k].prod})),extras:{...c.extras}};}
 const tierPrice=t=>t.cfg.lid?quote(tierState(t)).total:quote(tierState(t)).boardTotal;
 function renderTiers(){
   $('tierRow').innerHTML=TIERS.map(t=>'<button class="tier'+(t.best?' best':'')+(st.tier===t.id?' on':'')+'" data-t="'+t.id+'">'+(t.best?'<span class="rib">Most popular</span>':'')+
@@ -1325,7 +1342,7 @@ function renderTiers(){
     '<div class="go"><span>'+(st.tier===t.id?'Selected ✓':'Start with this')+'</span></div></div></button>').join('');
   $('tierRow').querySelectorAll('.tier').forEach(b=>b.onclick=()=>applyTier(TIERS.find(t=>t.id===b.dataset.t)));
 }
-function applyTier(t){const c=t.cfg;st.lid=!!c.lid;Object.assign(st,{size:c.size,wood:c.wood,thick:c.thick,style:c.style,zone:c.zone,engrave:c.engrave,tier:t.id,tpl:null,sel:null,mode:'pieces'});
+function applyTier(t){const c=t.cfg;st.lid=c.lid==='box'?'box':!!c.lid;Object.assign(st,{size:c.size,wood:c.wood,thick:c.thick,style:c.style,zone:c.zone,engrave:c.engrave,tier:t.id,tpl:null,sel:null,mode:'pieces'});
   st.items=c.items.map(k=>{const it=newItem(k);it.buy=c.buy&&!!CAT[k].prod;return it;});st.extras={...c.extras};arrange(st,false);
   $('engrave').value=st.engrave;renderAll();renderCart();renderAddons();renderTiers();window.v3dUpdate&&window.v3dUpdate();
   toast(t.n+' loaded');hgGo(2);
@@ -1359,7 +1376,7 @@ function renderCart(flash){
   const so=[{k:'Size',v:sz.n+' '+sz.d,go:'2'},{k:'Wood',v:wd.n,go:'2'},{k:'Thickness',v:th.n,go:'2'}];
   if(st.style!=='classic')so.push({k:'Style',v:STYLES[st.style].n,pr:styL?'+'+money(styL[1]):'',go:'2'});
   so.push({k:'Pockets',v:onItems().length+' pockets',pr:pkL?'+'+money(pkL[1]):'',go:'3'});
-  if(st.lid)so.push({k:'Lid',v:'Matching lid'+(st.bookmatch?' · bookmatched':''),pr:lidL?'+'+money(lidL[1]):'',go:'3',rm:'lid'});
+  if(st.lid)so.push({k:'Lid',v:(isBox()?'Collector box (3″)':'Matching lid')+(st.bookmatch?' · bookmatched':''),pr:lidL?'+'+money(lidL[1]):'',go:'3',rm:'lid'});
   if((st.engrave||'').trim())so.push({k:'Engraving',v:'"'+st.engrave.trim()+'"',pr:engL?'+'+money(engL[1]):'',go:'4',rm:'engrave'});
   h+=HGCheckout.summaryHTML({title:tier?tier.n:'Custom rolling tray',price:q.boardTotal,opts:so});
   h+='<div class="cs" style="border:0;margin:0;padding:6px 0 2px"><details class="incl"><summary>✓ Included with every tray</summary><ul><li>Rolling station: deck, sweep ramp, card gutter</li><li>Your first 6 pockets, with finger scoops</li><li>Rounded, hand-sanded edges</li><li>A Handgrain Sweep brush for the pockets</li><li>Food-safe oil &amp; wax finish</li></ul></details></div>';
@@ -1543,7 +1560,7 @@ function gearCap(it,g,sp){
     tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.repeat.set(1/g.w,1/g.h);tx.offset.set(0,1);capCache[key]=tx;}
   return new THREE.MeshStandardMaterial({map:tx,roughness:0.5,metalness:0.05});
 }
-const depthOf=it=>cutDepth(it.kind==='photo'?12:CAT[it.cat].depth);
+const depthOf=window.depthOf;
 
 function toShape(pl,Cls){const s=new Cls();pl.forEach((p,i)=>i?s.lineTo(p[0],-p[1]):s.moveTo(p[0],-p[1]));s.closePath();return s;}
 function outline(W,H,r,notch){const P=[],arc=(cx,cy,a0,a1)=>{for(let i=0;i<=6;i++){const a=(a0+(a1-a0)*i/6)*Math.PI/180;P.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}};
@@ -1589,7 +1606,7 @@ function clearGroup(){group.traverse(o=>{if(o.geometry)o.geometry.dispose();});g
 
 function build(reframe){
   if(!started)return;
-  clearGroup();T=THICK[st.thick].mm;
+  clearGroup();T=isBox()?BOX.bottom+BOX.deep:THICK[st.thick].mm;
   const [W,H]=boardMM(),wd=WOODS[st.wood],its=onItems();
   const pk=its.map(it=>({it,d:depthOf(it),polys:geom(it).cut.map(pl=>pl.map(p=>[p[0]+it.x,p[1]+it.y]))}));
   const S=station(),dockPoly=rectPoly(S.dock.x,S.dock.y,S.dock.w,S.dock.h);
@@ -1619,7 +1636,7 @@ function build(reframe){
   if(showGear){const geo=new THREE.BoxGeometry(85.6,54,0.9);const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xc9ccd0,metalness:0.9,roughness:0.28,envMapIntensity:1.5}));
     m.position.set(S.dock.x+44-W/2,T-S.dock.d+27,S.dock.y+0.9-H/2);m.castShadow=true;group.add(m);}
   { const lb=document.getElementById('v3lid'); if(lb) lb.hidden=!st.lid; }
-  if(st.lid){const lr=2.4,ls=toShape(outline(W-2*lr,H-2*lr,Math.max(1,12-lr),null),THREE.Shape),lg=new THREE.ExtrudeGeometry(ls,{depth:T-2*lr,bevelEnabled:true,bevelThickness:lr,bevelSize:lr,bevelSegments:5,curveSegments:24});
+  if(st.lid){const lr=2.4,ls=toShape(outline(W-2*lr,H-2*lr,Math.max(1,12-lr),null),THREE.Shape),LT=isBox()?BOX.lid:T,lg=new THREE.ExtrudeGeometry(ls,{depth:LT-2*lr,bevelEnabled:true,bevelThickness:lr,bevelSize:lr,bevelSegments:5,curveSegments:24});
     lg.rotateX(-Math.PI/2);lg.translate(-(W-2*lr)/2,lr,-(H-2*lr)/2);
     const lm=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:0.5,clearcoat:0.3,clearcoatRoughness:0.5});
     new THREE.TextureLoader().load(WOODS[st.wood].img?'img/wood/'+WOODS[st.wood].img+'.jpg':'img/wood/oak.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.repeat.set(1/W,1/H);lm.map=t;if(!WOODS[st.wood].img)lm.color.set(WOODS[st.wood].base);lm.needsUpdate=true;});
@@ -1627,7 +1644,7 @@ function build(reframe){
     if(st.lidView==='on')lid.position.set(0,T+0.4,0);else lid.position.set(W+40,0,0);
     group.add(lid);}
   if(reframe)frame(false);
-  document.getElementById('v3msg').textContent='Size: ~'+SIZES[st.size].d.replace('×','″ × ').replace('"','″')+'  ·  Thickness: '+THICK[st.thick].n.replace('"','″')+'  ·  '+wd.n;
+  document.getElementById('v3msg').textContent='Size: ~'+SIZES[st.size].d.replace('×','″ × ').replace('"','″')+'  ·  '+(isBox()?'Collector box: ~2¾″ tall closed':'Thickness: '+THICK[st.thick].n.replace('"','″'))+'  ·  '+wd.n;
 }
 window.v3dUpdate=()=>{if(!started)return;clearTimeout(timer);timer=setTimeout(()=>build(false),250);};
 

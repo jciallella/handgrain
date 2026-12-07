@@ -43,6 +43,8 @@ export const TRAY = {
   freePockets: 6, pocketAdd: 5, tracedAdd: 5, engrave: 15,
   // matching lid: a second piece cut beside the tray from the same board (bookmatched when the wood allows), magnets to close
   lid: { share: 0.6, magnets: 15, engrave: 15 },
+  // Collector box: 2nd 3/4" layer (0.8), 1" recessed lid (0.75), 1/4" bottom, magnets, glue-up + fitting time
+  box: { layer2: 0.8, lid: 0.75, bottom: 15, magnets: 15, glue: 25 },
   gear: {   // catalog id -> [product, price]  (placeholder prices: set your real ones)
     bic: ["BIC Classic lighter", 2.49], bicmini: ["BIC Mini lighter", 1.99], clipper: ["Clipper lighter", 2.99],
     rawsw: ["RAW Classic Single Wide", 1.99], raw114: ["RAW Classic 1¼", 2.29], rawkss: ["RAW Classic King Size Slim", 2.79],
@@ -52,7 +54,7 @@ export const TRAY = {
     rawcones: ["RAW Classic King cones, 3 pack", 3.99], zzcones: ["Zig-Zag King cones, 3 pack", 3.99],
     rawtips: ["RAW Original tips booklet", 1.49], zztips: ["Zig-Zag tips booklet", 1.49],
     g15: ["1.5\" mini 4-piece grinder", 11.99], g2: ["2\" 4-piece grinder", 14.99], g25: ["2.5\" 4-piece grinder", 24.99], g3: ["3\" 4-piece grinder", 34.99], g4: ["4\" 4-piece grinder", 44.99],
-    cvs: ["CVault Small", 17.99], cvm: ["CVault Medium", 24.99], cvl: ["CVault Large", 31.99], cv2l: ["CVault 2 Liter (7\")", 54.99],
+    tin: ["Slim stainless stash tin (1.2\" tall)", 19.99], gslim: ["Slim 3\" 2-piece grinder (1.1\" tall)", 39.99], cvs: ["CVault Small", 17.99], cvm: ["CVault Medium", 24.99], cvl: ["CVault Large", 31.99], cv2l: ["CVault 2 Liter (7\")", 54.99],
     pokers: ["Bamboo pokers, 3 pack", 1.49], scissors: ["Stainless steel scissors", 12.99], wick: ["Hemp wick spool", 4.99], chika: ["Large stainless shears", 19.99]
   },
   photoGear: { lighter: "bic", grinder: "g25", container: "cvs", scissors: "scissors", poker: "pokers" },
@@ -70,7 +72,9 @@ export function quoteTray(d) {
   const traced = items.filter(i => i.kind === "photo").length;
   if (traced) board.push([`Custom-fit tracing · ${traced} pocket${traced > 1 ? "s" : ""}`, traced * T.tracedAdd]);
   if (String(d.engrave || "").trim()) board.push(["Engraving", T.engrave]);
-  if (d.lid) { board.push([`Matching lid, cut beside your tray from the same board${d.bookmatch ? " (bookmatched when the wood allows)" : ""} · magnet close`, r5(r5(sz[1] * wd[1] * th[1]) * T.lid.share) + T.lid.magnets]);
+  if (d.lid === "box") { const B = r5(sz[1] * wd[1] * th[1]), X = T.box; board.push(["Collector box: second layer, 1/4\" bottom, 1\" lid hollowed for tall gear · magnet close", r5(B * X.layer2) + r5(B * X.lid) + X.bottom + X.magnets + X.glue]);
+    if (String(d.lidText || "").trim()) board.push(["Lid engraving", T.lid.engrave]); }
+  else if (d.lid) { board.push([`Matching lid, cut beside your tray from the same board${d.bookmatch ? " (bookmatched when the wood allows)" : ""} · magnet close`, r5(r5(sz[1] * wd[1] * th[1]) * T.lid.share) + T.lid.magnets]);
     if (String(d.lidText || "").trim()) board.push(["Lid engraving", T.lid.engrave]); }
   const gear = items.filter(i => i.buy).map(i => T.gear[i.kind === "photo" ? T.photoGear[i.type] : i.cat]).filter(Boolean).map(g => [g[0], g[1]]);
   const extras = Object.entries(d.extras || {}).filter(([k, q]) => T.extras[k] && q > 0).map(([k, q]) => [T.extras[k][0], Math.min(20, q | 0), +(T.extras[k][1] * Math.min(20, q | 0)).toFixed(2)]);
