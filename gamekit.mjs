@@ -449,6 +449,30 @@ const MODERN = {
     const pb = bbox(pk); board.textBox = { x: W / 2 - 70, y: pb.y0 + 10, w: 140, h: 16 }; board.textTop = T - depth;
     return { board, parts: [] };
   },
+  move(d) {   // rank-and-file movement trays: each base drops into its own shallow seat, so the whole unit moves as one
+    const B = { b25: [25, 5, 2, "round"], b28: [28.5, 5, 2, "round"], b32: [32, 5, 2, "round"], b40: [40, 3, 2, "round"], cav: [[25, 50], 5, 1, "rect"] }[d.size] || [25, 5, 2, "round"];
+    const [b, cols, rows, kind] = B, cl = 0.8, wall = 5, sp = 1.2, bw = kind === "rect" ? b[0] : b, bh = kind === "rect" ? b[1] : b;
+    const W = cols * (bw + cl) + (cols - 1) * sp + 2 * wall, H = rows * (bh + cl) + (rows - 1) * sp + 2 * wall;
+    const tray = () => { const seats = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = -W / 2 + wall + c * (bw + cl + sp), y = -H / 2 + wall + r * (bh + cl + sp);
+        seats.push({ poly: kind === "rect" ? rrect(x, y, bw + cl, bh + cl, 1.5, 4) : circle(x + (b + cl) / 2, y + (b + cl) / 2, (b + cl) / 2, 40), depth: 3.2, label: "Base seats" }); }
+      return { poly: rrect(-W / 2, -H / 2, W, H, 4, 6), label: "Movement tray", tabs: "side", pockets: seats, lines: [{ pts: [[-W / 2 + 3, H / 2 - 2.2], [W / 2 - 3, H / 2 - 2.2]], depth: 0.6 }] }; };
+    const n = { b40: 4 }[d.size] || 3;
+    return { parts: [packPart("trays", `Movement trays · ${n}`, okWood(d.wood) || "walnut", PIECE_T, Array.from({ length: n }, tray), { gap: 12, maxW: 420 })], noBox: true };
+  },
+  objectives(d) {   // numbered 40 mm objective markers with a raised ring
+    const n = d.size === "ten" ? 10 : 6, mk = i => ({ poly: circle(0, 0, 20, 48), label: "Objective", tabs: "side", pockets: [{ poly: circle(0, 0, 15.5, 40), depth: 1.6, label: "Ring" }],
+      lines: [...strokeText(String(i + 1), 0, 0, 13, 0.9), ...[0, 1, 2, 3].map(k => { const a = k * Math.PI / 2; return { pts: [[18.5 * Math.cos(a), 18.5 * Math.sin(a)], [16.8 * Math.cos(a), 16.8 * Math.sin(a)]], depth: 0.6 }; })] });
+    return { parts: [packPart("objectives", `Objective markers · ${n}`, okWood(d.wood) || "walnut", PIECE_T, Array.from({ length: n }, (_, i) => mk(i)), { gap: 10 })], noBox: true };
+  },
+  rails(d) {   // five player caddies for train-route games: 5 channels of 9 cars each (45 trains)
+    const cols = [...new Set((d.colors || []).map(okWood).filter(Boolean))].slice(0, 5), C = cols.length ? cols : ["maple", "walnut", "cherry", "purple", "shedua"];
+    const ch = 5, cw = 10.5, L = 9 * 23.5 + 4, g = 4, edge = 10, W = L + 2 * edge + 22, H = ch * cw + (ch - 1) * g + 2 * edge, T = 19.05;
+    const parts = C.map(c => { const p = part("rails-" + c, "Train caddy · " + WOOD_NAMES[c], c, W, H, T);
+      for (let i = 0; i < ch; i++) p.pockets.push({ poly: rrect(edge + 22, edge + i * (cw + g), L, cw, cw / 2 - 0.01, 8), depth: 9, label: "Car channels" });
+      p.pockets.push({ poly: rrect(edge, edge + 4, 14, H - 2 * edge - 8, 6, 8), depth: 6, label: "Station & score bits" });
+      const o = rrect(0, 0, W, H, 10); addOutline(p, o, sideTabs(W, H)); p.rims.push(closed(offsetPoly(o, TIP))); return p; });
+    return { parts, noBox: true };
+  },
   caddy(d) {
     const T = THICK[d.thick] || 19.05, wd = Math.min(14, T - 5), bd = T - 6, quad = d.size === "quad", W = quad ? 432 : 305, H = quad ? 229 : 178;
     const board = part("board", "Caddy", d.wood, W, H, T), well = (x, y) => { board.pockets.push({ poly: rrect(x, y, 67, 92, 3), depth: wd, label: "Card wells" }, { poly: circle(x + 33.5, y, 15, 32), depth: wd, label: "Finger scoops" }); board.rims.push(closed(offsetPoly(ccw(rrect(x, y, 67, 92, 3)), -TIP))); };
@@ -467,21 +491,30 @@ const UI = {
   hexmap: () => ({ wood: "terrain", thick: false, text: false, fill: false }),
   words: s => ({ wood: "board", woodLabel: s === "racks" ? "Rack wood" : "Board wood", pw: s === "full" ? ["Tiles", "Racks"] : null, thick: s !== "racks", thicks: ["0.75", "0.875"], text: s !== "racks", fill: s !== "racks" }),
   dice: () => ({ wood: "board", thick: true, thicks: ["0.75", "0.875"], text: true, fill: false }),
-  caddy: () => ({ wood: "board", thick: true, thicks: ["0.75", "0.875"], text: true, fill: false })
+  caddy: () => ({ wood: "board", thick: true, thicks: ["0.75", "0.875"], text: true, fill: false }),
+  move: () => ({ wood: "board", woodLabel: "Tray wood", thick: false, text: false, fill: false }),
+  objectives: () => ({ wood: "board", woodLabel: "Marker wood", thick: false, text: false, fill: false }),
+  rails: () => ({ wood: "colors", thick: false, text: false, fill: false })
 };
 export function uiFor(game, size) { const G = GAMES[game]; return UI[game] ? UI[game](size) : { wood: "board", thick: true, text: true, fill: !!G.fill }; }
 Object.values(GAMES).forEach(g => g.cat = "classic");
 Object.assign(GAMES, {
-  meeple: { cat: "modern", n: "Meeple sets", sizes: { six: { n: "6 per color", d: '7/8" tall' }, eight: { n: "8 per color", d: '7/8" tall' }, twelve: { n: "12 per color", d: '7/8" tall' } }, def: "eight", pieces: [], fill: false, rib: "New",
+  meeple: { cat: "fans", for: "Tile-laying games", n: "Meeple sets", sizes: { six: { n: "6 per color", d: '7/8" tall' }, eight: { n: "8 per color", d: '7/8" tall' }, twelve: { n: "12 per color", d: '7/8" tall' } }, def: "eight", pieces: [], fill: false, rib: "New",
     blurb: "The little wooden people, in real hardwood. Each color is a different wood.", why: { six: "A small set for quick games.", eight: "The usual count for tile-laying games.", twelve: "Enough for big-box games and expansions." } },
-  island: { cat: "modern", n: "Island hex set", sizes: { tiles: { n: "Tiles + tokens", d: '19 hexes, 3" across' }, framed: { n: "Framed board", d: '17½×16"' } }, def: "framed", pieces: [], fill: false, rib: "Most popular",
+  island: { cat: "fans", for: "Island-settling trading games", n: "Island hex set", sizes: { tiles: { n: "Tiles + tokens", d: '19 hexes, 3" across' }, framed: { n: "Framed board", d: '17½×16"' } }, def: "framed", pieces: [], fill: false, rib: "Most popular",
     blurb: "Six-wood terrain hexes, number tokens and a carved frame for island-settling games.", why: { tiles: "Drop-in hexes and tokens for the game you already own.", framed: "Tiles sit in a carved frame, so the island never drifts." } },
   hexmap: { cat: "modern", n: "Hex terrain tiles", sizes: { p12: { n: "12 tiles", d: '3" hexes' }, p24: { n: "24 tiles", d: '3" hexes' }, p36: { n: "36 tiles", d: '3" hexes' } }, def: "p24", pieces: [], fill: false,
     blurb: "A modular hex map for RPGs and war games. Build the world as big as your table.", why: { p12: "A starter skirmish map.", p24: "A full encounter map.", p36: "Big campaigns. Mix with more packs any time." } },
-  words: { cat: "modern", n: "Word game set", sizes: { full: { n: "Full set", d: "board, 100 tiles, 4 racks" }, board: { n: "Board only", d: '16"' }, racks: { n: "Tile racks", d: "set of 4" } }, def: "full", pieces: [], fill: true,
+  words: { cat: "fans", for: "Crossword tile games", n: "Word game set", sizes: { full: { n: "Full set", d: "board, 100 tiles, 4 racks" }, board: { n: "Board only", d: '16"' }, racks: { n: "Tile racks", d: "set of 4" } }, def: "full", pieces: [], fill: true,
     blurb: "Board, 100 letter tiles and four racks for the classic crossword tile game.", why: { full: "Everything to play, all in hardwood.", board: "Use your own tiles on a carved board.", racks: "Solid wood racks that hold your tiles upright." } },
   dice: { cat: "modern", n: "Dice tray", sizes: { round: { n: "Round", d: '8"' }, hex: { n: "Hex", d: '8½"' }, rect: { n: "Rectangle", d: '10×7"' } }, def: "hex", pieces: [], fill: false,
     blurb: "A deep, rounded tray that keeps every roll on the table.", why: { round: "Classic and compact.", hex: "The tabletop favorite.", rect: "Room to roll a fistful of dice." } },
-  caddy: { cat: "modern", n: "Card & token caddy", sizes: { duo: { n: "Duo", d: '12×7"' }, quad: { n: "Quad", d: '17×9"' } }, def: "duo", pieces: [], fill: false,
-    blurb: "Card wells and token bowls that set up any game in seconds.", why: { duo: "Two decks and four bowls of bits.", quad: "Four decks and six bowls for big-box games." } }
+  caddy: { cat: "modern", for: "Card-heavy strategy games", n: "Card & token caddy", sizes: { duo: { n: "Duo", d: '12×7"' }, quad: { n: "Quad", d: '17×9"' } }, def: "duo", pieces: [], fill: false,
+    blurb: "Card wells and token bowls that set up any game in seconds.", why: { duo: "Two decks and four bowls of bits.", quad: "Four decks and six bowls for big-box games." } },
+  move: { cat: "fans", n: "Wargame movement trays", sizes: { b25: { n: "25 mm rounds", d: "3 trays of 10" }, b28: { n: "28.5 mm rounds", d: "3 trays of 10" }, b32: { n: "32 mm rounds", d: "3 trays of 10" }, b40: { n: "40 mm rounds", d: "4 trays of 6" }, cav: { n: "25×50 mm", d: "3 trays of 5" } }, def: "b32", pieces: [], fill: false, rib: "New",
+    for: "28–32 mm miniature wargames", blurb: "Hardwood rank-and-file trays. Every base drops into its own seat, so a whole unit moves in one go.", why: { b25: "Classic infantry bases.", b28: "Newer infantry bases.", b32: "Today's standard infantry base.", b40: "Elites, terminators, big infantry.", cav: "Cavalry and bikes." } },
+  objectives: { cat: "fans", n: "Objective markers", sizes: { six: { n: "Set of 6", d: '40 mm, numbered' }, ten: { n: "Set of 10", d: '40 mm, numbered' } }, def: "six", pieces: [], fill: false,
+    for: "Miniature wargames", blurb: "Numbered 40 mm markers with a raised ring. Heavy enough to stay put when the table gets bumped.", why: { six: "The usual count for a match.", ten: "Room for narrative and big games." } },
+  rails: { cat: "fans", n: "Train-route car caddies", sizes: { five: { n: "5 player caddies", d: "45 cars each" } }, def: "five", pieces: [], fill: false,
+    for: "Train-route board games", blurb: "One caddy per player, each a different wood. Five channels hold all 45 train cars, plus a well for stations.", why: { five: "A matching set for 5 players." } }
 });

@@ -114,6 +114,7 @@ aside{position:sticky;top:76px}
 /* modern + 3D */
 .cat-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:6px 0 12px}.cat-h h2{margin:0}.cat-h p{margin:0;color:var(--mut);font-size:13.5px}
 .cat-h.second{margin-top:34px}
+.gc .tb .for{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#8a6a45;font-weight:600;margin-bottom:2px}
 .vtog{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
 .vtog button{border:0;background:none;font:inherit;font-size:13px;padding:7px 14px;cursor:pointer;color:var(--mut)}.vtog button.on{background:var(--fg);color:var(--bg);font-weight:700}
 .surf{display:inline-flex;gap:6px}.surf[hidden]{display:none}
@@ -181,7 +182,7 @@ const FILLS = { none: "Clean natural wood. Pockets show as subtle shadows.", bla
 const FILLC = { black: "#1d1a17", brown: "#3e2718", teal: "#1f6f6b" };
 const FONTS = { serif: { n: "Serif", f: "600 1px Fraunces, Georgia, serif" }, script: { n: "Script", f: "1px Pacifico, cursive" }, block: { n: "Block", f: "1px 'Bebas Neue', sans-serif" } };
 const CARD = { crib: { wood: "cherry" }, chess: { wood: "maple", fill: "black" }, backgammon: { wood: "cherry", fill: "black" }, mancala: { wood: "oak" }, go: { wood: "maple" }, tafl: { wood: "walnut", fill: "teal" }, morris: { wood: "oak", fill: "black" },
-  meeple: { colors: ["maple", "walnut", "cherry", "purple", "shedua"] }, island: { size: "tiles" }, hexmap: {}, words: { wood: "maple", fill: "teal", lightWood: "maple" }, dice: { wood: "walnut" }, caddy: { wood: "cherry" } };
+  meeple: { colors: ["maple", "walnut", "cherry", "purple", "shedua"] }, island: { size: "tiles" }, hexmap: {}, words: { wood: "maple", fill: "teal", lightWood: "maple" }, dice: { wood: "walnut" }, move: { wood: "walnut" }, objectives: { wood: "walnut" }, rails: { colors: ["maple", "walnut", "cherry", "purple", "shedua"] }, caddy: { wood: "cherry" } };
 
 let st = { game: "chess", size: "standard", thick: "0.75", wood: "walnut", pieces: ["chess"], lightWood: "maple", darkWood: "walnut", fill: "none", finish: "wax", engrave: "", font: "serif", extras: {}, colors: ["maple", "walnut", "cherry", "purple"] };
 let BARE = false, STEP = 1, VIEW = "top", SURF = "linen", lastTot = null, strokes = [], PLAN = null;
@@ -299,13 +300,15 @@ function renderGames() {
   const card = ([g, gm]) => {
     const c = CARD[g] || {}, d = { game: g, size: c.size || gm.def, thick: "0.75", wood: c.wood || "walnut", fill: c.fill || "none", pieces: [], colors: c.colors, lightWood: c.lightWood || "maple", darkWood: "walnut" };
     const sizes = Object.values(GAME.sizes[g]), from = GAME.perColor.includes(g) ? Math.min(...sizes.map(s => s[1])) * 2 : Math.min(...sizes.map(s => s[1]));
-    return `<div class="gcw">${gm.rib ? `<span class="rib">${gm.rib}</span>` : ""}<button class="gc" data-g="${g}"><div class="pv">${partSVG(hero(plan(d)), { pad: 6, fill: c.fill })}</div><div class="tb"><b>${gm.n}</b><span>${gm.blurb}</span><em>from ${money(from)}</em></div></button></div>`;
+    return `<div class="gcw">${gm.rib ? `<span class="rib">${gm.rib}</span>` : ""}<button class="gc" data-g="${g}"><div class="pv">${partSVG(hero(plan(d)), { pad: 6, fill: c.fill })}</div><div class="tb">${gm.for ? `<small class="for">For ${esc(gm.for)}</small>` : ""}<b>${gm.n}</b><span>${gm.blurb}</span><em>from ${money(from)}</em></div></button></div>`;
   };
   const list = Object.entries(GAMES);
-  $("games").innerHTML = `<div class="cat-h"><h2>Modern game night</h2><p>Meeples, hex maps, word games and gear for the games you already love.</p></div>
+  $("games").innerHTML = `<div class="cat-h"><h2>For the games you love</h2><p>Made to fit the games already on your shelf: island-settling, train-route, tile-laying, word games and miniature wargames.</p></div>
+    <div class="games">${list.filter(([, g]) => g.cat === "fans").map(card).join("")}</div>
+    <div class="cat-h second"><h2>Game night gear</h2><p>Dice trays, card caddies and hex maps for any table.</p></div>
     <div class="games">${list.filter(([, g]) => g.cat === "modern").map(card).join("")}</div>
     <div class="cat-h second"><h2>The classics</h2><p>Heirloom boards with pieces cut to match.</p></div>
-    <div class="games">${list.filter(([, g]) => g.cat !== "modern").map(card).join("")}</div>`;
+    <div class="games">${list.filter(([, g]) => g.cat === "classic").map(card).join("")}</div>`;
   document.querySelectorAll(".gc").forEach(b => b.onclick = () => { setGame(b.dataset.g); go(2); });
 }
 function chips(el, items, cur, on) { $(el).innerHTML = items.map(([k, label]) => `<button class="chip${k === cur ? " on" : ""}" data-k="${k}">${label}</button>`).join(""); $(el).querySelectorAll(".chip").forEach(b => b.onclick = () => on(b.dataset.k)); }

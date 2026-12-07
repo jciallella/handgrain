@@ -96,11 +96,14 @@ export const GAME = {
     hexmap:     { p12: ["12 tiles", 65, 0], p24: ["24 tiles", 115, 0], p36: ["36 tiles", 155, 0] },
     words:      { full: ["Full set: board, 100 tiles, 4 racks", 249, 139], board: ["Board only", 139], racks: ["Tile racks, set of 4", 45] },
     dice:       { round: ['Round 8"', 65], hex: ['Hex 8½"', 69], rect: ['Rectangle 10×7"', 75] },
-    caddy:      { duo: ['Duo 12×7"', 85], quad: ['Quad 17×9"', 109] }
+    caddy:      { duo: ['Duo 12×7"', 85], quad: ['Quad 17×9"', 109] },
+    move:       { b25: ["25 mm · 3 trays of 10", 35], b28: ["28.5 mm · 3 trays of 10", 35], b32: ["32 mm · 3 trays of 10", 39], b40: ["40 mm · 4 trays of 6", 39], cav: ["25×50 mm · 3 trays of 5", 35] },
+    objectives: { six: ["Set of 6 markers", 29], ten: ["Set of 10 markers", 45] },
+    rails:      { five: ["5 player caddies", 145, 0] }
   },
-  perColor: ["meeple"], fixedT: ["meeple", "hexmap"],
+  perColor: ["meeple"], fixedT: ["meeple", "hexmap", "move", "objectives", "rails"],
   names: { crib: "Cribbage board", chess: "Chess & checkers board", backgammon: "Backgammon board", mancala: "Mancala board", go: "Go board", tafl: "Tafl board", morris: "Nine Men's Morris board",
-    meeple: "Meeple set", island: "Island hex set", hexmap: "Hex terrain tiles", words: "Word game set", dice: "Dice tray", caddy: "Card & token caddy" },
+    meeple: "Meeple set", island: "Island hex set", hexmap: "Hex terrain tiles", words: "Word game set", dice: "Dice tray", move: "Wargame movement trays", objectives: "Objective markers", rails: "Train-route car caddies", caddy: "Card & token caddy" },
   pieces: { chess: ["Flat chess set, 32 pieces", 109, ["chess"]], checkers: ["Checkers, 24 pieces", 39, ["chess"]], bg: ["Backgammon checkers, 30 pieces", 49, ["backgammon"]], tafl: ["Tafl pieces, 37", 49, ["tafl"]], morris: ["Morris pieces, 18", 25, ["morris"]] },
   // protective finish: game pieces don't touch food, so they can get a real, hard-wearing coat
   finishes: { wax: ["Hand-waxed (natural feel)", 0], unfinished: ["Unfinished (bare wood)", 0], lacquer: ["Satin lacquer (hard, protective)", 15] },
@@ -110,7 +113,7 @@ export const GAME = {
   extras: { pegs: ["Metal cribbage pegs, 6", 8.99], cards: ["Playing cards, 2 decks", 7.99], gems: ["Glass gems, 48", 7.99], stones: ["Glass Go stones, 361", 29.99], dice: ["4 dice + doubling cube", 6.99], bag: ["Cotton drawstring bag", 4.99], oil: ["Board care oil", 8.99],
     dice2: ["2 wooden dice", 3.99], felt: ["Felt liner, cut to fit", 6.99], rpg: ["Polyhedral dice set, 7", 9.99] },
   extrasFor: { crib: ["pegs", "cards", "oil"], chess: ["bag", "oil"], backgammon: ["dice", "bag", "oil"], mancala: ["gems", "bag", "oil"], go: ["stones", "oil"], tafl: ["bag", "oil"], morris: ["bag", "oil"],
-    meeple: ["bag"], island: ["dice2", "bag", "oil"], hexmap: ["bag", "oil"], words: ["bag", "oil"], dice: ["felt", "rpg", "oil"], caddy: ["cards", "oil"] }
+    meeple: ["bag"], island: ["dice2", "bag", "oil"], hexmap: ["bag", "oil"], words: ["bag", "oil"], dice: ["felt", "rpg", "oil"], caddy: ["cards", "oil"], move: ["bag"], objectives: ["bag", "dice"], rails: ["bag"] }
 };
 // input: { game, size, wood, thick, pieces:[], lightWood, darkWood, fill, engrave, extras:{id:qty} }
 export function quoteGame(d) {
