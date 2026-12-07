@@ -22,8 +22,12 @@ function renderOpts() {
   $("#oWood").innerHTML = PET.woods.map(k => { const w = WOOD(k); return `<button class="sw${X.wood === k ? " on" : ""}" data-k="wood" data-v="${k}"><i style="background:${w.img ? `url(img/wood/${w.img}.jpg) center/cover` : `linear-gradient(135deg,${w.base},${w.dark})`}"></i><span>${w.name}</span></button>`; }).join("");
   $$("[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; X = cleanPet({ ...X, [k]: b.dataset.v }); renderOpts(); if (k === "size" || k === "orient" || k === "edge") { fitPhoto(); } else render3(); summary(); });
 }
-function summary() { const q = quotePet(X); $("#lines").innerHTML = q.lines.map(l => `<div class="line"><span>${l[0]}</span><span>${money(l[1])}</span></div>`).join("") + `<div class="line"><span>Shipping + tax</span><span style="color:var(--ok)">Included</span></div>`; $("#grand").textContent = money(q.total); $("#mTot").textContent = money(q.total);
-  const [a, b] = boardIn(); $("#dims").textContent = `${a}″ × ${b}″ · 3/4″ thick`; }
+function summary() { const q = quotePet(X), box = document.querySelector(".opts");
+  const opts = HGCheckout.readOpts(box).filter(o => !/photo|frame/i.test(o.k));
+  const fin = [[`Handgrain Sweep brush ${HGSite.tip("A tiny brush for the corners of your carving. Firm bristles on one end, a walnut scraper on the other.", "img/store/sweep-brush.jpg")}`, `<span style="color:var(--ok)">Free</span>`], ["Shipping + tax", `<span style="color:var(--ok)">Included</span>`]];
+  const L = $("#lines"); L.innerHTML = HGCheckout.summaryHTML({ title: "Pet portrait", price: q.total, opts, fin, total: q.total });
+  HGCheckout.bindSummary(L, i => HGCheckout.goCard(box, i), () => {}); $("#grand").textContent = money(q.total); $("#mTot").textContent = money(q.total);
+  const [a, b] = boardIn(); $("#dims").textContent = `Size: ~${Math.round(a*2)/2}″ × ${Math.round(b*2)/2}″  ·  Thickness: 3/4″`; }
 
 /* ---------- photo in ---------- */
 function loadFile(f) {

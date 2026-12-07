@@ -99,7 +99,7 @@ input:focus{outline:none;border-color:var(--oak)}
 .note{color:var(--muted);font-size:.85rem;margin-top:1rem}
 .sub{display:none}.sub.on{display:block}
 .wiz-nav{margin-top:auto;padding-top:2rem;display:flex;justify-content:space-between}
-.summary{display:grid;grid-template-columns:auto 1fr;gap:.4rem 1rem}
+.summary:not(:has(.hgsum)){display:grid;grid-template-columns:auto 1fr;gap:.4rem 1rem}
 .summary dt{color:var(--muted)}.summary dd{text-align:right}
 .total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:1rem;padding-top:1rem}
 .share{display:flex;gap:.5rem;margin-top:.6rem}.share .btn{flex:1;padding:.7rem .4rem;font-size:.9rem}

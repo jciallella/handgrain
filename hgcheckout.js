@@ -7,6 +7,21 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const css = `
   .hgco{margin-top:12px}
+  @keyframes hgpulse{0%{box-shadow:0 0 0 0 #c89b6a88}100%{box-shadow:0 0 0 14px #c89b6a00}}.hgpulse{animation:hgpulse 1.2s ease-out 1}
+  .hgco-hr{border:0;border-top:1px solid #e3d8c7;margin:18px 0 14px}
+  .hgsum .eyebrow{margin-top:6px!important;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8a7a68;margin:0 0 8px;font-weight:600}
+  .hgsum .it-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0 0 8px;border-bottom:1px solid #e3d8c7;margin-bottom:4px}
+  .hgsum .it-h b{font-family:var(--serif,Georgia);font-size:21px;font-weight:600;color:#2b241d}.hgsum .it-h span{font-weight:600;font-size:15px}
+  .hgsum .hgo{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:6px 0;font-size:13.5px;border-bottom:1px dashed #e8dfd2}
+  .hgsum .hgo .k{color:#8a7a68;min-width:72px}.hgsum .hgo .v{color:#2b241d;font-weight:500;overflow-wrap:break-word;min-width:0}
+  .hgsum .hgo .acts{display:flex;gap:4px;align-items:center}.hgsum .hgo .pr{font-size:12.5px;color:#5d5144;margin-right:4px;white-space:nowrap}
+  .hgsum .hgo button{font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;border:1px solid #e3d8c7;background:#fbf8f3;color:#5d4630;border-radius:999px;padding:3px 9px;transition:.15s}
+  .hgsum .hgo button:hover{border-color:#c89b6a;background:#fff}.hgsum .hgo button.rm{padding:3px 7px;color:#9a5a45}
+  .hgsum .fin{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:14px;border-bottom:1px dashed #e3d8c7}
+  .hgsum .fin.last{border-bottom:1px solid #e3d8c7;padding-bottom:14px}
+  .hgsum .tot2{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 4px;font-family:var(--serif,Georgia);font-weight:600;font-size:36px;color:#2b241d;line-height:1}
+  .hgsum .tot2 small{display:block;font:500 12.5px Inter,sans-serif;color:#3f7a46;margin-top:6px;letter-spacing:0}
+  @media(max-width:600px){.hgsum .tot2{font-size:30px}}
   .hgco-go{width:100%;padding:14px;font-size:16px;border-radius:999px;border:0;background:#2b241d;color:#f6f1e9;font:inherit;font-weight:700;cursor:pointer;transition:background .3s,transform .15s}
   .hgco-go:hover{filter:brightness(1.1)}.hgco-go:active{transform:scale(.99)}.hgco-go:disabled{opacity:.7;cursor:default}
   .hgco.open .hgco-go{background:#3f7a46}
@@ -77,7 +92,7 @@
     lock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
     check: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
   };
-  const shareHTML = () => `<div class="hgshare"><p class="hs-h">Not ready yet? Keep your design</p><div class="hs-row"><button type="button" class="hs-share" data-hs="share">${ICON.share}Share</button><button type="button" class="hs-save" data-hs="save">${ICON.save}Save image</button><button type="button" class="hs-copy" data-hs="bookmark">${ICON.bookmark}Bookmark</button></div></div>`;
+  const shareHTML = () => `<div class="hgshare"><p class="hs-h">Not ready yet? Keep your design:</p><div class="hs-row"><button type="button" class="hs-share" data-hs="share">${ICON.share}Share</button><button type="button" class="hs-save" data-hs="save">${ICON.save}Save image</button><button type="button" class="hs-copy" data-hs="bookmark">${ICON.bookmark}Bookmark</button></div></div>`;
   /* share sheet: every network, plus the phone's own share menu where there is one */
   function shareSheet(h) {
     document.querySelector(".hgss")?.remove();
@@ -123,19 +138,19 @@
     if (S.stage === "done") { el.innerHTML = S.doneHTML; return; }
     if (S.stage === "paying" && el.querySelector(".hgco-pay iframe")) return;
     const t = money(o.total()), n21 = o.needs21 && o.needs21() && !(window.HGSite?.is21 && HGSite.is21()), demo = !live();
-    el.innerHTML = `<div class="hgco${S.open ? " open noanim" : ""}">
-      <div class="hgco-panel"><div class="hgco-in"><form class="hgco-f" novalidate>
+    el.innerHTML = `<div class="hgco${S.open ? " open noanim" : ""}"><p class="hgco-allin"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span><b>One price, all in.</b> What you see is what you pay. Nothing added at checkout.</span></p>
+      <button type="button" class="hgco-go">${S.open ? "Purchase now · " + t : "Checkout · " + t}</button><div class="hgco-panel"><div class="hgco-in"><form class="hgco-f" novalidate>
         <input type="text" name="name" placeholder="Full name" autocomplete="name" value="${esc(S.f.name)}">
         <input type="email" name="email" placeholder="Email for your receipt and photos" autocomplete="email" value="${esc(S.f.email)}">
         ${demo ? `<input type="text" name="addr" placeholder="Street address" autocomplete="street-address" value="${esc(S.f.addr)}">
         <div class="row2"><input type="text" name="city" placeholder="City" autocomplete="address-level2" value="${esc(S.f.city)}"><input type="text" name="zip" placeholder="State + ZIP" autocomplete="postal-code" value="${esc(S.f.zip)}"></div>` : ""}
         ${n21 ? `<label class="hgco-21"><input type="checkbox" name="age21" ${S.f.age21 ? "checked" : ""}> I'm 21 or older</label>` : ""}
         <p class="hgco-fine">${ICON.lock}${demo ? "Secure checkout by Stripe. Demo mode until Stripe is connected." : "Next: shipping and card, right here. Secure checkout by Stripe."}</p>
-      </form><div class="hgco-msg"></div><div class="hgco-pay"></div></div></div><p class="hgco-allin"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span><b>One price, all in.</b> What you see is what you pay. Nothing added at checkout.</span></p><ul class="hgco-trust">
+      </form><div class="hgco-msg"></div><div class="hgco-pay"></div></div></div><hr class="hgco-hr"><ul class="hgco-trust">
         <li><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><b>Secure checkout</b>Powered by Stripe</span></li>
         <li><a href="guarantee.html" target="_blank" style="display:contents"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span><b>Lifetime guarantee</b>Cracks &amp; splits, we fix!</span></a></li>
         <li><svg viewBox="0 0 24 24"><path d="M4 9h11a5 5 0 0 1 0 10H9"/><path d="M8 5L4 9l4 4"/></svg><span><b>30-day returns</b>On ready-made pieces</span></li>
-        <li><svg viewBox="0 0 24 24"><path d="M3 20c3-1 4-4 7-4s2 3 5 3 4-3 6-4"/><path d="M14 4l5 5-8 8-5 1 1-5z"/></svg><span><b>Maker's mark</b>Branded on the back</span></li></ul><button type="button" class="hgco-go">${S.open ? "Purchase now · " + t : "Checkout · " + t}</button></div>`;
+        <li><svg viewBox="0 0 24 24"><path d="M3 20c3-1 4-4 7-4s2 3 5 3 4-3 6-4"/><path d="M14 4l5 5-8 8-5 1 1-5z"/></svg><span><b>Maker's mark</b>Branded on the back</span></li></ul></div>`;
     const box = el.querySelector(".hgco"), btn = box.querySelector(".hgco-go"), form = box.querySelector("form"), msg = box.querySelector(".hgco-msg");
     requestAnimationFrame(() => box.classList.remove("noanim"));
     form.addEventListener("input", e => { const i = e.target; S.f[i.name] = i.type === "checkbox" ? i.checked : i.value; i.classList.remove("bad"); });
@@ -163,5 +178,28 @@
     };
   }
   const locked = S => S && (S.stage === "paying" || S.stage === "done");
-  window.HGCheckout = { mount, locked, shareHTML, bindShare, ICON, live };
+  // Shared order summary: OPTIONS, the item name, each choice with Change / remove, then the all-in lines and the total.
+  // o: { title, price, opts:[{k, v, pr?, go?, rm?}], extra:html, fin:[[label, html]], total, note }
+  function summaryHTML(o) {
+    let h = `<div class="hgsum"><p class="eyebrow">Options</p><div class="it-h"><b>${esc(o.title)}</b>${o.price != null ? `<span>${money(o.price)}</span>` : ""}</div>`;
+    for (const x of o.opts || []) h += `<div class="hgo"><span class="k">${esc(x.k)}</span><span class="v">${esc(x.v)}</span><span class="acts">${x.pr ? `<span class="pr">${x.pr}</span>` : ""}${x.go != null ? `<button type="button" data-sgo="${esc(x.go)}">Change</button>` : ""}${x.rm != null ? `<button type="button" class="rm" data-srm="${esc(x.rm)}" aria-label="Remove ${esc(x.k)}">✕</button>` : ""}</span></div>`;
+    h += o.extra || "";
+    (o.fin || []).forEach((f, i, a) => h += `<div class="fin${i === a.length - 1 ? " last" : ""}"><span>${f[0]}</span><span>${f[1]}</span></div>`);
+    return h + (o.total == null ? "" : `<div class="tot2"><span>Total</span><span class="tv"${o.totId ? ` id="${o.totId}"` : ""}>${money(o.total)}</span></div>`) + `</div>`;
+  }
+  function bindSummary(root, go, rm) { root.querySelectorAll("[data-sgo]").forEach(b => b.onclick = () => go(b.dataset.sgo)); root.querySelectorAll("[data-srm]").forEach(b => b.onclick = () => rm(b.dataset.srm)); }
+  // read the choices straight off a builder's option cards (.card > h3 + .on chips/tiles, selects, text inputs)
+  function readOpts(box) {
+    return [...box.querySelectorAll(":scope > .card, :scope > section")].map((c, i) => {
+      const k = (c.querySelector("h3")?.textContent || "").replace(/^\s*\d+\s*/, "").replace(/[?●•]/g, "").trim();
+      const on = [...c.querySelectorAll(".on")].filter(e => !e.closest(".tip")).map(e => (e.querySelector("b,strong")?.textContent || e.getAttribute("title") || e.textContent).replace(/\$[\d,]+.*$/, "").replace(/\s+/g, " ").replace(/[\s+]+$/, "").trim()).filter(Boolean);
+      const sel = [...c.querySelectorAll("select")].map(x => x.options[x.selectedIndex]?.text).filter(Boolean);
+      const txt = [...c.querySelectorAll("input[type=text],textarea")].map(x => x.value.trim()).filter(Boolean);
+      const v = [...on, ...txt.map(t => `"${t}"`), ...(txt.length ? sel : [])].join(" · ");
+      return { k, v: v || (c.querySelector("input[type=text],textarea") ? "None" : ""), go: String(i), rm: txt.length ? String(i) : null };
+    }).filter(o => o.k && o.v);
+  }
+  function goCard(box, i) { const c = box.querySelectorAll(":scope > .card, :scope > section")[+i]; if (!c) return; c.scrollIntoView({ behavior: "smooth", block: "center" }); c.classList.add("hgpulse"); setTimeout(() => c.classList.remove("hgpulse"), 1400); }
+  function clearCard(box, i) { const c = box.querySelectorAll(":scope > .card, :scope > section")[+i]; c?.querySelectorAll("input[type=text],textarea").forEach(x => { x.value = ""; x.dispatchEvent(new Event("input", { bubbles: true })); }); }
+  window.HGCheckout = { summaryHTML, bindSummary, readOpts, goCard, clearCard, mount, locked, shareHTML, bindShare, ICON, live };
 })();

@@ -300,12 +300,14 @@ function placeLabel() {
   return `${Math.abs(la).toFixed(3)}°${la >= 0 ? "N" : "S"}, ${Math.abs(lo).toFixed(3)}°${lo >= 0 ? "E" : "W"}`;
 }
 function summary() {
-  const w = C.woods.find(x => x.id === T.wood), [a, b] = boardIn();
-  const rows = [["Board", "Topo Map"], ["Place", placeLabel()], ["Covers", G.area || "—"], ["Size", `${a}×${b}" · ${thickOf().n} thick`], ["Wood", w.name],
-    ["Carve", T.style === "st" ? "Stepped" : "Smooth"], ["Edge", T.edge === "f" ? "Framed rim" : "Natural edge"], ["Color", T.paint ? `Hand-painted, ${T.bands} colors` : P.TOPO.finish[X.finish].n],
-    ...(X.resin ? [["Water", P.TOPO.resin[X.resin]]] : []), ...(X.eng.where ? [["Words", P.topoSummary({ ...T, x: X }).engrave]] : [])];
-  const esc = v => String(v).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
-  $(".summary").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+  const w = C.woods.find(x => x.id === T.wood), [a, b] = boardIn(), r = v => Math.round(v * 2) / 2;
+  const opts = [{ k: "Place", v: placeLabel(), go: "0" }, { k: "Covers", v: G.area || "—", go: "0" }, { k: "Size", v: `~${r(a)}″ × ${r(b)}″ · ${thickOf().n.replace('"', "″")} thick`, go: "1" }, { k: "Wood", v: w.name, go: "2" },
+    { k: "Carve", v: T.style === "st" ? "Stepped" : "Smooth", go: "3" }, { k: "Edge", v: T.edge === "f" ? "Framed rim" : "Natural edge", go: "3" },
+    { k: "Color", v: T.paint ? `Hand-painted, ${T.bands} colors` : P.TOPO.finish[X.finish].n, go: "3" },
+    ...(X.resin ? [{ k: "Water", v: P.TOPO.resin[X.resin], go: "3", rm: "resin" }] : []), ...(X.eng.where ? [{ k: "Words", v: P.topoSummary({ ...T, x: X }).engrave, go: "4", rm: "eng" }] : [])];
+  const el = $(".summary"), t = price();
+  el.innerHTML = HGCheckout.summaryHTML({ title: "Topo map", price: t, opts, fin: [[`Handgrain Sweep brush`, `<span style="color:#3f7a46">Free</span>`], ["Shipping + tax", `<span style="color:#3f7a46">Included</span>`]], total: t });
+  HGCheckout.bindSummary(el, n => go(+n), k => { if (k === "resin") X.resin = ""; if (k === "eng") X.eng.where = ""; rebuild(); sync(); });
 }
 function go(n) {
   const was = step; step = Math.min(Math.max(n, 0), steps.length - 1); if (CO.stage === "done" && step !== steps.length - 1) { CO.stage = null; CO.open = false; } sync(); window.scrollTo({ top: 0, behavior: "smooth" });

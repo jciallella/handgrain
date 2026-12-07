@@ -534,7 +534,7 @@ const WOODS={
   spalted:{n:'Spalted maple',base:'#e3d6bd',dark:'#2e2a26',m:1.45,img:'spalted',contrast:1},
   purple:{n:'Purpleheart',base:'#7b3e6c',dark:'#361330',m:1.5,img:'purpleheart'},
   shedua:{n:'Shedua',base:'#a06a3a',dark:'#4f2e14',m:1.55,img:'shedua',contrast:1},
-  burl:{n:'Burl',base:'#c58f50',dark:'#5b3415',m:2.56,img:'burl',contrast:1,premium:1}
+  burl:{n:'Burl',base:'#c58f50',dark:'#5b3415',m:2.08,img:'burl',contrast:1,premium:1}
 };
 const THICK={'0.5':{n:'1/2"',mm:12.7,m:0.9,why:'Light and slim. Pockets go 8.7 mm deep, so a lighter sits a little proud.'},'0.75':{n:'3/4"',mm:19.05,m:1,why:'The standard. 13 mm pockets hold a lighter flush and papers upright.'},'0.875':{n:'7/8"',mm:22.225,m:1.08,why:'Heavy and premium. Deepest pockets (15.5 mm) and a solid feel in the hand.'}};
 const maxDepth=(s=st)=>{const T=THICK[s.thick].mm;return T-Math.max(4,T*0.3);};
@@ -1310,9 +1310,9 @@ var TIERS=[
   cfg:{size:'medium',wood:'walnut',thick:'0.75',style:'classic',zone:'bottom',items:['bic','rawkss','g25','cvs','pokers','scissors'],buy:false,extras:{},engrave:''},
   yes:['16×10" black walnut','Rolling station + card gutter','6 pockets, room for a grinder + CVault']},
  {id:'collector',n:'The Collector\'s Set',sub:'Everything, with a matching lid',img:'img/photos/tier-heirloom.jpg',fb:'img/photos/tray-burl.jpg',
-  cfg:{size:'large',wood:'walnut',thick:'0.875',style:'classic',zone:'bottom',items:['clipper','rawkss','zzkss','rawcones','g3','cvm','chika','bic','ash'],buy:true,extras:{stash:1,grinderWood:1,cardEng:1},engrave:'',lid:true},
+  cfg:{size:'large',wood:'walnut',thick:'0.875',style:'classic',zone:'bottom',items:['clipper','rawkss','zzkss','g3','cvm','chika','ash'],buy:true,extras:{stash:1,grinderWood:1,cardEng:1},engrave:'',lid:true},
   yes:['18×12" black walnut tray + matching lid from the same board','Magnet close, bookmatched when the wood allows','Stash box, wood-cap grinder, engraved card','Every pocket stocked with gear']},
- {id:'heirloom',n:'The Heirloom',sub:'One of a kind',img:'img/photos/tier-heirloom.jpg',fb:'img/photos/tray-burl.jpg',
+ {id:'heirloom',n:'The Heirloom',sub:'One of a kind · from $350',img:'img/photos/tier-heirloom.jpg',fb:'img/photos/tray-burl.jpg',
   cfg:{size:'large',wood:'burl',thick:'0.875',style:'classic',zone:'bottom',items:['bic','rawkss','zzkss','rawcones','g3','cvm','chika','pokers','ash'],buy:false,extras:{},engrave:''},
   yes:['18×12" figured burl, 7/8" thick','9 pockets incl. an ash well','The rarest wood we cut']}
 ];
@@ -1354,10 +1354,15 @@ function renderCart(flash){
   const row=(l,p,sub)=>'<div class="line'+(sub?' sub':'')+'"><span>'+esc(l)+'</span><span>'+money(p)+'</span></div>';
   const th_=k=>k?'<span class="th" data-info="'+k+'"><img alt="" src="'+GEARIMG(CAT[k]?CAT[k].img:EXTRAS[k].img)+'"></span>':'';
   const tier=st.tier&&TIERS?TIERS.find(t=>t.id===st.tier):null;
-  let h='<div class="card cart"><div class="cart-h"><h2>Your order</h2>'+(tier?'<span class="badge">'+tier.n+'</span>':'')+'</div>';
-  h+='<div class="cs"><div class="cs-h"><b>Your tray</b><span>'+money(q.boardTotal)+'</span></div>'+row(sz.n+' '+sz.d+' · '+th.n+' · '+wd.n,q.board[0][1]);
-  q.board.slice(1).forEach(l=>h+=row(l[0],l[1],true));
-  h+='<details class="incl"><summary>✓ Included with every tray</summary><ul><li>Rolling station: deck, sweep ramp, card gutter</li><li>Your first 6 pockets, with finger scoops</li><li>Rounded, hand-sanded edges</li><li>A Handgrain Sweep brush for the pockets</li><li>Food-safe oil &amp; wax finish</li></ul></details></div>';
+  let h='<div class="card cart"><div class="cart-h"><h2>Your order</h2></div>';
+  const lidL=q.board.find(l=>/lid/i.test(l[0])),pkL=q.board.find(l=>/pocket/i.test(l[0])),engL=q.board.find(l=>/engrav/i.test(l[0])),styL=q.board.find(l=>/butcher|river/i.test(l[0]));
+  const so=[{k:'Size',v:sz.n+' '+sz.d,go:'2'},{k:'Wood',v:wd.n,go:'2'},{k:'Thickness',v:th.n,go:'2'}];
+  if(st.style!=='classic')so.push({k:'Style',v:STYLES[st.style].n,pr:styL?'+'+money(styL[1]):'',go:'2'});
+  so.push({k:'Pockets',v:onItems().length+' pockets',pr:pkL?'+'+money(pkL[1]):'',go:'3'});
+  if(st.lid)so.push({k:'Lid',v:'Matching lid'+(st.bookmatch?' · bookmatched':''),pr:lidL?'+'+money(lidL[1]):'',go:'3',rm:'lid'});
+  if((st.engrave||'').trim())so.push({k:'Engraving',v:'"'+st.engrave.trim()+'"',pr:engL?'+'+money(engL[1]):'',go:'4',rm:'engrave'});
+  h+=HGCheckout.summaryHTML({title:tier?tier.n:'Custom rolling tray',price:q.boardTotal,opts:so});
+  h+='<div class="cs" style="border:0;margin:0;padding:6px 0 2px"><details class="incl"><summary>✓ Included with every tray</summary><ul><li>Rolling station: deck, sweep ramp, card gutter</li><li>Your first 6 pockets, with finger scoops</li><li>Rounded, hand-sanded edges</li><li>A Handgrain Sweep brush for the pockets</li><li>Food-safe oil &amp; wax finish</li></ul></details></div>';
   h+='<div class="cs"><div class="cs-h"><b>Gear we add to your pockets</b><span>'+money(buyT)+'</span></div>';
   if(!buying.length)h+='<p class="empty">'+(have.length?'You\'re bringing all your own gear.':'No gear pockets yet.')+'</p>';
   buying.forEach(it=>{const p=product(it),k=it.kind==='cat'?it.cat:null;h+='<div class="gear">'+th_(k)+'<span class="nm">'+esc(p.n)+'<small>Goes in its pocket</small></span><span class="pr">'+money(p.p)+'</span><button class="x" data-have="'+it.u+'" title="I already have one" aria-label="Remove, I have one">✕</button></div>';});
@@ -1366,8 +1371,7 @@ function renderCart(flash){
   h+='</div><div class="cs"><div class="cs-h"><b>Add-ons</b><span>'+money(exT)+'</span></div>';
   if(!sel.length)h+='<p class="empty">Nothing yet. <a href="#addons">See add-ons</a></p>';
   sel.forEach(([k,n])=>{const e=EXTRAS[k];h+='<div class="gear">'+th_(k)+'<span class="nm">'+esc(e.n)+'<small>'+money(e.p)+' each</small></span><span class="qty"><button data-x="'+k+'" data-d="-1" aria-label="Remove one">−</button><span>'+n+'</span><button data-x="'+k+'" data-d="1" aria-label="Add one">+</button></span></div>';});
-  h+='</div><div class="tot"><div><span>Subtotal</span><span>'+money(q.sub)+'</span></div><div><span>Shipping</span><span>'+(q.ship?money(q.ship):'Free')+'</span></div>'+
-    '<div class="grand"><span>Total</span><span id="totv">'+money(lastTot??q.total)+'</span></div></div>';
+  h+='</div>'+HGCheckout.summaryHTML({title:'',opts:[],fin:[['Shipping + tax','<span style="color:#3f7a46">'+(q.ship?money(q.ship):'Included')+'</span>']],total:lastTot??q.total,totId:'totv'}).replace('<p class="eyebrow">Options</p><div class="it-h"><b></b></div>','');
   const needs21=buying.length>0||sel.some(([k])=>!['oil','card','cardEng','sweep'].includes(k));
   h+='<div id="coBox"></div>'+HGCheckout.shareHTML();
   h+='<div class="muted" style="margin-top:10px;font-size:12px">Ships in as little as 7 days. Rolling accessories are sold for tobacco use only; you must be 21+ to order gear.</div></div>';
@@ -1379,6 +1383,7 @@ function renderCart(flash){
   C_.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const it=st.items.find(i=>i.u===+b.dataset.buy);it.buy=true;renderCart();renderSel&&renderSel();});
   C_.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.x;st.extras[k]=Math.max(0,(st.extras[k]||0)+ +b.dataset.d);renderCart();renderAddons();});
   C_.querySelectorAll('[data-info]').forEach(el=>el.onclick=()=>showInfo(el.dataset.info));
+  HGCheckout.bindSummary(C_,n=>hgGo(+n),k=>{if(k==='lid'){st.lid=false;renderLid&&renderLid();}if(k==='engrave'){st.engrave='';$('engrave').value='';}renderAll();renderCart();window.v3dUpdate&&window.v3dUpdate();});
   if($('cardTx'))$('cardTx').oninput=e=>st.cardText=e.target.value;
   HGCheckout.mount($('coBox'),{state:(window.CO_T=window.CO_T||{}),total:()=>quote().total,needs21:()=>needs21,purchase:info=>window.hgPurchase(info)});
   HGCheckout.bindShare(C_,{share:hgShare,save:hgSnap,copy:hgCopy,url:()=>tShareUrl()});
@@ -1622,7 +1627,7 @@ function build(reframe){
     if(st.lidView==='on')lid.position.set(0,T+0.4,0);else lid.position.set(W+40,0,0);
     group.add(lid);}
   if(reframe)frame(false);
-  document.getElementById('v3msg').textContent=(mode==='loaded'?'Loaded':'Empty')+' · '+SIZES[st.size].d+' · '+wd.n+' · '+THICK[st.thick].n+' thick';
+  document.getElementById('v3msg').textContent='Size: ~'+SIZES[st.size].d.replace('×','″ × ').replace('"','″')+'  ·  Thickness: '+THICK[st.thick].n.replace('"','″')+'  ·  '+wd.n;
 }
 window.v3dUpdate=()=>{if(!started)return;clearTimeout(timer);timer=setTimeout(()=>build(false),250);};
 

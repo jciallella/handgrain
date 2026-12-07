@@ -44,6 +44,7 @@ const svgShape = (kind, k) => {
 const ICON_SVG = { none: "", house: "M6 30V18L22 6l16 12v12H28V22h-12v8z", mountain: "M4 30 15 12 21 20 28 8 40 30", wave: "M4 18q6-8 12 0t12 0 12 0M4 28q6-8 12 0t12 0 12 0", leaf: "M8 32C8 14 22 8 36 8 36 22 30 32 8 32ZM8 32 30 12",
   sun: "M22 13a7 7 0 1 0 .1 0M22 3v5M22 36v5M3 22h5M36 22h5M9 9l3 3M32 32l3 3M9 35l3-3M32 12l3-3", paw: "M16 30a6 5 0 1 0 12 0a6 5 0 1 0-12 0M10 20a2.6 3 0 1 0 .1 0M17 14a2.6 3 0 1 0 .1 0M27 14a2.6 3 0 1 0 .1 0M34 20a2.6 3 0 1 0 .1 0",
   star: "M22 4l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z", tree: "M22 4l11 14h-6l9 11H25v8h-6v-8H8l9-11h-6z", heart: "M22 37C10 28 5 22 5 15a8 8 0 0 1 17-4 8 8 0 0 1 17 4c0 7-5 13-17 22z" };
+const rIn = v => { const r = Math.round(+v * 2) / 2; return Number.isInteger(r) ? r : r.toFixed(1); };
 const iconTile = k => (k === "snow" ? `<svg viewBox="0 0 44 44"><path d="M22 4v36M6 13l32 18M6 31l32-18M18 6l4 4 4-4M18 38l4-4 4 4" fill="none" stroke="#5a3d26" stroke-width="2.2" stroke-linecap="round"/></svg>` : iconTileB(k));
 const iconTileB = k => `<svg viewBox="0 0 44 44"><path d="${ICON_SVG[k]}" fill="none" stroke="#5a3d26" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${k === "none" ? '<text x="22" y="27" font-size="11" text-anchor="middle" fill="#9a8b7a">none</text>' : ""}</svg>`;
 const SHIPDOT = ` <i class="tipdot" tabindex="0" data-tip="Shipping is built into every price. Bigger pieces cost a little more because they&#39;re heavier to ship, and we use our own discounted rates to keep it as low as we can. One number, all in." aria-label="About shipping">?</i>`;
@@ -177,17 +178,23 @@ function draw() {
   const p = makePart(KIND, D); lastP = p; if (VIEW !== "layout") { clearTimeout(d3t); d3t = setTimeout(draw3, 180); }
   $("#pv").innerHTML = partSVG(p);
   const inW = (p.W / 25.4).toFixed(1).replace(/\.0$/, ""), inH = (p.H / 25.4).toFixed(1).replace(/\.0$/, "");
-  $("#dims").textContent = `${inW}″ × ${inH}″ · ${KIND === "ornament" ? "3/8" : "3/4"}″ thick`;
+  $("#dims").textContent = `Size: ~${rIn(inW)}″ × ${rIn(inH)}″  ·  Thickness: ${KIND === "ornament" ? "3/8" : "3/4"}″`;
 }
 function summary() {
-  const q = quoteMake(KIND, D);
-  $("#lines").innerHTML = q.lines.map(l => `<div class="line"><span>${esc(l[0])}</span><span>${money(l[1])}</span></div>`).join("") + (["ornament", "plaque"].includes(KIND) ? "" : `<div class="line"><span>Handgrain Sweep brush ${HGSite.tip("A tiny brush for the corners of your pockets. Firm bristles on one end, a walnut scraper on the other.", "img/store/sweep-brush.jpg")}</span><span style="color:var(--ok)">Free</span></div>`) + `<div class="line"><span>Shipping + tax</span><span style="color:var(--ok)">Included</span></div>`;
+  const q = quoteMake(KIND, D), box = $("#opts");
+  const title = KIND === "flight" ? M.layouts[D.layout][0] + (D.layout === "sig" ? "" : " flight tray") : M.name;
+  const opts = HGCheckout.readOpts(box).filter(o => o.v !== title).map(o => {
+    const ln = q.lines.find((l, i) => i > 0 && l[0].toLowerCase().startsWith(o.k.toLowerCase().split(" ")[0]));
+    return ln ? { ...o, pr: "+" + money(ln[1]) } : o; });
+  const fin = (["ornament", "plaque"].includes(KIND) ? [] : [[`Handgrain Sweep brush ${HGSite.tip("A tiny brush for the corners of your pockets. Firm bristles on one end, a walnut scraper on the other.", "img/store/sweep-brush.jpg")}`, `<span style="color:var(--ok)">Free</span>`]]).concat([["Shipping + tax", `<span style="color:var(--ok)">Included</span>`]]);
+  const L = $("#lines"); L.innerHTML = HGCheckout.summaryHTML({ title, price: q.total, opts, fin, total: q.total });
+  HGCheckout.bindSummary(L, i => HGCheckout.goCard(box, i), i => HGCheckout.clearCard(box, i));
   $("#grand").textContent = money(q.total); $("#mTot").textContent = money(q.total);
 }
 
 /* ---------- surfaces ---------- */
 function surfBar() {
-  const b = $("#surfs"); b.innerHTML = `<span>${KIND === "plaque" ? "On a wall:" : "On a table:"}</span>` + surfs.map(([k, n, css]) => `<button title="${n}" aria-label="${n}" data-sf="${k}" style="background:${css}"></button>`).join("");
+  const b = $("#surfs"); b.innerHTML = `<span>${KIND === "plaque" ? "Background:" : "Background:"}</span>` + surfs.map(([k, n, css]) => `<button title="${n}" aria-label="${n}" data-sf="${k}" style="background:${css}"></button>`).join("");
   b.querySelectorAll("[data-sf]").forEach(x => x.onclick = () => { surf = x.dataset.sf; if (VIEW === "layout") paintSurf(); draw(); });
   paintSurf();
 }

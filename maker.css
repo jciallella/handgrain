@@ -110,3 +110,5 @@ input.big{font-size:26px;font-family:var(--serif);letter-spacing:.04em;padding:1
 @media(max-width:700px){.mhero{min-height:auto;padding-top:46vw}.mhero img{object-position:60% 0;height:62vw;bottom:auto}
   .mhero:after{background:linear-gradient(180deg,rgba(18,12,7,0) 0,rgba(18,12,7,0) 34vw,rgba(18,12,7,.96) 62vw,#140d08 100%)}
   .mhero .in{padding-top:6vw;padding-bottom:9vw}}
+
+.card.sum>.grand{display:none}

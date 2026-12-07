@@ -36,7 +36,7 @@ export function priceBoard(d) {
 /* ---------- custom-fit rolling trays (tray.html) ---------- */
 export const TRAY = {
   sizes:  { pocket: ["Pocket 9×6\"", 65], small: ["Small 12×8\"", 90], medium: ["Medium 16×10\"", 110], large: ["Large 18×12\"", 150], xl: ["XL 18×15\"", 185] },   // big pieces include their (heavier) shipping
-  woods:  { maple: ["Hard maple", 1], oak: ["White oak", 1], cherry: ["Cherry", 1.15], walnut: ["Black walnut", 1.35], spalted: ["Spalted maple", 1.45], purple: ["Purpleheart", 1.5], shedua: ["Shedua", 1.55], burl: ["Burl", 2.56] },
+  woods:  { maple: ["Hard maple", 1], oak: ["White oak", 1], cherry: ["Cherry", 1.15], walnut: ["Black walnut", 1.35], spalted: ["Spalted maple", 1.45], purple: ["Purpleheart", 1.5], shedua: ["Shedua", 1.55], burl: ["Burl", 2.08] },
   thick:  { "0.5": ["1/2\"", 0.9], "0.75": ["3/4\"", 1], "0.875": ["7/8\"", 1.08] },
   styles: { classic: ["Classic", 0], butcher: ["Butcher block", 25], river: ["Resin river", 45] },
   rivers: { teal: "Ocean", purple: "Galaxy", green: "Moss" },
@@ -130,7 +130,7 @@ export function quoteGame(d) {
   const lw = TRAY.woods[d.lightWood] || TRAY.woods.maple, dw = TRAY.woods[d.darkWood] || TRAY.woods.walnut, pm = (lw[1] + dw[1]) / 2;
   const pieces = [...new Set(d.pieces || [])].filter(k => G.pieces[k] && G.pieces[k][2].includes(d.game)).map(k => [`${G.pieces[k][0]} · ${lw[0]} & ${dw[0]}`, r5(G.pieces[k][1] * pm)]);
   const ok = G.extrasFor[d.game] || [];
-  const extras = Object.entries(d.extras || {}).filter(([k, q]) => ok.includes(k) && q > 0).map(([k, q]) => [G.extras[k][0], Math.min(20, q | 0), +(G.extras[k][1] * Math.min(20, q | 0)).toFixed(2)]);
+  const extras = Object.entries(d.extras || {}).filter(([k, q]) => ok.includes(k) && q > 0).map(([k, q]) => [G.extras[k][0], Math.min(20, q | 0), +(G.extras[k][1] * Math.min(20, q | 0)).toFixed(2), k]);
   const boardTotal = board.reduce((a, b) => a + b[1], 0), piecesT = pieces.reduce((a, b) => a + b[1], 0), extrasT = +extras.reduce((a, b) => a + b[2], 0).toFixed(2);
   const sub = +(boardTotal + piecesT + extrasT).toFixed(2), sh = ship(sub);
   return { board, boardTotal, pieces, piecesT, extras, extrasT, sub, ship: sh, total: +(sub + sh).toFixed(2) };

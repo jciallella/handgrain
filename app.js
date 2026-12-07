@@ -233,7 +233,10 @@ function summary() {
   const rows = [["Board", { tray: "Rolling Tray", charcuterie: "Charcuterie", cutting: "Cutting Board", game: "Game Board" }[S.type] + (S.type === "game" && S.tier === "specific" ? ` · ${S.game}` : "")],
     ["Style", S.type === "cutting" ? (S.tier === "specific" ? "Chef's board" : "Classic slab") : S.type === "charcuterie" ? (S.tier === "specific" ? "Carved serving board" : "Classic slab") : S.tier === "specific" ? "Designed" : "Simple"], ...(S.type === "charcuterie" || S.type === "cutting" ? [["Shape", (SHAPES[S.shape] || SHAPES.rect).n]] : []), ["Size", `${a}×${b}" · ${C.thick[S.thick].n} thick`], ["Wood", w.name],
     ["Text", S.text ? `${S.text} (${{ serif: "Classic", sans: "Modern", script: "Script", italic: "Italic" }[S.font] || "Classic"})` : "—"], ["Extras", S.extra.map(e => EXTRA_NAMES[e] || e).join(", ") || "—"], ["Grain #", S.seed]];
-  $(".summary").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+  const goOf = { Board: 0, Style: 1, Shape: 2, Size: 2, Wood: 3, Text: 4, Extras: 4 }, r = v => Math.round(v * 2) / 2, t = price() + ship(price());
+  const opts = rows.filter(([k, v]) => k !== "Board" && k !== "Grain #" && v !== "—").map(([k, v]) => ({ k, v: k === "Size" ? `~${r(a)}″ × ${r(b)}″ · ${C.thick[S.thick].n.replace('"', "″")} thick` : String(v).replace(/<[^>]+>/g, ""), go: String(goOf[k] ?? 4), rm: k === "Text" ? "text" : k === "Extras" ? "extra" : null }));
+  const el = $(".summary"); el.innerHTML = HGCheckout.summaryHTML({ title: rows[0][1], price: t, opts, fin: [["Handgrain Sweep brush", `<span style="color:#3f7a46">Free</span>`], ["Shipping + tax", `<span style="color:#3f7a46">Included</span>`]], total: t });
+  HGCheckout.bindSummary(el, n => { step = +n; sync(); }, k => { if (k === "text") { S.text = ""; $("[data-field=text]").value = ""; } else S.extra = []; sync(); view.refresh(); });
 }
 
 wiz.addEventListener("click", e => {
