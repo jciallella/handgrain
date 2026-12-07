@@ -139,7 +139,7 @@ aside{position:sticky;top:76px}
     <p class="muted" style="text-align:center;margin-top:18px">Previews are drawn from your exact cut file. Every piece is cut, sanded and oiled by hand.</p></div>
   <div class="step" data-s="2 3 4"><section class="card stage">
     <div class="pv-main" id="pv"><div id="pvSvg" style="display:contents"></div><canvas id="v3"></canvas><span class="pv-load" id="pvLoad"></span></div>
-    <div class="pvbar"><div class="vtog" id="vtog"><button data-v="top" class="on">Top view</button><button data-v="3d">Real look</button></div>
+    <div class="pvbar"><div class="vtog" id="vtog"><button data-v="top" class="on">Top view</button><button data-v="3d">Real look</button></div><button class="chip" id="pcTog" type="button" hidden>Hide pieces</button>
       <div class="surf" id="surf" hidden></div><span class="sp"></span><span class="muted" id="pvCap"></span></div>
     <div class="box" id="box"></div>
   </section></div>
@@ -184,7 +184,7 @@ const CARD = { crib: { wood: "cherry" }, chess: { wood: "maple", fill: "black" }
   meeple: { colors: ["maple", "walnut", "cherry", "purple", "shedua"] }, island: { size: "tiles" }, hexmap: {}, words: { wood: "maple", fill: "teal", lightWood: "maple" }, dice: { wood: "walnut" }, caddy: { wood: "cherry" } };
 
 let st = { game: "chess", size: "standard", thick: "0.75", wood: "walnut", pieces: ["chess"], lightWood: "maple", darkWood: "walnut", fill: "none", finish: "wax", engrave: "", font: "serif", extras: {}, colors: ["maple", "walnut", "cherry", "purple"] };
-let STEP = 1, VIEW = "top", SURF = "linen", lastTot = null, strokes = [], PLAN = null;
+let BARE = false, STEP = 1, VIEW = "top", SURF = "linen", lastTot = null, strokes = [], PLAN = null;
 const CO = {};   // inline checkout state (survives re-renders)
 
 /* ---------- text → V-carve centre lines (same method as the tray builder) ---------- */
@@ -406,7 +406,7 @@ function woodTex(id) {
 const sideMat = id => { const { THREE } = T3, tx = woodTex(id); return new THREE.MeshStandardMaterial({ map: tx, color: tx ? 0xd8cbbb : (WOODS[id]?.dark || "#8a6a42"), roughness: 0.7 }); };
 function extrude(poly, depth, topMat, side, W, H, bevel = true) {
   const { THREE } = T3, sh = new THREE.Shape(poly.map(p => new THREE.Vector2(p[0], p[1])));
-  const geo = new THREE.ExtrudeGeometry(sh, { depth, curveSegments: 6, bevelEnabled: bevel, bevelThickness: Math.min(1.8, depth * 0.16), bevelSize: Math.min(1.6, depth * 0.14), bevelSegments: 3 });
+  const geo = new THREE.ExtrudeGeometry(sh, { depth, curveSegments: 16, bevelEnabled: bevel, bevelThickness: Math.min(4, depth * 0.24), bevelSize: Math.min(4, depth * 0.22), bevelSegments: 8 });
   const uv = geo.attributes.uv, pos = geo.attributes.position, g0 = geo.groups[0];
   for (let i = g0.start; i < g0.start + g0.count; i++) uv.setXY(i, pos.getX(i) / W, pos.getY(i) / H);
   uv.needsUpdate = true;
@@ -426,8 +426,8 @@ async function build3D() {
   const inner = new THREE.Group(); inner.rotation.x = -Math.PI / 2; inner.position.set(-W / 2, 0, H / 2); grp.add(inner);
   if (baseCv) { const tm = mat(baseCv); h.outlines.forEach(o => inner.add(extrude(o.poly, h.T, tm, sideMat(h.wood), W, H))); }
   const z0 = baseCv ? h.T : 0;
-  if (ovCv) { const tm = mat(ovCv); (h.overlay || []).forEach(o => { const m = extrude(o.poly, PIECE_T, tm, sideMat(o.wood), W, H); m.position.z = z0; inner.add(m); }); }
-  if (stand) (h.overlay || []).forEach((o, i) => {
+  if (ovCv && !BARE) { const tm = mat(ovCv); (h.overlay || []).forEach(o => { const m = extrude(o.poly, PIECE_T, tm, sideMat(o.wood), W, H); m.position.z = z0; inner.add(m); }); }
+  if (stand && !BARE) (h.overlay || []).forEach((o, i) => {
     const xs = o.poly.map(p => p[0]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, ys = o.poly.map(p => p[1]), y0 = Math.min(...ys);
     const local = o.poly.map(p => [p[0] - cx, p[1] - y0]), wm = new THREE.MeshStandardMaterial({ map: woodTex(o.wood), color: woodTex(o.wood) ? 0xffffff : WOODS[o.wood].base, roughness: 0.6 });
     if (wm.map) { wm.map = wm.map.clone(); wm.map.repeat.set(1, 1); wm.map.needsUpdate = true; }
@@ -446,8 +446,9 @@ async function build3D() {
 function setView(v) {
   VIEW = v; document.querySelectorAll("#vtog button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   $("pv").classList.toggle("three", v === "3d"); $("surf").hidden = v !== "3d"; $("pvLoad").textContent = "";
-  if (v === "3d") build3D();
+  $("pcTog").hidden = v !== "3d" || !(PLAN && hero(PLAN).overlay?.length); if (v === "3d") build3D();
 }
+$("pcTog").onclick = () => { BARE = !BARE; $("pcTog").textContent = BARE ? "Show pieces" : "Hide pieces"; build3D(); };
 $("surf").innerHTML = Object.entries(SURF_DEF).map(([k, s]) => `<button data-s="${k}" title="${s.n}" style="${s.img ? `background-image:url(${s.img})` : `background:${s.c[0]}`}"></button>`).join("");
 document.querySelectorAll("#surf button").forEach(b => b.onclick = () => setSurface(b.dataset.s));
 document.querySelectorAll("#vtog button").forEach(b => b.onclick = () => setView(b.dataset.v));

@@ -19,15 +19,16 @@ export function buildBoardGeometry(p, D) {
     walk(tree); return shapes;
   };
   const ccwC = P => (CL.Clipper.Area(P) < 0 ? P.slice().reverse() : P);
-  const T = p.T, R = Math.min(TIP, T / 3);
+  const T = p.T, R = Math.min(5, T / 3.2);
 
   // 1) body: outline inset by R, extruded with an R bevel, so the outside edge is a smooth roundover. Through holes are cut by CSG below.
   const inset = offsetClosed((p.outlines?.length ? p.outlines.map(o => o.poly) : [p.outline]).map(toC), -R);
   const bodyShapes = treeShapes(union(inset));
-  const body = new THREE.ExtrudeGeometry(bodyShapes, { depth: T - 2 * R, bevelEnabled: true, bevelThickness: R, bevelSize: R, bevelSegments: 6, curveSegments: 24 });
+  const body = new THREE.ExtrudeGeometry(bodyShapes, { depth: T - 2 * R, bevelEnabled: true, bevelThickness: R, bevelSize: R, bevelSegments: 10, curveSegments: 32 });
   body.translate(0, 0, R);
 
   // 2) cutters, grouped by depth (each group unioned so overlaps cut cleanly)
+  const soft = []; for (const h of p.hogs || []) if (h.depth >= 1.5) soft.push(toC(h.poly)); for (const q of p.pockets) if (q.depth >= 1.5) soft.push(toC(q.poly));
   const groups = new Map(); const add = (depth, paths) => { const k = Math.min(T + 1, +depth.toFixed(2)); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(...paths); };
   for (const h of p.hogs || []) add(h.depth, [toC(h.poly)]);
   for (const q of p.pockets) add(q.depth >= p.T ? T + 1 : q.depth, [toC(q.poly)]);
@@ -45,8 +46,13 @@ export function buildBoardGeometry(p, D) {
     const cutter = new CSG.Brush(g); cutter.updateMatrixWorld();
     brush = ev.evaluate(brush, cutter, CSG.SUBTRACTION); brush.updateMatrixWorld(); g.dispose();
   }
+  if (soft.length && (p.chamfer ?? 1) > 0) {   // the V-bit eases every pocket rim before it's cut, so round the lip a touch
+    const c = 1.4, shapes = treeShapes(union(soft));
+    if (shapes.length) { const g = new THREE.ExtrudeGeometry(shapes, { depth: 0.01, bevelEnabled: true, bevelThickness: c, bevelSize: c, bevelSegments: 4, curveSegments: 24 }); g.translate(0, 0, T - 0.005);
+      const cutter = new CSG.Brush(g); cutter.updateMatrixWorld(); brush = ev.evaluate(brush, cutter, CSG.SUBTRACTION); brush.updateMatrixWorld(); g.dispose(); }
+  }
   let geo = brush.geometry; geo.deleteAttribute("uv");
-  if (toCreasedNormals) geo = toCreasedNormals(geo, Math.PI / 5);
+  if (toCreasedNormals) geo = toCreasedNormals(geo, Math.PI / 3.2);
   // 3) planar UVs (top/floors) + side UVs, and vertex colors: sides darker, cut floors a touch darker, paint/chalk fills colored
   const pos = geo.attributes.position, nor = geo.attributes.normal, n = pos.count, uv = new Float32Array(n * 2), col = new Float32Array(n * 3);
   const fills = [];

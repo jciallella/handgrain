@@ -168,17 +168,24 @@ let VIEW = "layout", V3 = null, v3p = null;
 async function draw3() {
   if (VIEW === "layout") return; const st = $("#stage"); st.classList.add("loading");
   try { if (!V3) { const m = await (v3p ||= import("./maker3d.js")); V3 = m.createViewer($("#v3d"), { kind: KIND }); }
-    V3.setMode(VIEW === "real" ? "real" : "3d"); await V3.show(lastP || makePart(KIND, D), { wood: WOOD(D.wood), surface: surf, brass: D.handles === "brass", mount: D.mount }); }
+    V3.setMode(VIEW === "real" ? "real" : "3d"); await V3.show(lastP || makePart(KIND, D), { wood: WOOD(D.wood), surface: surf, brass: D.handles === "brass", mount: D.mount, bare: BARE }); }
   catch (e) { console.error(e); toast("3D view needs a newer browser"); } finally { st.classList.remove("loading"); }
 }
 $$("[data-view]").forEach(b => b.onclick = () => { VIEW = b.dataset.view; $$("[data-view]").forEach(x => x.classList.toggle("on", x === b)); const st = $("#stage");
-  st.classList.toggle("m3", VIEW !== "layout"); st.classList.toggle("real", VIEW === "real"); if (VIEW === "layout") { V3?.stop(); paintSurf(); } else { st.style.background = VIEW === "real" ? "#1e1a16" : "radial-gradient(120% 90% at 50% 35%,#fff 0,#efe6d8 75%,#e6dac7 100%)"; draw3(); } });
+  st.classList.toggle("m3", VIEW !== "layout"); st.classList.toggle("real", VIEW === "real"); propBtn(); if (VIEW === "layout") { V3?.stop(); paintSurf(); } else { st.style.background = VIEW === "real" ? "#1e1a16" : "radial-gradient(120% 90% at 50% 35%,#fff 0,#efe6d8 75%,#e6dac7 100%)"; draw3(); } });
 let d3t = 0;
 function draw() {
   const p = makePart(KIND, D); lastP = p; if (VIEW !== "layout") { clearTimeout(d3t); d3t = setTimeout(draw3, 180); }
   $("#pv").innerHTML = partSVG(p);
   const inW = (p.W / 25.4).toFixed(1).replace(/\.0$/, ""), inH = (p.H / 25.4).toFixed(1).replace(/\.0$/, "");
   $("#dims").textContent = `Size: ~${rIn(inW)}″ × ${rIn(inH)}″  ·  Thickness: ${KIND === "ornament" ? "3/8" : "3/4"}″`;
+}
+let BARE = false;
+const PROP_N = { flight: "glasses", serving: "props", plaque: "hardware" };
+function propBtn() {   // show / hide whatever we set on the piece (glasses, a mug, standoffs) in 3D and Real look
+  let b = $("#propTog"); if (!b) { b = document.createElement("button"); b.id = "propTog"; b.type = "button"; b.className = "proptog"; $("#stage").appendChild(b);
+    b.onclick = () => { BARE = !BARE; propBtn(); draw3(); }; }
+  b.hidden = VIEW === "layout" || !PROP_N[KIND]; b.textContent = (BARE ? "Show " : "Hide ") + PROP_N[KIND]; b.classList.toggle("off", BARE);
 }
 function summary() {
   const q = quoteMake(KIND, D), box = $("#opts");

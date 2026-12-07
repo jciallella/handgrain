@@ -102,7 +102,7 @@ export function createViewer(el, { kind }) {
     const m = new THREE.Mesh(geometry, woodMaterial(wood, img)); m.castShadow = m.receiveShadow = true; return m;
   }
   function props(p, ctx, real) {
-    const g = new THREE.Group();
+    const g = new THREE.Group(); if (ctx.bare) return g;
     if (p.spots) p.spots.forEach(([x, y], i) => { const ring = p.pockets.find(q => q.label === "Glass rings" && Math.abs(avg(q.poly, 0) - x) < 1 && Math.abs(avg(q.poly, 1) - y) < 1), depth = ring ? ring.depth : 9;
       const r = p.glassD / 2 - 0.8, gl = glass(r, r * 3.5, BEERS[i % BEERS.length], real); gl.rotation.x = Math.PI / 2; gl.position.set(x, y, p.T - depth + 0.05); g.add(gl); });
     if (kind === "serving" && p.hogs.length && real) { const h = p.hogs[p.hogs.length - 1].poly, m = mug(); m.rotation.x = Math.PI / 2; m.position.set(avg(h, 0) + (Math.max(...h.map(q => q[0])) - avg(h, 0)) * 0.4, avg(h, 1) + 8, p.T - p.hogs[0].depth); g.add(m); }

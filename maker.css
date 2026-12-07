@@ -112,3 +112,6 @@ input.big{font-size:26px;font-family:var(--serif);letter-spacing:.04em;padding:1
   .mhero .in{padding-top:6vw;padding-bottom:9vw}}
 
 .card.sum>.grand{display:none}
+.stage .proptog{position:absolute;right:12px;bottom:12px;z-index:3;font:600 12px Inter,sans-serif;border:1px solid rgba(60,40,20,.18);background:rgba(255,255,255,.9);color:#2b241d;border-radius:999px;padding:6px 12px 6px 28px;cursor:pointer;backdrop-filter:blur(6px)}
+.stage .proptog::before{content:"";position:absolute;left:10px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:#3f7a46;box-shadow:inset 0 0 0 2px #fff}
+.stage .proptog.off::before{background:#c9bba8}.stage .proptog[hidden]{display:none}
