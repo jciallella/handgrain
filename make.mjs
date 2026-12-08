@@ -4,6 +4,8 @@
 import { TRAY, r5 } from "./pricing.mjs";
 import { rrect, circle, offsetPoly, area, jobsFor, partMinutes, tabsOn, closed, Job, TOOLS, pocketPaths } from "./gamekit.mjs";
 import { engraveLines } from "./engrave-fonts.mjs";
+import { STATES } from "./states.mjs";
+export const STATE_NAMES = Object.keys(STATES);
 
 const IN = 25.4, TIP = 3.175;
 const woodsOf = ids => Object.fromEntries(ids.map(k => [k, TRAY.woods[k]]));
@@ -26,7 +28,7 @@ export const MAKE = {
     name: "Serving tray",
     sizes:   { s: ["Small 16×10\"", 16, 10, 80], m: ["Medium 20×12\"", 20, 12, 99], l: ["Large 24×14\"", 24, 14, 145] },
     woods:   woodsOf(["maple", "oak", "cherry", "walnut", "spalted", "purple", "shedua"]),
-    shapes:  { rect: ["Rounded rectangle", 0], oval: ["Oval", 10], stadium: ["Stadium", 5] },
+    shapes:  { rect: ["Rounded rectangle", 0], oval: ["Oval", 10], stadium: ["Stadium", 5], state: ["Your state", 25] },
     handles: { cut: ["Carved hand-holds", 0], brass: ["Brass bar handles", 25], none: ["No handles", 0] },
     depth:   { low: ["Shallow 5/16\"", 0, 8], deep: ["Deep 1/2\"", 10, 12.5] },
     divide:  { none: ["One open well", 0], two: ["Two wells", 10] },
@@ -90,8 +92,9 @@ export function cleanMake(kind, d = {}) {
     weight: pick(d.weight, M.weight, "bold"), fill: pick(d.fill, M.fills, "black"), icon: pick(d.icon, M.icons, "none"), border: !!d.border, mount: pick(d.mount, M.mounts, "keyhole")
   };
   if (kind === "serving") return {
-    size: pick(d.size, M.sizes, "m"), wood: pick(d.wood, M.woods, "walnut"), shape: pick(d.shape, M.shapes, "rect"), handles: pick(d.handles, M.handles, "cut"),
-    depth: pick(d.depth, M.depth, "low"), divide: pick(d.divide, M.divide, "none"), text: txt(d.text, 24), font: pick(d.font, MAKE.plaque.fonts, "script")
+    size: pick(d.size, M.sizes, "m"), wood: pick(d.wood, M.woods, "walnut"), shape: pick(d.shape, M.shapes, "rect"), handles: d.shape === "state" && d.handles === "cut" ? "none" : pick(d.handles, M.handles, d.shape === "state" ? "none" : "cut"),
+    depth: pick(d.depth, M.depth, "low"), divide: d.shape === "state" ? "none" : pick(d.divide, M.divide, "none"), text: txt(d.text, 24), font: pick(d.font, MAKE.plaque.fonts, "script"),
+    state: STATES[d.state] ? d.state : "New York"
   };
   if (kind === "tap") { const sh = pick(d.shape, M.shapes, "classic"), tp = [...new Set([].concat(d.toppers || []))].filter(k => M.toppers[k] && !(k === "cap" && M.shapes[sh][2] === "cnc"));
     return { shape: sh, height: pick(d.height, M.heights, "m"), wood: pick(d.wood, M.woods, "walnut"), thread: pick(d.thread, M.threads, "metal"), toppers: tp,
@@ -117,7 +120,7 @@ export function quoteMake(kind, d0) {
     if (M.mounts[d.mount][1]) L.push([M.mounts[d.mount][0], M.mounts[d.mount][1]]);
   } else if (kind === "serving") {
     const s = M.sizes[d.size]; L.push([`${s[0]} serving tray · ${wood[0]}`, r5(s[3] * wood[1])]);
-    for (const [k, t] of [["shape", "shapes"], ["handles", "handles"], ["depth", "depth"], ["divide", "divide"]]) { const o = M[t][d[k]]; if (o[1]) L.push([o[0], o[1]]); }
+    for (const [k, t] of [["shape", "shapes"], ["handles", "handles"], ["depth", "depth"], ["divide", "divide"]]) { const o = M[t][d[k]]; if (o[1]) L.push([k === "shape" && d.shape === "state" ? `Shaped like ${d.state}` : o[0], o[1]]); }
     if (d.text.trim()) L.push(["Engraving", M.textAdd]);
   } else if (kind === "tap") {
     const n = +d.qty, each = r5((M.heights[d.height][1] + M.shapes[d.shape][1]) * (1 + (wood[1] - 1) * 0.6));
@@ -147,7 +150,7 @@ export function makeSummary(kind, d) {
   const M = MAKE[kind]; if (!M) return {};
   if (kind === "plaque") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], shape: M.shapes[d.shape][0], text: `${d.num}${d.street ? " · " + d.street : ""}`,
     fill: M.fills[d.fill][0], icon: M.icons[d.icon][0], mount: M.mounts[d.mount][0] };
-  if (kind === "serving") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], shape: M.shapes[d.shape][0], handles: M.handles[d.handles][0], wells: M.divide[d.divide][0], text: d.text };
+  if (kind === "serving") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], shape: d.shape === "state" ? `State: ${d.state}` : M.shapes[d.shape][0], handles: M.handles[d.handles][0], wells: M.divide[d.divide][0], text: d.text };
   if (kind === "tap") return { product: `${d.qty} × tap handle`, size: `${M.shapes[d.shape][0]} · ${M.heights[d.height][0]}`, wood: M.woods[d.wood][0], text: [M.threads[d.thread][0], ...d.toppers.map(k => M.toppers[k][0])].join(" · ") + (d.text ? ` · "${d.text}"` : ""), method: M.shapes[d.shape][2] === "cnc" ? "CNC" : "Lathe (by hand)" };
   if (kind === "valet") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], layout: M.layouts[d.layout][0], text: d.text };
   if (kind === "ornament") return { product: `${d.count} × ornament`, size: `${M.shapes[d.shape][0]} 3"`, wood: M.woods[d.wood][0], text: `${d.l1} · ${d.l2}`, icon: M.icons[d.icon][0] };
@@ -216,6 +219,7 @@ export function makePart(kind, d0) {
       "Finish: natural oil (no chemical sealers), edges and back too", d.mount === "keyhole" ? "Route 2 keyhole slots on the back by hand, 1/3 in from each end" : ""].filter(Boolean);
     return p;
   }
+  if (kind === "serving" && d.shape === "state") return statePart(d, M);
   if (kind === "serving") {
     const s = M.sizes[d.size], W = s[1] * IN, H = s[2] * IN, T = 19.05, p = part("Serving tray", d.wood, W, H, T), dep = M.depth[d.depth][2];
     const poly = d.shape === "oval" ? ellipse(W / 2, H / 2, W / 2, H / 2) : d.shape === "stadium" ? rrect(0, 0, W, H, H / 2 - 0.01, 18) : rrect(0, 0, W, H, 22, 10);
@@ -267,6 +271,18 @@ export function makePart(kind, d0) {
     for (const l of EL.lines) if (l.pts.length > 1) p.lines.push({ pts: l.pts, depth: 0.9 }); }
   p.spots = spots; p.glassD = d.seat === "rest" ? base : d.seat === "through" ? base + 9 : D - 2.5; p.seat = d.seat;
   p.pack = [packNote(d, M), d.chalk ? "Chalkboard paint in the label strips (2 coats), cure 24 h, include a chalk pencil" : "", "Finish: food-safe oil + wax"].filter(Boolean);
+  return p;
+}
+
+/* ---------- state-shaped serving tray: north up, fit inside the size's box, one well inset 24 mm ---------- */
+function statePart(d, M) {
+  const S = STATES[d.state], s = M.sizes[d.size], BW = s[1] * IN, BH = Math.max(s[2], s[1] * 0.8) * IN, k = Math.min(BW / S.w, BH / S.h);
+  const xs = S.pts.map(q => q[0]), ys = S.pts.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), tr = P => P.map(([x, y]) => [(x - x0) * k, (y - y0) * k]);
+  const W = S.w * k, H = S.h * k, T = 19.05, p = part(`${d.state} serving tray`, d.wood, W, H, T); finish(p, tr(S.pts));
+  if (S.well) p.pockets.push({ poly: ccw(tr(S.well)), depth: M.depth[d.depth][2], label: "Tray well", free: true });
+  if (d.handles === "brass") { const cy = H / 2; for (const x of [9, W - 9]) for (const yy of [cy - 40, cy + 40]) p.holes.push([x, yy]); p.holeDepth = 10; }
+  if (d.text.trim()) { const EL = engraveLines(d.text, d.font, W / 2, H * 0.5, Math.min(14, W * 0.03), W * 0.5); for (const l of EL.lines) if (l.pts.length > 1) p.lines.push({ pts: l.pts, depth: 0.9 }); }
+  p.pack = [d.handles === "brass" ? "Brass handles: check the pilot holes land on solid rim" : "", S.multi ? `${d.state}: main landmass only` : "", "Finish: food-safe mineral oil + beeswax"].filter(Boolean);
   return p;
 }
 

@@ -74,6 +74,19 @@ function erodeConvex(P0, r) {
 function spanAt(Q, y) { let lo = Infinity, hi = -Infinity;
   for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length]; if ((p[1] - y) * (q[1] - y) > 0 || p[1] === q[1]) continue; const x = p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]); lo = Math.min(lo, x); hi = Math.max(hi, x); }
   return lo <= hi ? [lo, hi] : null; }
+// any (non-convex) pocket, e.g. a coastline: raster rows split into spans, spans chained into zig-zags where they overlap, then a finishing contour
+function spansAt(Q, y) { const xs = []; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length]; if ((p[1] - y) * (q[1] - y) > 0 || p[1] === q[1]) continue; xs.push(p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1])); }
+  xs.sort((a, b) => a - b); const o = []; for (let i = 0; i + 1 < xs.length; i += 2) if (xs[i + 1] - xs[i] > 0.05) o.push([xs[i], xs[i + 1]]); return o; }
+export function pocketPathsFree(poly, tool = TOOLS.e14) {
+  const r = tool.d / 2, Q = offsetPoly(poly, -r); if (!Q || Q.length < 3 || Math.abs(area(Q)) < 1) return null;
+  const ys = Q.map(p => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), step = tool.d * (tool.so || 0.4), chains = [];
+  for (let y = y0 + 0.05; y < y1; y += step) { const used = new Set();
+    for (const [a, b] of spansAt(Q, y)) {
+      const c = chains.find(c => !used.has(c) && c.y < y && c.y > y - step * 1.5 && a < c.b - 0.5 && b > c.a + 0.5);
+      if (c) { c.pts.push(...(c.flip ? [[b, y], [a, y]] : [[a, y], [b, y]])); c.flip = !c.flip; c.a = a; c.b = b; c.y = y; used.add(c); }
+      else { const n = { pts: [[a, y], [b, y]], flip: true, a, b, y }; chains.push(n); used.add(n); } } }
+  return [...chains.map(c => c.pts), closed(Q)];
+}
 // tool-centre paths that clear a convex pocket with a flat end mill
 export function pocketPaths(poly, tool = TOOLS.e14) {
   const r = tool.d / 2, Q = erodeConvex(poly, r); if (!Q) return null;
@@ -277,7 +290,7 @@ export function jobsFor(P, title = "") {
     const TT = P.textTop ?? T; for (const s of P.text || []) j.path(s.map(q => [q[0], q[1], TT - Math.min(1.6, Math.max(0.2, q[2] || 0.5))]), TT - Math.min(1.6, Math.max(0.2, s[0][2] || 0.5)));
     out.v90 = j.end(); }
   { const j = new Job("e14", `${title} · Pockets, then cut out with tabs`, P), T = P.T, t = j.t, warn = [];
-    for (const pk of P.pockets) { const paths = pocketPaths(pk.poly, t); if (!paths) { warn.push(pk.label + " too small for 1/4\""); continue; }
+    for (const pk of P.pockets) { const paths = pk.free ? pocketPathsFree(pk.poly, t) : pocketPaths(pk.poly, t); if (!paths) { warn.push(pk.label + " too small for 1/4\""); continue; }
       let lv = 0; while (lv < pk.depth - 1e-6) { lv = Math.min(pk.depth, lv + t.doc); for (const pp of paths) j.path(pp, T - lv); } }
     for (const g of P.grooves || []) { let lv = 0; while (lv < g.depth - 1e-6) { lv = Math.min(g.depth, lv + t.doc); j.path(g.pts, T - lv); } }
     if (P.cutTool !== "e18") cutOut(j, P);

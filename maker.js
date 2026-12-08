@@ -1,6 +1,6 @@
 // Builder for plaques.html, serving.html, flight.html. The page sets <body data-kind="plaque|serving|flight">.
 // Price and geometry come from make.mjs (the same code the checkout server and the admin use).
-import { MAKE, quoteMake, makePart, cleanMake, makeSummary } from "./make.mjs";
+import { STATE_NAMES, MAKE, quoteMake, makePart, cleanMake, makeSummary } from "./make.mjs";
 import { r5 } from "./pricing.mjs";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -30,6 +30,7 @@ let surf = surfs[0][0];
 /* ---------- controls per product ---------- */
 const svgShape = (kind, k) => {
   const P = { rect: '<rect x="6" y="10" width="52" height="24" rx="2"/>', soft: '<rect x="6" y="10" width="52" height="24" rx="8"/>', arch: '<path d="M6 34V20Q32 0 58 20V34Z"/>', oval: '<ellipse cx="32" cy="22" rx="27" ry="13"/>',
+    state: '<path d="M14 10l20-2 4 6 12 1 4 10-6 9-14 2-4 4-12-4-6-10z"/>',
     stadium: '<rect x="6" y="10" width="52" height="24" rx="12"/>', row: '<rect x="4" y="13" width="56" height="18" rx="4"/><g class="h">' + [12, 24, 36, 48].map(x => `<circle cx="${x}" cy="22" r="4.4"/>`).join("") + "</g>",
     paddle: '<path d="M4 13h40v5h14a4 4 0 0 1 0 8H44v5H4z"/><g class="h">' + [11, 22, 33].map(x => `<circle cx="${x}" cy="22" r="4.4"/>`).join("") + "</g>",
     arc: '<rect x="4" y="9" width="56" height="26" rx="10"/><g class="h">' + [[12, 26], [24, 20], [36, 20], [48, 26]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.4"/>`).join("") + "</g>",
@@ -68,8 +69,11 @@ const UI = {
   ],
   serving: [
     ["Size", () => chips("size", Object.entries(M.sizes).map(([k, v]) => [k, v[0], money(r5(v[3] * M.woods[D.wood][1]))]))],
-    ["Shape", () => tiles("shape", Object.entries(M.shapes).map(([k, v]) => [k, v[0], priceTag(v[1]), svgShape("serving", k)]))],
-    ["Handles", () => chips("handles", Object.entries(M.handles).map(([k, v]) => [k, v[0], priceTag(v[1])]))],
+    ["Shape", () => tiles("shape", Object.entries(M.shapes).map(([k, v]) => [k, v[0], priceTag(v[1]), svgShape("serving", k)]))
+      + (D.shape === "state" ? `<label class="f" for="fSt" style="margin-top:12px">Pick your state</label><select id="fSt" class="stsel">${STATE_NAMES.map(n => `<option${n === D.state ? " selected" : ""}>${n}</option>`).join("")}</select>
+        <p class="note">Cut to the real outline, smoothed just enough for the bit to follow. States with islands get their main landmass.</p>` : ""),
+      () => { const s = $("#fSt"); if (s) s.onchange = () => set({ state: s.value }); }],
+    ["Handles", () => chips("handles", Object.entries(M.handles).filter(([k]) => !(D.shape === "state" && k === "cut")).map(([k, v]) => [k, v[0], priceTag(v[1])]))],
     ["Well", () => chips("depth", Object.entries(M.depth).map(([k, v]) => [k, v[0], priceTag(v[1])])) + `<div class="chips" style="margin-top:8px">${chipRow("divide", Object.entries(M.divide).map(([k, v]) => [k, v[0], priceTag(v[1])]))}</div>`],
     ["Wood", () => woods()],
     ["Engraving", () => `<div class="row2"><input id="fTx" type="text" maxlength="24" placeholder="The Millers · Est. 2026" value="${esc(D.text)}">${select("font", MAKE.plaque.fonts)}</div><p class="note">Engraved on the front rim. +${money(M.textAdd)}</p>`,
