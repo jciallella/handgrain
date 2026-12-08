@@ -1378,7 +1378,7 @@ function renderCart(flash){
   so.push({k:'Pockets',v:onItems().length+' pockets',pr:pkL?'+'+money(pkL[1]):'',go:'3'});
   if(st.lid)so.push({k:'Lid',v:(isBox()?'Collector box (3″)':'Matching lid')+(st.bookmatch?' · bookmatched':''),pr:lidL?'+'+money(lidL[1]):'',go:'3',rm:'lid'});
   if((st.engrave||'').trim())so.push({k:'Engraving',v:'"'+st.engrave.trim()+'"',pr:engL?'+'+money(engL[1]):'',go:'4',rm:'engrave'});
-  h+=HGCheckout.summaryHTML({title:tier?tier.n:'Custom rolling tray',price:q.boardTotal,opts:so});
+  h+=HGCheckout.summaryHTML({title:tier?tier.n:'Custom rolling tray',base:q.board[0][1],opts:so});
   h+='<div class="cs" style="border:0;margin:0;padding:6px 0 2px"><details class="incl"><summary>✓ Included with every tray</summary><ul><li>Rolling station: deck, sweep ramp, card gutter</li><li>Your first 6 pockets, with finger scoops</li><li>Rounded, hand-sanded edges</li><li>A Handgrain Sweep brush for the pockets</li><li>Food-safe oil &amp; wax finish</li></ul></details></div>';
   h+='<div class="cs"><div class="cs-h"><b>Gear we add to your pockets</b><span>'+money(buyT)+'</span></div>';
   if(!buying.length)h+='<p class="empty">'+(have.length?'You\'re bringing all your own gear.':'No gear pockets yet.')+'</p>';

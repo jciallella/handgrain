@@ -471,7 +471,7 @@ function cartHTML(full) {
     so.push({ k: "Finish", v: fin[0].replace(/ \(.*\)/, ""), pr: fin[1] ? "+" + money(fin[1]) : "", go: "3" });
     if ((st.engrave || "").trim()) so.push({ k: "Engraving", v: `"${st.engrave.trim()}"`, go: "3", rm: "engrave" });
     q.extras.forEach(e => so.push({ k: "Add-on", v: e[0], pr: money(e[2]), go: "3", rm: "x:" + e[3] }));
-    h += HGCheckout.summaryHTML({ title: G().n, price: q.total, opts: so, extra: `<ul class="incl"><li>Surfaced flat, carved, edges eased</li><li>Hand-sanded and finished</li><li>A Handgrain Sweep brush for the pockets</li><li>Ships in as little as 7 days</li></ul>`,
+    h += HGCheckout.summaryHTML({ title: G().n, base: q.board[0][1], opts: so, extra: `<ul class="incl"><li>Surfaced flat, carved, edges eased</li><li>Hand-sanded and finished</li><li>A Handgrain Sweep brush for the pockets</li><li>Ships in as little as 7 days</li></ul>`,
       fin: [["Shipping + tax", `<span style="color:#3f7a46">Included</span>`]], total: lastTot ?? q.total, totId: "totv" });
     h += `<div id="coBox"></div>${HGCheckout.shareHTML()}<p class="foot">Each piece is unique. Grain and color will vary, that's the point.</p>`;
   } else {

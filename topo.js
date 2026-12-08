@@ -306,7 +306,7 @@ function summary() {
     { k: "Color", v: T.paint ? `Hand-painted, ${T.bands} colors` : P.TOPO.finish[X.finish].n, go: "3" },
     ...(X.resin ? [{ k: "Water", v: P.TOPO.resin[X.resin], go: "3", rm: "resin" }] : []), ...(X.eng.where ? [{ k: "Words", v: P.topoSummary({ ...T, x: X }).engrave, go: "4", rm: "eng" }] : [])];
   const el = $(".summary"), t = price();
-  el.innerHTML = HGCheckout.summaryHTML({ title: "Topo map", price: t, opts, fin: [[`Handgrain Sweep brush`, `<span style="color:#3f7a46">Free</span>`], ["Shipping + tax", `<span style="color:#3f7a46">Included</span>`]], total: t });
+  el.innerHTML = HGCheckout.summaryHTML({ title: "Topo map", opts, fin: [[`Handgrain Sweep brush`, `<span style="color:#3f7a46">Free</span>`], ["Shipping + tax", `<span style="color:#3f7a46">Included</span>`]], total: t });
   HGCheckout.bindSummary(el, n => go(+n), k => { if (k === "resin") X.resin = ""; if (k === "eng") X.eng.where = ""; rebuild(); sync(); });
 }
 function go(n) {

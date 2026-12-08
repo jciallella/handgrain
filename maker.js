@@ -219,7 +219,7 @@ function summary() {
     const ln = q.lines.find((l, i) => i > 0 && l[0].toLowerCase().startsWith(o.k.toLowerCase().split(" ")[0]));
     return ln ? { ...o, pr: "+" + money(ln[1]) } : o; });
   const fin = (["ornament", "plaque"].includes(KIND) ? [] : [[`Handgrain Sweep brush ${HGSite.tip("A tiny brush for the corners of your pockets. Firm bristles on one end, a walnut scraper on the other.", "img/store/sweep-brush.jpg")}`, `<span style="color:var(--ok)">Free</span>`]]).concat([["Shipping + tax", `<span style="color:var(--ok)">Included</span>`]]);
-  const L = $("#lines"); L.innerHTML = HGCheckout.summaryHTML({ title, price: q.total, opts, fin, total: q.total });
+  const L = $("#lines"); L.innerHTML = HGCheckout.summaryHTML({ title, base: q.lines[0][1], opts, fin, total: q.total });
   HGCheckout.bindSummary(L, i => HGCheckout.goCard(box, i), i => HGCheckout.clearCard(box, i));
   $("#grand").textContent = money(q.total); $("#mTot").textContent = money(q.total);
 }

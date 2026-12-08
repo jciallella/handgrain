@@ -14,7 +14,7 @@
   .hgsum .it-h b{font-family:var(--serif,Georgia);font-size:21px;font-weight:600;color:#2b241d}.hgsum .it-h span{font-weight:600;font-size:15px}
   .hgsum .hgo{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:6px 0;font-size:13.5px;border-bottom:1px dashed #e8dfd2}
   .hgsum .hgo .k{color:#8a7a68;min-width:72px}.hgsum .hgo .v{color:#2b241d;font-weight:500;overflow-wrap:break-word;min-width:0}
-  .hgsum .hgo .acts{display:flex;gap:4px;align-items:center}.hgsum .hgo .pr{font-size:12.5px;color:#5d5144;margin-right:4px;white-space:nowrap}
+  .hgsum .hgo .pr.inc{color:#3f7a46;font-weight:500}.hgsum .hgo .acts{display:flex;gap:4px;align-items:center}.hgsum .hgo .pr{font-size:12.5px;color:#5d5144;margin-right:4px;white-space:nowrap}
   .hgsum .hgo button{font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;border:1px solid #e3d8c7;background:#fbf8f3;color:#5d4630;border-radius:999px;padding:3px 9px;transition:.15s}
   .hgsum .hgo button:hover{border-color:#c89b6a;background:#fff}.hgsum .hgo button.rm{padding:3px 7px;color:#9a5a45}
   .hgsum .fin{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:14px;border-bottom:1px dashed #e3d8c7}
@@ -181,8 +181,8 @@
   // Shared order summary: OPTIONS, the item name, each choice with Change / remove, then the all-in lines and the total.
   // o: { title, price, opts:[{k, v, pr?, go?, rm?}], extra:html, fin:[[label, html]], total, note }
   function summaryHTML(o) {
-    let h = `<div class="hgsum"><p class="eyebrow">Options</p><div class="it-h"><b>${esc(o.title)}</b>${o.price != null ? `<span>${money(o.price)}</span>` : ""}</div>`;
-    for (const x of o.opts || []) h += `<div class="hgo"><span class="k">${esc(x.k)}</span><span class="v">${esc(x.v)}</span><span class="acts">${x.pr ? `<span class="pr">${x.pr}</span>` : ""}${x.go != null ? `<button type="button" data-sgo="${esc(x.go)}">Change</button>` : ""}${x.rm != null ? `<button type="button" class="rm" data-srm="${esc(x.rm)}" aria-label="Remove ${esc(x.k)}">✕</button>` : ""}</span></div>`;
+    let h = `<div class="hgsum"><p class="eyebrow">Options</p><div class="it-h"><b>${esc(o.title)}</b>${o.base != null ? `<span>${money(o.base)}</span>` : ""}</div>`;
+    for (const x of o.opts || []) h += `<div class="hgo"><span class="k">${esc(x.k)}</span><span class="v">${esc(x.v)}</span><span class="acts">${x.pr ? `<span class="pr">${x.pr}</span>` : o.base != null && !/^(none|no |—)/i.test(x.v) ? `<span class="pr inc">Included</span>` : ""}${x.go != null ? `<button type="button" data-sgo="${esc(x.go)}">Change</button>` : ""}${x.rm != null ? `<button type="button" class="rm" data-srm="${esc(x.rm)}" aria-label="Remove ${esc(x.k)}">✕</button>` : ""}</span></div>`;
     h += o.extra || "";
     (o.fin || []).forEach((f, i, a) => h += `<div class="fin${i === a.length - 1 ? " last" : ""}"><span>${f[0]}</span><span>${f[1]}</span></div>`);
     return h + (o.total == null ? "" : `<div class="tot2"><span>Total</span><span class="tv"${o.totId ? ` id="${o.totId}"` : ""}>${money(o.total)}</span></div>`) + `</div>`;

@@ -91,7 +91,7 @@ function draw() { $("#pv").innerHTML = handleSVG(); $("#dims").textContent = `He
 function summary() {
   const q = quoteMake(KIND, D), box = $("#opts");
   const opts = HGCheckout.readOpts(box);
-  const L = $("#lines"); L.innerHTML = HGCheckout.summaryHTML({ title: `${M.shapes[D.shape][0]} tap handle${+D.qty > 1 ? "s" : ""}`, price: q.total, opts,
+  const L = $("#lines"); L.innerHTML = HGCheckout.summaryHTML({ title: `${M.shapes[D.shape][0]} tap handle${+D.qty > 1 ? "s" : ""}`, base: q.lines[0][1], opts,
     fin: [["Shipping + tax", `<span style="color:var(--ok)">Included</span>`]], total: q.total });
   HGCheckout.bindSummary(L, i => HGCheckout.goCard(box, i), i => HGCheckout.clearCard(box, i));
   $("#grand").textContent = money(q.total); $("#mTot").textContent = money(q.total);

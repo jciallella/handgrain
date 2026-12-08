@@ -243,7 +243,12 @@ function summary() {
     ["Art", S.art && S.type !== "game" && ART[S.art] ? ART[S.art].n : "—"], ["Text", S.text ? `${S.text} (${{ serif: "Classic", sans: "Modern", script: "Script", italic: "Italic" }[S.font] || "Classic"})` : "—"], ["Extras", S.extra.map(e => EXTRA_NAMES[e] || e).join(", ") || "—"], ["Grain #", S.seed]];
   const goOf = { Board: 0, Style: 1, Shape: 2, Size: 2, Wood: 3, Art: 4, Text: 4, Extras: 4 }, r = v => Math.round(v * 2) / 2, t = price() + ship(price());
   const opts = rows.filter(([k, v]) => k !== "Board" && k !== "Grain #" && v !== "—").map(([k, v]) => ({ k, v: k === "Size" ? `~${r(a)}″ × ${r(b)}″ · ${C.thick[S.thick].n.replace('"', "″")} thick` : String(v).replace(/<[^>]+>/g, ""), go: String(goOf[k] ?? 4), rm: k === "Text" ? "text" : k === "Art" ? "art" : k === "Extras" ? "extra" : null }));
-  const el = $(".summary"); el.innerHTML = HGCheckout.summaryHTML({ title: rows[0][1], price: t, opts, fin: [["Handgrain Sweep brush", `<span style="color:#3f7a46">Free</span>`], ["Shipping + tax", `<span style="color:#3f7a46">Included</span>`]], total: t });
+  // base = size + wood + thickness; every other choice shows what it adds
+  const bare = { ...S, tier: "generic", shape: "rect", text: "", art: "", extra: [] }, add = patch => priceBoard({ ...bare, ...patch }) - priceBoard(bare);
+  const dl = { Style: add({ tier: S.tier }), Shape: add({ shape: S.shape }), Art: add({ art: S.art }), Text: add({ text: S.text }), Extras: add({ extra: S.extra }) };
+  opts.forEach(o => { if (dl[o.k] > 0) o.pr = "+$" + dl[o.k]; });
+  const base = t - Object.values(dl).reduce((x, y) => x + y, 0);
+  const el = $(".summary"); el.innerHTML = HGCheckout.summaryHTML({ title: rows[0][1], base, opts, fin: [["Handgrain Sweep brush", `<span style="color:#3f7a46">Free</span>`], ["Shipping + tax", `<span style="color:#3f7a46">Included</span>`]], total: t });
   HGCheckout.bindSummary(el, n => { step = +n; sync(); }, k => { if (k === "text") { S.text = ""; $("[data-field=text]").value = ""; } else if (k === "art") { S.art = ""; renderArt(); } else S.extra = []; sync(); view.refresh(); });
 }
 
