@@ -195,6 +195,7 @@ function surfaceOp(g) {   // full blank, rough → finished thickness
 
 let SHP = null; import("./shapes.mjs").then(m => { SHP = m; try { render(); } catch {} });
 let EF = null; import("./engrave-fonts.mjs").then(m => { EF = m; try { render(); } catch {} });
+let ARTM = null; import("./engrave-art.mjs").then(m => { ARTM = m; try { render(); } catch {} });
 function planBoard(o) {
   const g = geom(o), d = o.d, top = g.T, S = TOOLS, P = { surf: [], d18: [], v90: [], e14: [], round: [] };
   P.surf.push(surfaceOp(g));
@@ -238,8 +239,12 @@ function planBoard(o) {
 
   }, 1.0, d.type === "tray" ? "Engrave text on pocket floor (1 mm)" : "Engrave text / detail (1 mm)", d.type === "tray" ? top - pkDepth : top);
   if (fine) P.d18.push(fine);
+  if (d.art && d.type !== "game" && ARTM && ARTM.ART[d.art]) {   // engraved art, V-bit, above the lettering
+    const sz = Math.min(g.w, g.h) * 0.3, cy = g.cy + (txt ? sz * 0.42 : 0);
+    P.v90.push({ tool: S.v90, label: `Engrave art: ${ARTM.ART[d.art].n} · ${sz.toFixed(0)} mm, 1 mm deep`, passes: ARTM.artLines(d.art, g.cx, cy, sz).map(l => ({ pts: l, z: top - 1.0 })) });
+  }
   if (txt && EF) {                                     // single-stroke lettering, one V-bit pass per line: crisp at any size, no small bit
-    const game = d.type === "game", hmm = game ? 8 : 14, zf = d.type === "tray" ? top - pkDepth : top, cy = d.type === "tray" || !game ? g.cy : g.cy - g.h / 2 + 10;
+    const game = d.type === "game", hmm = game ? 8 : 14, zf = d.type === "tray" ? top - pkDepth : top, cy = d.art && !game ? g.cy - Math.min(g.w, g.h) * 0.2 : d.type === "tray" || !game ? g.cy : g.cy - g.h / 2 + 10;
     const { lines, h } = EF.engraveLines(txt, { serif: "classic", sans: "modern", script: "script", italic: "italic" }[d.font] || "classic", g.cx, cy, hmm, g.w - (carved && g.h < 240 ? 240 : 60));
     P.v90.push({ tool: S.v90, label: `Engrave "${txt}" · ${({ serif: "Classic", sans: "Modern", script: "Script", italic: "Italic" })[d.font] || "Classic"} · ${h.toFixed(0)} mm letters, 0.6 mm deep`, passes: lines.map(l => ({ pts: l.pts, z: zf - 0.6 })) });
   }

@@ -2,6 +2,7 @@
 // Price and geometry come from make.mjs (the same code the checkout server and the admin use).
 import { STATE_NAMES, MAKE, quoteMake, makePart, cleanMake, makeSummary } from "./make.mjs";
 import { r5 } from "./pricing.mjs";
+import { ART, ART_PRICE, artOnOffer, artSVG, seasonOf } from "./engrave-art.mjs";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const C = window.HG_CONFIG || {}, KIND = document.body.dataset.kind, M = MAKE[KIND];
@@ -76,6 +77,8 @@ const UI = {
     ["Handles", () => chips("handles", Object.entries(M.handles).filter(([k]) => !(D.shape === "state" && k === "cut")).map(([k, v]) => [k, v[0], priceTag(v[1])]))],
     ["Well", () => chips("depth", Object.entries(M.depth).map(([k, v]) => [k, v[0], priceTag(v[1])])) + `<div class="chips" style="margin-top:8px">${chipRow("divide", Object.entries(M.divide).map(([k, v]) => [k, v[0], priceTag(v[1])]))}</div>`],
     ["Wood", () => woods()],
+    ["Engraved art", () => D.shape === "state" ? `<p class="note" style="margin:0">Art isn't offered on state trays: the well follows the coastline.</p>` : artPicker(),
+      () => bindArt()],
     ["Engraving", () => `<div class="row2"><input id="fTx" type="text" maxlength="24" placeholder="The Millers · Est. 2026" value="${esc(D.text)}">${select("font", MAKE.plaque.fonts)}</div><p class="note">Engraved on the front rim. +${money(M.textAdd)}</p>`,
       () => { $("#fTx").oninput = e => set({ text: e.target.value }, true); }]
   ],
@@ -113,6 +116,12 @@ const UI = {
       () => $$("[data-pk]").forEach(b => b.onclick = () => { const k = b.dataset.pk, P = { ...(D.packs || {}) }; P[k] = Math.max(0, (P[k] || 0) + +b.dataset.d); set({ packs: P }); })]
   ]
 }[KIND];
+function artPicker() {
+  const keys = [...new Set(["", ...artOnOffer(), ...(D.art ? [D.art] : [])])], sea = seasonOf();
+  return `<div class="artgrid">${keys.map(k => `<button type="button" class="art${D.art === k ? " on" : ""}" data-art="${k}" title="${k ? ART[k].n : "No art"}">${k ? artSVG(k, "#3a2616", 2) : '<span class="none">None</span>'}${k && ART[k].set !== "core" ? '<i class="sea">Seasonal</i>' : ""}<small>${k ? ART[k].n : ""}</small></button>`).join("")}</div>
+    <p class="note">V-carved into the board. +${money(ART_PRICE)}. The 4 seasonal designs change every few months (it's ${sea} now).</p>`;
+}
+function bindArt() { $$("[data-art]").forEach(b => b.onclick = () => set({ art: b.dataset.art })); }
 function seatSvg(k) {
   const g = k === "fit" ? '<ellipse cx="32" cy="24" rx="14" ry="4" class="h"/><path d="M20 24v-14h24v14" fill="none" stroke="currentColor" stroke-width="1.6"/>'
     : k === "through" ? '<rect x="18" y="22" width="28" height="6" class="h"/><path d="M21 34l2-26h18l2 26" fill="none" stroke="currentColor" stroke-width="1.6"/>'

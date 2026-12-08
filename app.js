@@ -3,6 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { priceBoard, BOARD, ship } from "./pricing.mjs";
 import { boardOutline, offsetPoly, SHAPES } from "./shapes.mjs";
 import { drawEngrave } from "./engrave-fonts.mjs";
+import { ART, ART_PRICE, artOnOffer, artSVG, artLines, seasonOf } from "./engrave-art.mjs";
 const FONT_MAP = { serif: "classic", sans: "modern", script: "script", italic: "italic" };
 
 const C = window.HG_CONFIG;
@@ -11,7 +12,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 /* ---------- state (shareable via URL hash) ---------- */
 const defaults = { type: "charcuterie", tier: "generic", game: "chess", size: "m", thick: "0.75", corner: "soft", shape: "rect",
-  wood: "walnut", text: "", font: "serif", extra: [], seed: Math.floor(Math.random() * 1e6) };
+  wood: "walnut", text: "", art: "", font: "serif", extra: [], seed: Math.floor(Math.random() * 1e6) };
 let S = { ...defaults };
 
 function encode() { return btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
@@ -99,9 +100,15 @@ function topCanvas() {
     const mx = ((O.w - O.box[0]) / 2 + 34) * kx, my = ((O.h - O.box[1]) / 2 + 34) * ky, D = 80 * kx; well(W - mx - D, my, D, D * ky / kx, D / 2);
     const cw = Math.min(O.box[0] * 0.5, 190) * kx, chh = 34 * ky; well(mx, H - my - chh, cw, chh, chh / 2);
   }
+  if (S.art && S.type !== "game" && ART[S.art]) {   // engraved art: dark V-cut lines, a little above the lettering
+    const sz = Math.min(W, H) * 0.3, cy = H / 2 - (S.text.trim() ? sz * 0.42 : 0);
+    g.save(); g.strokeStyle = burn; g.lineWidth = Math.max(2, 1.9 * k); g.lineCap = g.lineJoin = "round"; g.globalAlpha = 0.85;
+    for (const l of artLines(S.art, W / 2, -cy, sz)) { g.beginPath(); l.forEach(([x, y], i) => i ? g.lineTo(x, -y) : g.moveTo(x, -y)); g.stroke(); }
+    g.restore();
+  }
   if (S.text.trim()) {
     const game = S.type === "game" && S.tier === "specific", hmm = game ? 8 : 14;
-    const y = game ? H - 34 : S.type === "tray" ? H - 140 : H / 2;
+    const y = game ? H - 34 : S.type === "tray" ? H - 140 : S.art && S.type !== "game" ? H / 2 + Math.min(W, H) * 0.2 : H / 2;
     drawEngrave(g, S.text.trim(), FONT_MAP[S.font] || "classic", W / 2, y, hmm * k, { maxW: W - (carved && S.size === "s" ? 240 : 60) * k, color: burn });
   }
   return c;
@@ -210,6 +217,7 @@ function open(type, keep = false) {
 function close() { wiz.hidden = true; document.body.style.overflow = ""; history.replaceState(null, "", location.pathname); }
 
 function sync() {
+  renderArt();
   steps.forEach((el, i) => el.classList.toggle("on", i === step));
   $(".progress i").style.width = `${(step / (steps.length - 1)) * 100}%`;
   $$(".opts[data-field], .woods, .addon-grid[data-field]").forEach(box => { const f = box.dataset.field;
@@ -232,11 +240,11 @@ function summary() {
   const w = C.woods.find(x => x.id === S.wood), [a, b] = C.sizeIn[S.size];
   const rows = [["Board", { tray: "Rolling Tray", charcuterie: "Charcuterie", cutting: "Cutting Board", game: "Game Board" }[S.type] + (S.type === "game" && S.tier === "specific" ? ` · ${S.game}` : "")],
     ["Style", S.type === "cutting" ? (S.tier === "specific" ? "Chef's board" : "Classic slab") : S.type === "charcuterie" ? (S.tier === "specific" ? "Carved serving board" : "Classic slab") : S.tier === "specific" ? "Designed" : "Simple"], ...(S.type === "charcuterie" || S.type === "cutting" ? [["Shape", (SHAPES[S.shape] || SHAPES.rect).n]] : []), ["Size", `${a}×${b}" · ${C.thick[S.thick].n} thick`], ["Wood", w.name],
-    ["Text", S.text ? `${S.text} (${{ serif: "Classic", sans: "Modern", script: "Script", italic: "Italic" }[S.font] || "Classic"})` : "—"], ["Extras", S.extra.map(e => EXTRA_NAMES[e] || e).join(", ") || "—"], ["Grain #", S.seed]];
-  const goOf = { Board: 0, Style: 1, Shape: 2, Size: 2, Wood: 3, Text: 4, Extras: 4 }, r = v => Math.round(v * 2) / 2, t = price() + ship(price());
-  const opts = rows.filter(([k, v]) => k !== "Board" && k !== "Grain #" && v !== "—").map(([k, v]) => ({ k, v: k === "Size" ? `~${r(a)}″ × ${r(b)}″ · ${C.thick[S.thick].n.replace('"', "″")} thick` : String(v).replace(/<[^>]+>/g, ""), go: String(goOf[k] ?? 4), rm: k === "Text" ? "text" : k === "Extras" ? "extra" : null }));
+    ["Art", S.art && S.type !== "game" && ART[S.art] ? ART[S.art].n : "—"], ["Text", S.text ? `${S.text} (${{ serif: "Classic", sans: "Modern", script: "Script", italic: "Italic" }[S.font] || "Classic"})` : "—"], ["Extras", S.extra.map(e => EXTRA_NAMES[e] || e).join(", ") || "—"], ["Grain #", S.seed]];
+  const goOf = { Board: 0, Style: 1, Shape: 2, Size: 2, Wood: 3, Art: 4, Text: 4, Extras: 4 }, r = v => Math.round(v * 2) / 2, t = price() + ship(price());
+  const opts = rows.filter(([k, v]) => k !== "Board" && k !== "Grain #" && v !== "—").map(([k, v]) => ({ k, v: k === "Size" ? `~${r(a)}″ × ${r(b)}″ · ${C.thick[S.thick].n.replace('"', "″")} thick` : String(v).replace(/<[^>]+>/g, ""), go: String(goOf[k] ?? 4), rm: k === "Text" ? "text" : k === "Art" ? "art" : k === "Extras" ? "extra" : null }));
   const el = $(".summary"); el.innerHTML = HGCheckout.summaryHTML({ title: rows[0][1], price: t, opts, fin: [["Handgrain Sweep brush", `<span style="color:#3f7a46">Free</span>`], ["Shipping + tax", `<span style="color:#3f7a46">Included</span>`]], total: t });
-  HGCheckout.bindSummary(el, n => { step = +n; sync(); }, k => { if (k === "text") { S.text = ""; $("[data-field=text]").value = ""; } else S.extra = []; sync(); view.refresh(); });
+  HGCheckout.bindSummary(el, n => { step = +n; sync(); }, k => { if (k === "text") { S.text = ""; $("[data-field=text]").value = ""; } else if (k === "art") { S.art = ""; renderArt(); } else S.extra = []; sync(); view.refresh(); });
 }
 
 wiz.addEventListener("click", e => {
@@ -257,6 +265,12 @@ wiz.addEventListener("click", e => {
   if (b.matches("[data-copy]")) copy();
   if (b.matches("[data-snap]")) snap();
 });
+function renderArt() {
+  const box = $("[data-artbox]"); if (!box) return; if (S.type === "game") { box.innerHTML = ""; return; }
+  const keys = [...new Set(["", ...artOnOffer(), ...(S.art ? [S.art] : [])])];
+  box.innerHTML = `<h4>Engraved art <small>(optional, +$${ART_PRICE})</small></h4><div class="artgrid">${keys.map(k => `<button type="button" class="art${(S.art || "") === k ? " on" : ""}" data-art="${k}" title="${k ? ART[k].n : "No art"}">${k ? artSVG(k, "#3a2616", 2) : '<span class="none">None</span>'}${k && ART[k].set !== "core" ? '<i class="sea">Seasonal</i>' : ""}<small>${k ? ART[k].n : ""}</small></button>`).join("")}</div><p style="font-size:12px;color:#8a7a68;margin:6px 0 16px">The 4 seasonal designs change every few months (it's ${seasonOf()} now).</p>`;
+  box.querySelectorAll("[data-art]").forEach(b => b.onclick = () => { S.art = b.dataset.art; renderArt(); sync(); view.refresh(); });
+}
 $("[data-field=text]").addEventListener("input", e => { S.text = e.target.value; sync(); view.refresh(); });
 $$("[data-start]").forEach(el => el.addEventListener("click", () => open(el.dataset.start || null)));
 // deep links from the nav: index.html#design=charcuterie | cutting

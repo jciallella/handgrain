@@ -29,6 +29,7 @@ export function priceBoard(d) {
   if (d.tier === "specific") p += BOARD.upcharge[t];
   if (t === "charcuterie" || t === "cutting") p += BOARD.shapeAdd[d.shape] || 0;
   if (String(d.text || "").trim()) p += BOARD.textAdd;
+  if (d.art && d.type !== "game") p += 20;   // engraved art (engrave-art.mjs ART_PRICE)
   for (const e of d.extra || []) p += BOARD.extras[e] || 0;
   return p;
 }

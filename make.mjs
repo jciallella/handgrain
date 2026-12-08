@@ -5,6 +5,7 @@ import { TRAY, r5 } from "./pricing.mjs";
 import { rrect, circle, offsetPoly, area, jobsFor, partMinutes, tabsOn, closed, Job, TOOLS, pocketPaths } from "./gamekit.mjs";
 import { engraveLines } from "./engrave-fonts.mjs";
 import { STATES } from "./states.mjs";
+import { ART, ART_PRICE, artLines } from "./engrave-art.mjs";
 export const STATE_NAMES = Object.keys(STATES);
 
 const IN = 25.4, TIP = 3.175;
@@ -94,7 +95,7 @@ export function cleanMake(kind, d = {}) {
   if (kind === "serving") return {
     size: pick(d.size, M.sizes, "m"), wood: pick(d.wood, M.woods, "walnut"), shape: pick(d.shape, M.shapes, "rect"), handles: d.shape === "state" && d.handles === "cut" ? "none" : pick(d.handles, M.handles, d.shape === "state" ? "none" : "cut"),
     depth: pick(d.depth, M.depth, "low"), divide: d.shape === "state" ? "none" : pick(d.divide, M.divide, "none"), text: txt(d.text, 24), font: pick(d.font, MAKE.plaque.fonts, "script"),
-    state: STATES[d.state] ? d.state : "New York"
+    state: STATES[d.state] ? d.state : "New York", art: d.shape !== "state" && ART[d.art] ? d.art : ""
   };
   if (kind === "tap") { const sh = pick(d.shape, M.shapes, "classic"), tp = [...new Set([].concat(d.toppers || []))].filter(k => M.toppers[k] && !(k === "cap" && M.shapes[sh][2] === "cnc"));
     return { shape: sh, height: pick(d.height, M.heights, "m"), wood: pick(d.wood, M.woods, "walnut"), thread: pick(d.thread, M.threads, "metal"), toppers: tp,
@@ -122,6 +123,7 @@ export function quoteMake(kind, d0) {
     const s = M.sizes[d.size]; L.push([`${s[0]} serving tray · ${wood[0]}`, r5(s[3] * wood[1])]);
     for (const [k, t] of [["shape", "shapes"], ["handles", "handles"], ["depth", "depth"], ["divide", "divide"]]) { const o = M[t][d[k]]; if (o[1]) L.push([k === "shape" && d.shape === "state" ? `Shaped like ${d.state}` : o[0], o[1]]); }
     if (d.text.trim()) L.push(["Engraving", M.textAdd]);
+    if (d.art) L.push([`Engraved art: ${ART[d.art].n}`, ART_PRICE]);
   } else if (kind === "tap") {
     const n = +d.qty, each = r5((M.heights[d.height][1] + M.shapes[d.shape][1]) * (1 + (wood[1] - 1) * 0.6));
     L.push([`${n} × ${M.shapes[d.shape][0]} tap handle${n > 1 ? "s" : ""} · ${M.heights[d.height][0]} · ${wood[0]}`, n * each]);
@@ -150,7 +152,7 @@ export function makeSummary(kind, d) {
   const M = MAKE[kind]; if (!M) return {};
   if (kind === "plaque") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], shape: M.shapes[d.shape][0], text: `${d.num}${d.street ? " · " + d.street : ""}`,
     fill: M.fills[d.fill][0], icon: M.icons[d.icon][0], mount: M.mounts[d.mount][0] };
-  if (kind === "serving") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], shape: d.shape === "state" ? `State: ${d.state}` : M.shapes[d.shape][0], handles: M.handles[d.handles][0], wells: M.divide[d.divide][0], text: d.text };
+  if (kind === "serving") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], shape: d.shape === "state" ? `State: ${d.state}` : M.shapes[d.shape][0], handles: M.handles[d.handles][0], wells: M.divide[d.divide][0], text: d.text, art: d.art ? ART[d.art].n : "" };
   if (kind === "tap") return { product: `${d.qty} × tap handle`, size: `${M.shapes[d.shape][0]} · ${M.heights[d.height][0]}`, wood: M.woods[d.wood][0], text: [M.threads[d.thread][0], ...d.toppers.map(k => M.toppers[k][0])].join(" · ") + (d.text ? ` · "${d.text}"` : ""), method: M.shapes[d.shape][2] === "cnc" ? "CNC" : "Lathe (by hand)" };
   if (kind === "valet") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], layout: M.layouts[d.layout][0], text: d.text };
   if (kind === "ornament") return { product: `${d.count} × ornament`, size: `${M.shapes[d.shape][0]} 3"`, wood: M.woods[d.wood][0], text: `${d.l1} · ${d.l2}`, icon: M.icons[d.icon][0] };
@@ -239,6 +241,8 @@ export function makePart(kind, d0) {
     if (d.handles === "brass") { for (const x of [7.5, W - 7.5]) for (const yy of [H / 2 - 48, H / 2 + 48]) p.holes.push([x, yy]); p.holeDepth = 10; }
     if (d.text.trim()) { const w0 = wells[wells.length - 1], xs = w0.map(q => q[0]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, EL = engraveLines(d.text, d.font, wells.length > 1 ? W / 2 : cx, rim / 2 + 0.5, Math.min(11, rim * 0.55), W * 0.5);
       for (const l of EL.lines) if (l.pts.length > 1) p.lines.push({ pts: l.pts, depth: 0.9 }); }
+    if (d.art) { const w0 = wells[0], xs = w0.map(q => q[0]), ys = w0.map(q => q[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, sz = Math.min(140, (Math.max(...ys) - Math.min(...ys)) * 0.55);
+      for (const l of artLines(d.art, cx, cy, sz)) p.lines.push({ pts: l, depth: 1.0, top: T - dep }); }   // on the well floor: the well is hogged before the V-bit runs
     p.pack = [d.handles === "brass" ? "Fit 2 brass bar handles over the pilot holes at each end" : "", "Finish: food-safe mineral oil + beeswax"].filter(Boolean);
     return p;
   }

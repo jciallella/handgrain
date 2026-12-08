@@ -1,5 +1,6 @@
 // POST /api/checkout  → { url } of a Stripe Checkout page.
 // The price is ALWAYS recomputed here from pricing.mjs; whatever price the page shows is ignored.
+import { ART } from "../../engrave-art.mjs";
 import { priceBoard, quoteTray, quoteGame, priceTopo, TOPO, BOARD, TRAY, GAME, ship, cleanTopoX, topoSummary } from "../../pricing.mjs";
 import { decodeOrder } from "../../topo/core.mjs";
 import { quoteStore } from "../../store-items.mjs";
@@ -22,6 +23,7 @@ function cleanBoard(d = {}) {
     corner: pick(d.corner, ["soft", "round", "square"], "soft"),
     shape: pick(d.shape, Object.keys(BOARD.shapeAdd), "rect"),
     wood: pick(d.wood, Object.keys(BOARD.woodAdd), "maple"),
+    art: d.type !== "game" && ART[d.art] ? d.art : "",
     text: String(d.text || "").replace(/[^\p{L}\p{N} .,'&!?:-]/gu, "").slice(0, 24),
     font: pick(d.font, ["serif", "sans", "script", "italic"], "serif"),
     extra: (Array.isArray(d.extra) ? d.extra : []).filter((e, i, a) => ["groove", "handles", "knife", "knives", "slicer", "opener", "pizza", "coasters4", "coasters6", "coasters8"].includes(e) && a.indexOf(e) === i)
