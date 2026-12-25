@@ -118,7 +118,7 @@ export async function onRequestPost({ request, env }) {
     let q; try { q = quoteMake(body.product, body.design || {}); } catch (e) { return json({ error: e.message }, 400); }
     lines = q.lines.map(l => ({ name: String(l[0]).slice(0, 120), amount: l[1], qty: 1 }));
     shipping = 0;
-    order = { id, kind: "make", product: body.product, status: "pending", date, d: q.d, thick: body.product === "ornament" ? 9.525 : 19.05, rough: body.product === "ornament" ? 12.7 : 25.4, total: q.total, quote: q.lines, summary: makeSummary(body.product, q.d) };
+    order = { id, kind: "make", product: body.product, status: "pending", date, d: q.d, thick: ["ornament", "coaster"].includes(body.product) ? 9.525 : 19.05, rough: ["ornament", "coaster"].includes(body.product) ? 12.7 : 25.4, total: q.total, quote: q.lines, summary: makeSummary(body.product, q.d) };
   } else if (body.kind === "store") {
     // ready-to-ship pieces: priced from the shared catalog, never from the client
     const q = quoteStore(body.items); if (q.error) return json({ error: q.error }, 400);
@@ -133,7 +133,7 @@ export async function onRequestPost({ request, env }) {
   const params = {
     mode: "checkout",
     ...(embedded ? { ui_mode: "embedded", return_url: `${origin}/thanks.html?o=${id}&session_id={CHECKOUT_SESSION_ID}` }
-      : { success_url: `${origin}/thanks.html?o=${id}`, cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : body.kind === "game" ? "games.html" : body.kind === "store" ? "store.html" : body.kind === "pet" ? "pets.html" : body.kind === "make" ? ({ plaque: "plaques.html", serving: "serving.html", flight: "flight.html", valet: "valet.html", ornament: "ornaments.html", tap: "taps.html" }[body.product] || "") : body.kind === "topo" ? "topo.html#t=" + order.code + "&x=" + btoa(unescape(encodeURIComponent(JSON.stringify(order.x)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_") : ""}` }),
+      : { success_url: `${origin}/thanks.html?o=${id}`, cancel_url: `${origin}/${body.kind === "tray" ? "tray.html" : body.kind === "game" ? "games.html" : body.kind === "store" ? "store.html" : body.kind === "pet" ? "pets.html" : body.kind === "make" ? ({ plaque: "plaques.html", serving: "serving.html", flight: "flight.html", valet: "valet.html", ornament: "ornaments.html", tap: "taps.html", sign: "signs.html", knife: "knives.html", coaster: "coasters.html" }[body.product] || "") : body.kind === "topo" ? "topo.html#t=" + order.code + "&x=" + btoa(unescape(encodeURIComponent(JSON.stringify(order.x)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_") : ""}` }),
     customer_email: email,
     client_reference_id: id,
     metadata: { order_id: id },

@@ -4,6 +4,9 @@
 
   /* ---------- order numbers: HG-YYMMDD-XXXX (date you ordered + 4 letters/digits, no look-alikes) ---------- */
   const ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  // preview-mode orders live in this browser; big cut files can fill it up, so the oldest drop off instead of failing the new one
+  HG.saveOrder = o => { let l = []; try { l = JSON.parse(localStorage.getItem("hg_orders") || "[]"); } catch {} l = [o, ...l].slice(0, 30);
+    while (l.length) { try { localStorage.setItem("hg_orders", JSON.stringify(l)); return true; } catch { if (l.length === 1) return false; l.pop(); } } return false; };
   HG.orderId = (d = new Date()) => {
     const p = n => String(n).padStart(2, "0"), r = new Uint32Array(4); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(r) : r.forEach((_, i) => r[i] = Math.random() * 1e9);
     return `HG-${p(d.getFullYear() % 100)}${p(d.getMonth() + 1)}${p(d.getDate())}-${[...r].map(v => ABC[v % ABC.length]).join("")}`;
@@ -56,26 +59,34 @@
   /* ---------- one nav + one footer for every page ---------- */
   const here = (location.pathname.split("/").pop() || "index.html").toLowerCase();
   const TRAYS = [["tray.html","Rolling Trays","Custom-fit to your gear"],["serving.html","Serving Trays","Handles, rims, coffee-table ready"],["flight.html","Beer Flight Trays","Taster glasses, your layout"],["valet.html","Valet Trays","Phone, watch, keys, wallet"],["taps.html","Tap Handles","Turned by hand, for your bar"]];
-  const BOARDS = [["games.html","Game Boards","Chess, cribbage, meeples, hex sets"],["index.html#design=charcuterie","Charcuterie Boards","Serving boards, coasters, knives"],["index.html#design=cutting","Cutting Boards","One solid slab for the kitchen"]];
-  const WALLS = [["topo.html","Maps","Carved 3D topo of any place"],["plaques.html","Address Plaques","House numbers, made for outdoors"],["ornaments.html","Ornaments","Seasonal · names for the tree"]];
+  const BOARDS = [["games.html","Game Boards","Chess, cribbage, meeples, hex sets"],["index.html#design=charcuterie","Charcuterie Boards","Any shape, matching knives"],["index.html#design=cutting","Cutting Boards","One solid slab, chef's grips"],["knives.html","Knife Racks","Hidden magnets, solid wood"],["coasters.html","Coasters","Sets of 4 to 8, engraved"]];
+  const WALLS = [["topo.html","Topo Maps","Carved 3D map of any place"],["signs.html","Name Signs","Your family name, V-carved"],["plaques.html","Address Plaques","House numbers, made for outdoors"],["ornaments.html","Ornaments","A name and a year for the tree"]];
   const LINKS = [["#trays","Trays",TRAYS],["#boards","Boards",BOARDS],["#walls","Walls",WALLS],["store.html","Shop"],["about.html","About"],["track.html","Track Order"]];
   const FOOT = [
-    ["Trays", [["tray.html", "Rolling Trays"], ["serving.html", "Serving Trays"], ["flight.html", "Beer Flight Trays"], ["valet.html", "Valet Trays"], ["taps.html", "Tap Handles"], ["ornaments.html", "Ornaments"]]],
-    ["Boards", [["games.html", "Game Boards"], ["index.html#design=charcuterie", "Charcuterie Boards"], ["index.html#design=cutting", "Cutting Boards"]]],
-    ["Walls", [["topo.html", "Topo Maps"], ["plaques.html", "Address Plaques"]]],
-    ["Help", [["track.html", "Track an order"], ["returns.html", "Returns"], ["guarantee.html", "Lifetime guarantee"], ["index.html#faq", "FAQ"], ["index.html#care", "Care"]]],
-    ["Handgrain", [["store.html", "Shop ready-made"], ["about.html", "About us"], ["admin.html", "Admin"]]]];
+    ["Trays", TRAYS.map(t => [t[0], t[1]])], ["Boards", BOARDS.map(t => [t[0], t[1]])], ["Walls", WALLS.map(t => [t[0], t[1]])],
+    ["Help", [["contact.html", "Contact Us"], ["track.html", "Track an Order"], ["returns.html", "Returns & Claims"], ["guarantee.html", "Lifetime Guarantee"], ["index.html#faq", "FAQ"], ["index.html#care", "Wood Care"]]],
+    ["Handgrain", [["store.html", "Shop Ready-Made"], ["about.html", "About Us"], ["index.html#wood", "Our Wood"], ["newsletter.html", "Newsletter"]]]];
   const fcss = document.createElement("style");
   fcss.textContent = `
   .hgfoot{display:grid;grid-template-columns:1.4fr repeat(5,1fr);gap:2rem;padding:3rem 5vw 1.4rem;border-top:1px solid #d9cdbb;color:#7a6d5f;font:400 14px/1.55 Inter,system-ui,sans-serif;background:#f3ece1}
   .hgfoot .brand b{font:600 1.25rem Fraunces,Georgia,serif;color:#2b241d;display:inline-flex;align-items:center;gap:.45rem}.hgfoot .brand b img{height:1.3em;width:auto}
-  .hgfoot .brand p{margin:.5rem 0 1rem;max-width:260px}.hgfoot .brand ul{list-style:none;padding:0;margin:0;display:grid;gap:.35rem;font-size:13px}.hgfoot .brand li:before{content:"✓ ";color:#3f7a46}
+  .hgfoot .brand p{margin:.5rem 0 1rem;max-width:260px;text-wrap:balance}.hgfoot .brand ul{list-style:none;padding:0;margin:0;display:grid;gap:.35rem;font-size:13px}.hgfoot .brand li:before{content:"✓ ";color:#3f7a46}
   .hgfoot h4{font:600 11.5px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#2b241d;margin:.3rem 0 .7rem}
   .hgfoot nav{display:grid;gap:.45rem;align-content:start}
   .hgfoot a{color:inherit;text-decoration:none}.hgfoot a:hover{color:#2b241d;text-decoration:underline}
   .hgfoot .base{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:.6rem;border-top:1px solid #e0d4c2;padding-top:1.1rem;margin-top:.6rem;font-size:12.5px}
   .hgfoot .aj{display:inline-flex;align-items:center;gap:5px}.hgfoot .aj a{display:inline-flex;align-items:center;gap:5px;color:#2b241d;font-weight:500}.hgfoot .aj img{width:16px;height:16px;border-radius:3px}
-  .hgfoot .base a.mail{text-decoration:underline;text-underline-offset:3px}
+  .hgfoot .base a.mail{text-decoration:underline;text-underline-offset:3px}.hgfoot .base .lg{display:inline-flex;gap:1.1rem;flex-wrap:wrap}
+  .hgnews{grid-column:1/-1;display:grid;grid-template-columns:1.15fr 1fr;gap:1rem 3rem;align-items:center;padding:0 0 2.2rem;margin-bottom:.4rem;border-bottom:1px solid #e0d4c2}
+  .hgnews h3{font:600 clamp(1.4rem,2.4vw,1.8rem)/1.15 Fraunces,Georgia,serif;color:#2b241d;margin:0 0 .35rem;letter-spacing:-.01em;text-transform:none}.hgnews p{margin:0;max-width:46ch}
+  .hgsub{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}.hgsub .r{display:flex;gap:.5rem;background:#fffdf9;border:1px solid #d9cdbb;border-radius:999px;padding:5px 5px 5px 18px;transition:border-color .2s,box-shadow .2s}.hgsub .r:focus-within{border-color:#c89b6a;box-shadow:0 0 0 3px #c89b6a33}
+  .hgsub .r{box-sizing:border-box}.hgsub{min-width:0}.hgsub input[type=email]{margin:0!important;width:auto;border-radius:0;box-shadow:none!important;flex:1;min-width:0;border:0;background:none;font:400 15px Inter,system-ui,sans-serif;color:#2b241d;outline:0;padding:0}.hgsub input::placeholder{color:#8a7d6e}
+  .hgsub button{border:0;border-radius:999px;background:#2b241d;color:#f6f1e9;font:600 14.5px Inter,system-ui,sans-serif;padding:12px 20px;cursor:pointer;white-space:nowrap;transition:filter .2s}.hgsub button:hover{filter:brightness(1.25)}.hgsub button:disabled{opacity:.6;cursor:default}
+  .hgsub small{font-size:12.5px;color:#7a6d5f}.hgsub small a{text-decoration:underline;text-underline-offset:2px}.hgsub .hp{position:absolute;left:-9999px}.hgsub .bad{color:#a83a24;font-weight:500}
+  .hgsub.ok{display:flex;gap:.8rem;align-items:center;color:#2b241d;font-size:15px}.hgsub.ok i{flex:none;width:36px;height:36px;border-radius:50%;background:#3f7a46;display:grid;place-items:center}.hgsub.ok svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.hgsub.ok b{display:block}
+  @media(max-width:760px){.hgnews{grid-template-columns:minmax(0,1fr);gap:1.1rem}}
+  h1,h2,h3,h4,blockquote,.sub,#stSub,#tSub,.bld-h p,.cat-h p{text-wrap:balance}p,li,summary,figcaption,small,dd,.note{text-wrap:pretty}.gc span,.card p,.tile small,.vs3 p,.proc p{text-wrap:balance}
+  .hgfoot nav a{width:fit-content}
   @media(max-width:900px){.hgfoot{grid-template-columns:repeat(3,1fr)}.hgfoot .brand{grid-column:1/-1}}
   @media(max-width:560px){.hgfoot{grid-template-columns:1fr 1fr}}
   .nav,.hgnav,.hgfoot{padding-left:max(5vw,calc((100vw - 1240px)/2))!important;padding-right:max(5vw,calc((100vw - 1240px)/2))!important}
@@ -120,12 +131,34 @@
       const mb = n.querySelector(".hgmenu"); mb.addEventListener("click", e => { e.stopPropagation(); const o = n.classList.toggle("open"); mb.setAttribute("aria-expanded", o); });
       document.addEventListener("click", () => { n.classList.remove("open"); mb.setAttribute("aria-expanded", "false"); }); });
     document.querySelectorAll("[data-hgfoot]:not([data-done])").forEach(f => { f.dataset.done = 1; f.className = "hgfoot"; const mail = window.HG_CONFIG?.contactEmail || "";
-      f.innerHTML = `<div class="brand"><b><img src="img/logo-mark.svg" alt="">Handgrain</b><p>Custom pieces carved from salvaged American hardwood. Handmade in the USA, one at a time.</p>
-        <ul><li>One price, all in</li><li>Ships in as little as 7 days</li><li>No chemicals, ever</li><li>Lifetime guarantee</li></ul></div>`
+      f.innerHTML = (here === "newsletter.html" ? "" : `<section class="hgnews" aria-label="Newsletter"><div><h3>First look at new pieces.</h3><p>New designs, one-of-a-kind boards before they reach the Shop, and what's on the bench. About once a month.</p></div><div data-hgsub="footer"></div></section>`)
+        + `<div class="brand"><b><img src="img/logo-mark.svg" alt="">Handgrain</b><p>Custom pieces carved from salvaged American hardwood. Handmade in the USA.</p>
+        <ul><li>One price, all in</li><li>Ships in as little as 7 days</li><li>Solid, untreated wood</li><li>Lifetime guarantee</li></ul></div>`
         + FOOT.map(([h, links]) => `<div><h4>${h}</h4><nav aria-label="${h}">${links.map(([u, t]) => `<a href="${u}">${t}</a>`).join("")}</nav></div>`).join("")
-        + `<div class="base"><span class="aj">© ${new Date().getFullYear()} Handgrain by <a href="https://jackartisan.com" target="_blank" rel="noopener"><img src="img/artisan-jack.png" alt="" width="16" height="16">Artisan Jack</a></span>${mail ? `<a class="mail" href="mailto:${mail}">${mail}</a>` : ""}</div>`; });
+        + `<div class="base"><span class="aj">© ${new Date().getFullYear()} Handgrain by <a href="https://jackartisan.com" target="_blank" rel="noopener"><img src="img/artisan-jack.png" alt="" width="16" height="16">Artisan Jack</a></span><span class="lg"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="admin.html" rel="nofollow">Admin</a></span>${mail ? `<a class="mail" href="mailto:${mail}">${mail}</a>` : ""}</div>`; });
   }
-  chrome(); document.addEventListener("DOMContentLoaded", chrome);
+  /* ---------- newsletter signup: any [data-hgsub="where"] becomes the form (goes to the mail worker) ---------- */
+  const mailApi = () => (window.HG_CONFIG && HG_CONFIG.mailApi) || "";
+  HG.post = async (path, body) => { const r = await fetch(mailApi() + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "That didn't go through. Try again in a minute."); return j; };
+  const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function signups() {
+    document.querySelectorAll("[data-hgsub]:not([data-done])").forEach(el => { el.dataset.done = 1; const id = "hgs" + Math.random().toString(36).slice(2, 7);
+      el.innerHTML = `<form class="hgsub" novalidate><div class="r"><label for="${id}" style="position:absolute;left:-9999px">Email</label><input id="${id}" type="email" name="email" placeholder="you@example.com" autocomplete="email" required><button type="submit">Sign me up</button></div><input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><small role="status">No spam. Unsubscribe in one tap. <a href="privacy.html">Privacy</a></small></form>`;
+      const f = el.firstChild, note = f.querySelector("small"), say = t => { note.textContent = t; note.className = "bad"; };
+      f.addEventListener("submit", async e => { e.preventDefault(); const em = f.email.value.trim(), b = f.querySelector("button");
+        if (!/^\S+@\S+\.\S{2,}$/.test(em)) { say("That email doesn't look right."); f.email.focus(); return; }
+        b.disabled = true; b.textContent = "One sec…";
+        try { await HG.post("/subscribe", { email: em, website: f.website.value, source: el.dataset.hgsub + " · " + here });
+          el.innerHTML = `<div class="hgsub ok" role="status"><i>${CHECK}</i><span><b>Almost there.</b>We're sending a note to ${em.replace(/[&<>"]/g, "")}. Tap the button in it to confirm.</span></div>`; HG.track?.("newsletter_signup", { page: here }); }
+        catch (x) { b.disabled = false; b.textContent = "Sign me up"; say(x.message === "Failed to fetch" ? "Couldn't reach us. Check your connection and try again." : x.message); } }); });
+  }
+  /* ---------- sections fade in as you scroll (one observer for every page) ---------- */
+  function reveals() { const els = document.querySelectorAll(".reveal:not(.in)"); if (!("IntersectionObserver" in window)) return els.forEach(e => e.classList.add("in"));
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0, rootMargin: "0px 0px -6% 0px" }); els.forEach(e => io.observe(e)); }
+  /* ---------- no single word left alone on a last line, in any browser ---------- */
+  function widows() { document.querySelectorAll("h1,h2,h3,p,li,figcaption,summary").forEach(e => { const t = e.lastChild; if (!t || t.nodeType !== 3 || e.textContent.length < 24) return; const v = t.nodeValue.replace(/\s+$/, ""), k = v.lastIndexOf(" "); if (k > 6 && v.length - k <= 12) t.nodeValue = v.slice(0, k) + "\u00a0" + v.slice(k + 1); }); }
+  const boot = () => { chrome(); signups(); reveals(); widows(); };
+  chrome(); signups(); document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot) : boot(); HG.signups = signups;
 
   /* ---------- gallery viewer: any [data-gallery] container; click a photo to open ---------- */
   const vcss = document.createElement("style");

@@ -297,7 +297,7 @@ async function snapBlob() {
 }
 async function share() {
   const url = shareUrl(), blob = await snapBlob(), file = new File([blob], "my-handgrain-board.png", { type: "image/png" });
-  const data = { title: "My Handgrain board", text: "Look what I designed 👀", url };
+  const data = { title: "My Handgrain board", text: "Look what I designed", url };
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ ...data, files: [file] }); } catch {} }
   else if (navigator.share) { try { await navigator.share(data); } catch {} }
   else copy();
@@ -312,9 +312,9 @@ function mountCheckout() {
   HGCheckout.mount(box, { state: CO, total: () => { const p = price(); return p + ship(p); }, needs21: () => false, purchase: async info => {
     if (C.api) { const r = await fetch(C.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "board", design: S, email: info.email, name: info.name, embedded: !!info.embedded }) });
       const j = await r.json(); if (j.clientSecret || j.url) return j; throw new Error(j.error || "Checkout failed"); }
-    const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"), id = HGSite.orderId();
-    list.unshift({ id, kind: "board", name: info.name, email: info.email, address: [info.addr, info.city, info.zip].join(", "), date: new Date().toLocaleDateString("en-CA"), status: "new", thick: C.thick[S.thick].mm, rough: 25.4, d: { ...S } });
-    localStorage.setItem("hg_orders", JSON.stringify(list.slice(0, 30))); return { demo: true, id };
+    const id = HGSite.orderId();
+    HGSite.saveOrder({ id, kind: "board", name: info.name, email: info.email, address: [info.addr, info.city, info.zip].join(", "), date: new Date().toLocaleDateString("en-CA"), status: "new", thick: C.thick[S.thick].mm, rough: 25.4, d: { ...S } });
+    return { demo: true, id };
   } });
   const sh = $("#wizShare"); if (sh && !sh.firstChild) { sh.innerHTML = HGCheckout.shareHTML(); HGCheckout.bindShare(sh, { share, save: snap, copy, url: shareUrl }); }
 }

@@ -221,11 +221,10 @@ function mountCheckout() {
     const id = HGSite.orderId(), s = PET.sizes[X.size], [a, b] = boardIn();
     const order = { id, kind: "topo", pet: hm, x: {}, px: q.x, code: petCode(q.x), name: info.name, email: info.email, address: [info.addr, info.city, info.zip].filter(Boolean).join(", "), date: new Date().toLocaleDateString("en-CA"), status: "new", thick: 19.05, rough: 25.4, total: q.total,
       summary: { place: `Pet portrait${X.name ? " · " + X.name : ""}`, size: `${a}×${b}"`, wood: WOOD(X.wood).name, edge: PET.edges[X.edge][0] } };
-    const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"); list.unshift(order); try { localStorage.setItem("hg_orders", JSON.stringify(list.slice(0, 30))); } catch { list.length = 10; localStorage.setItem("hg_orders", JSON.stringify(list)); }
+    HGSite.saveOrder(order);
     return { demo: true, id };
   } });
 }
 window.HGW = Object.fromEntries(PET.woods.map(k => [k, TRAY.woods[k][1]]));
 renderOpts(); summary(); mountCheckout();
 $("#mGo")?.addEventListener("click", () => $("#co").scrollIntoView({ behavior: "smooth", block: "center" }));
-$$(".reveal").forEach(el => new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { el.classList.add("in"); ob.disconnect(); } }, { threshold: 0.08 }).observe(el));

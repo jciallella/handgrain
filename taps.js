@@ -59,12 +59,12 @@ const shapeIcon = k => { const f = PROFILES[k]; if (!f) return k === "paddle" ? 
   const pts = []; for (let i = 0; i <= 30; i++) { const t = i / 30; pts.push([32 - f(t) * 0.5, 60 - t * 54]); } const r = pts.map(([x, y]) => [64 - x, y]).reverse();
   return `<svg viewBox="0 0 64 64"><path d="M${pts.map(p => p.join(" ")).join(" L")} L${r.map(p => p.join(" ")).join(" L")}Z" fill="#c49a6c"/></svg>`; };
 const UI = [
-  ["Shape", () => `<div class="tiles">${Object.entries(M.shapes).map(([k, v]) => `<button class="tile${D.shape === k ? " on" : ""}" data-k="shape" data-v="${k}">${shapeIcon(k)}<b>${v[0]}</b><small>${v[2] === "cnc" ? "Cut on the CNC" : "Turned on the lathe"}${v[1] ? " · +" + money(v[1]) : ""}</small></button>`).join("")}</div>`],
+  ["Shape|shape", () => `<div class="tiles">${Object.entries(M.shapes).map(([k, v]) => `<button class="tile${D.shape === k ? " on" : ""}" data-k="shape" data-v="${k}">${shapeIcon(k)}<b>${v[0]}</b><small>${v[2] === "cnc" ? "Cut on the CNC" : "Turned on the lathe"}${v[1] ? " · +" + money(v[1]) : ""}</small></button>`).join("")}</div>`],
   ["Height", () => chips("height", Object.entries(M.heights).map(([k, v]) => [k, v[0]]))],
   ["Wood", () => `<div class="swatches">${Object.entries(M.woods).map(([k, v]) => { const w = WOOD(k), base = M.heights[D.height][1] + M.shapes[D.shape][1], dlt = r5(base * (1 + (v[1] - 1) * 0.6)) - r5(base);
     return `<button class="sw${D.wood === k ? " on" : ""}" data-k="wood" data-v="${k}"><i style="background:${w.img ? `url(img/wood/${w.img}.jpg) center/cover` : `linear-gradient(135deg,${w.base},${w.dark})`}"></i><span>${v[0]}</span><small>${dlt > 0 ? "+" + money(dlt) : "included"}</small></button>`; }).join("")}</div>`],
-  ["Thread", () => chips("thread", Object.entries(M.threads).map(([k, v]) => [k, v[0], v[1] ? "+" + money(v[1]) + " each" : "Included"])) + `<p class="note">${M.threads[D.thread][2]}</p>`],
-  ["Make it yours", () => Object.entries(M.toppers).map(([k, v]) => { const off = k === "cap" && M.shapes[D.shape][2] === "cnc";
+  ["Thread|thread", () => chips("thread", Object.entries(M.threads).map(([k, v]) => [k, v[0], v[1] ? "+" + money(v[1]) + " each" : "Included"])) + `<p class="note">${M.threads[D.thread][2]}</p>`],
+  ["Make it yours|toppers", () => Object.entries(M.toppers).map(([k, v]) => { const off = k === "cap" && M.shapes[D.shape][2] === "cnc";
       return `<label class="tog"${off ? ' style="opacity:.45"' : ""}><input type="checkbox" data-tp="${k}" ${D.toppers.includes(k) ? "checked" : ""} ${off ? "disabled" : ""}> ${v[0]} <small>+${money(v[1])} each</small></label>`; }).join("")
     + (D.toppers.includes("engrave") || D.toppers.includes("chalk") ? `<input id="fTx" type="text" maxlength="18" style="margin-top:8px" placeholder="${D.toppers.includes("engrave") ? "Name or brewery (burned in)" : "What's on tap (chalk, you can change it)"}" value="${esc(D.text)}">` : "")
     + `<p class="note">Everything glued on is set with food-safe epoxy and left to cure a full day.</p>`,
@@ -80,7 +80,7 @@ function set(patch, soft) {
 }
 function renderOpts() {
   const box = $("#opts"), y = scrollY;
-  box.innerHTML = UI.map(([t, h], i) => `<section class="card"><h3><i>${i + 1}</i>${t}</h3>${h()}</section>`).join("");
+  box.innerHTML = UI.map(([t, h], i) => `<section class="card"><h3><i>${i + 1}</i>${t.split("|")[0]}</h3>${h()}</section>`).join("");
   UI.forEach(u => u[2] && u[2]());
   box.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { if (!b.disabled) set({ [b.dataset.k]: b.dataset.v }); });
   box.querySelectorAll("[data-tp]").forEach(c => c.onchange = () => { const k = c.dataset.tp, t = new Set(D.toppers); c.checked ? t.add(k) : t.delete(k); set({ toppers: [...t] }); });
@@ -90,7 +90,7 @@ function renderOpts() {
 function draw() { $("#pv").innerHTML = handleSVG(); $("#dims").textContent = `Height: ~${{ s: 6, m: 9, l: 12 }[D.height]}″  ·  ${M.shapes[D.shape][2] === "cnc" ? "Cut on the CNC" : "Turned by hand"}`; }
 function summary() {
   const q = quoteMake(KIND, D), box = $("#opts");
-  const opts = HGCheckout.readOpts(box);
+  const opts = HGCheckout.readOpts(box).map(o => { const keys = (UI[+o.go][0].split("|")[1] || "").split(","), add = q.lines.slice(1).filter(l => keys.includes(l[2])).reduce((a, l) => a + l[1], 0); return add ? { ...o, pr: "+" + money(add) } : o; });
   const L = $("#lines"); L.innerHTML = HGCheckout.summaryHTML({ title: `${M.shapes[D.shape][0]} tap handle${+D.qty > 1 ? "s" : ""}`, base: q.lines[0][1], opts,
     fin: [["Shipping + tax", `<span style="color:var(--ok)">Included</span>`]], total: q.total });
   HGCheckout.bindSummary(L, i => HGCheckout.goCard(box, i), i => HGCheckout.clearCard(box, i));
@@ -108,7 +108,7 @@ function mountCheckout() {
     const id = HGSite.orderId(), q = quoteMake(KIND, D);
     const order = { id, kind: "make", product: KIND, d: q.d, name: info.name, email: info.email, address: [info.addr, info.city, info.zip].filter(Boolean).join(", "), date: new Date().toLocaleDateString("en-CA"),
       status: "new", total: q.total, quote: q.lines, summary: makeSummary(KIND, q.d) };
-    const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"); list.unshift(order); localStorage.setItem("hg_orders", JSON.stringify(list.slice(0, 30)));
+    HGSite.saveOrder(order);
     return { demo: true, id };
   } });
   const sh = $("#share"); if (sh && !sh.firstChild) { sh.innerHTML = HGCheckout.shareHTML(); HGCheckout.bindShare(sh, { share, save: snap, copy, url: shareUrl }); }

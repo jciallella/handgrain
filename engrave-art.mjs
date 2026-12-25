@@ -5,6 +5,6 @@ export const SEASONS = { winter: [12, 1, 2], spring: [3, 4, 5], summer: [6, 7, 8
 export const seasonOf = (date = new Date()) => Object.keys(SEASONS).find(k => SEASONS[k].includes(date.getMonth() + 1));
 // the 12 on offer right now: 8 core + this season's 4. A design already in an order always stays valid.
 export const artOnOffer = (date = new Date()) => Object.keys(ART).filter(k => ART[k].set === "core" || ART[k].set === seasonOf(date));
-export const ART_PRICE = 20;
+export const ART_PRICE = 15;
 export function artLines(key, cx, cy, size) { const A = ART[key]; if (!A) return []; return A.s.map(S => S.map(([x, y]) => [cx + x * size, cy + y * size])); }
 export function artSVG(key, stroke = "#3a2616", w = 1.6) { const A = ART[key]; if (!A) return ""; return `<svg viewBox="-0.6 -0.6 1.2 1.2" fill="none" stroke="${stroke}" stroke-width="${w / 24}" stroke-linecap="round" stroke-linejoin="round">${A.s.map(S => `<polyline points="${S.map(([x, y]) => x + "," + (-y)).join(" ")}"/>`).join("")}</svg>`; }

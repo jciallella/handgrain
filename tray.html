@@ -98,6 +98,7 @@ aside{position:sticky;top:76px}
 .mbar{position:fixed;left:0;right:0;bottom:0;background:#f6f1e9ee;border-top:1px solid var(--line);padding:10px 16px;display:none;justify-content:space-between;align-items:center;backdrop-filter:blur(6px);z-index:5}
 .mbar b{font-family:var(--serif);font-size:22px;font-weight:600}
 @media(max-width:980px){.mbar{display:flex}aside{position:static}}
+body.s-1 .mbar{display:none}
 canvas#view{width:100%;height:auto;border-radius:12px;display:block;cursor:crosshair;background:#fff;margin-top:10px}
 details>summary{cursor:pointer;color:var(--mut);font-size:14px}
 textarea{width:100%;height:110px;font:11px ui-monospace,monospace;margin-top:8px}
@@ -119,7 +120,7 @@ textarea{width:100%;height:110px;font:11px ui-monospace,monospace;margin-top:8px
 #v3msg{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--mut)}
 .empty{color:var(--mut);font-size:13px;padding:6px 0}
 
-.hgnav{position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;padding:14px 5vw;background:rgba(246,241,233,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hgnav{max-width:none!important;margin:0;position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;padding:14px 5vw;background:rgba(246,241,233,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .hgnav a{color:inherit;text-decoration:none}.hglogo{font-family:var(--serif);font-size:22px;font-weight:600}.hglogo span{color:var(--oak)}
 .hgnav nav{display:flex;gap:18px;font-size:14px;align-items:center}
 .intro{max-width:1300px;margin:0 auto;padding:26px 20px 6px}.intro h1{font-family:var(--serif);font-weight:600;font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0}
@@ -154,7 +155,7 @@ textarea{width:100%;height:110px;font:11px ui-monospace,monospace;margin-top:8px
 .tier .tb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
 .tier h4{margin:0;font-family:var(--serif);font-size:19px}.tier .sub{color:var(--mut);font-size:12.5px}
 .tier .tp{font-family:var(--serif);font-size:26px;font-weight:600}.tier .tp small{font-family:'Inter';font-size:12px;color:var(--mut);font-weight:400}
-.tier ul{list-style:none;padding:0;margin:4px 0 0;font-size:13px;display:grid;gap:4px}.tier li:before{content:"✓";color:#3f7a46;font-weight:700;margin-right:6px}.tier li.no{color:#a39686}.tier li.no:before{content:"–";color:#b9ab98}
+.tier ul{list-style:none;padding:0;margin:4px 0 0;font-size:13px;display:grid;gap:4px}.tier li{padding-left:18px;position:relative}.tier li:before{content:"✓";color:#3f7a46;font-weight:700;position:absolute;left:0}.tier li.no{color:#a39686}.tier li.no:before{content:"–";color:#b9ab98}
 .tier .go{margin-top:auto;padding-top:8px}.tier .go span{display:block;text-align:center;padding:9px;border-radius:999px;border:1.5px solid var(--fg);font-weight:600;font-size:13.5px}.tier.best .go span{background:var(--fg);color:var(--bg)}
 @media(max-width:820px){.tiers{grid-template-columns:1fr}.tier{flex-direction:row}.tier .ph{width:38%;aspect-ratio:auto}}
 .tip{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#efe4d4;color:#7a5530;font-size:11px;font-weight:700;cursor:help;position:relative;text-transform:none;letter-spacing:0;vertical-align:1px}
@@ -289,7 +290,7 @@ body.s-5 .cart .have,body.s-5 .cart .empty a{display:none}
 <button class="scr" data-start="layout"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 11h18M10 11v9"/></svg><b>Pick a layout</b><span>Choose a shape and a pocket arrangement, then make it yours.</span></button>
 <button class="scr" data-start="pieces"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3"/><rect x="13" y="6" width="6" height="6" rx="1.5"/><rect x="5" y="15" width="14" height="3" rx="1.5"/></svg><b>Build piece by piece</b><span>Tap the gear you own. We cut a pocket for each one.</span></button>
 <button class="scr" data-start="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>Snap a photo of your gear</b><span>Lay it flat, take one photo, we size every pocket from it.</span></button>
-</div></div><section class="ex" aria-label="Example trays"><div class="ex-h"><b>Examples from the shop</b><span id="galNote">For inspiration. Yours is cut to your own layout.</span></div><div class="ex-row" data-gallery data-gallery-sub="Example from the shop · yours is cut to your own layout"><figure><img src="img/gallery/g-walnut-overhead.jpg" alt="Black walnut" loading="lazy"><figcaption>Black walnut</figcaption></figure><figure><img src="img/gallery/g-burl-desk.jpg" alt="Burl" loading="lazy"><figcaption>Burl</figcaption></figure><figure><img src="img/gallery/g-spalted-dusk.jpg" alt="Spalted maple" loading="lazy"><figcaption>Spalted maple</figcaption></figure><figure><img src="img/gallery/g-purpleheart.jpg" alt="Purpleheart" loading="lazy"><figcaption>Purpleheart</figcaption></figure><figure><img src="img/gallery/g-shedua-porch.jpg" alt="Shedua" loading="lazy"><figcaption>Shedua</figcaption></figure><figure><img src="img/gallery/g-oak-marble.jpg" alt="White oak" loading="lazy"><figcaption>White oak</figcaption></figure></div></section></div>
+</div></div><section class="ex" aria-label="Example trays"><div class="ex-h"><b>Examples</b><span id="galNote">For inspiration. Yours is cut to your own layout.</span></div><div class="ex-row" data-gallery data-gallery-sub="Example from the shop · yours is cut to your own layout"><figure><img src="img/gallery/g-walnut-overhead.jpg" alt="Black walnut" loading="lazy"><figcaption>Black walnut</figcaption></figure><figure><img src="img/gallery/g-burl-desk.jpg" alt="Burl" loading="lazy"><figcaption>Burl</figcaption></figure><figure><img src="img/gallery/g-spalted-dusk.jpg" alt="Spalted maple" loading="lazy"><figcaption>Spalted maple</figcaption></figure><figure><img src="img/gallery/g-purpleheart.jpg" alt="Purpleheart" loading="lazy"><figcaption>Purpleheart</figcaption></figure><figure><img src="img/gallery/g-shedua-porch.jpg" alt="Shedua" loading="lazy"><figcaption>Shedua</figcaption></figure><figure><img src="img/gallery/g-oak-marble.jpg" alt="White oak" loading="lazy"><figcaption>White oak</figcaption></figure></div></section></div>
 <div class="step" data-s="2 3 4"><section class="card stage">
     <div class="vbarT"><div class="vtog" id="tvtog"><button data-v="top" class="on">Top view</button><button data-v="3d">Real look</button></div><div class="surf" id="tsurf" hidden></div></div>
     <svg id="board" viewBox="0 0 406 254"></svg><div id="real3d" hidden></div>
@@ -304,9 +305,9 @@ body.s-5 .cart .have,body.s-5 .cart .empty a{display:none}
     <div id="warn"></div>
   </section></div>
 <div class="step" data-s="3"><h3 class="addh">Add or swap pockets</h3><div class="modes tabs">
-    <button class="mode" data-mode="layout"><div class="e">🗺️</div><div><b>Layouts</b><span>Our most popular setups</span></div></button>
-    <button class="mode" data-mode="pieces"><div class="e">🧩</div><div><b>Add pieces</b><span>Add exactly what you carry</span></div></button>
-    <button class="mode" data-mode="photo"><div class="e">📸</div><div><b>From a photo</b><span>Take a photo, we trace it</span></div></button>
+    <button class="mode" data-mode="layout"><div class="e"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 13h18M9 5v8"/></svg></div><div><b>Layouts</b><span>Our most popular setups</span></div></button>
+    <button class="mode" data-mode="pieces"><div class="e"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></div><div><b>Add pieces</b><span>Add exactly what you carry</span></div></button>
+    <button class="mode" data-mode="photo"><div class="e"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div><div><b>From a photo</b><span>Take a photo, we trace it</span></div></button>
   </div>
 
   <section class="card" id="panel-layout">
@@ -350,7 +351,7 @@ body.s-5 .cart .have,body.s-5 .cart .empty a{display:none}
     <h3>Matching lid <span class="tip" data-tip="A second piece cut beside your tray from the same board, so the grain carries over. Magnets hold it closed and seal your tray in.">?</span></h3>
     <div class="lidpick" id="lidPick"></div>
     </section></div>
-<div class="step" data-s="4"><section class="card"><h3>Engraving <span class="badge">+$15</span> <span class="tip" data-tip="Carved into the rolling deck with a V-bit, so it lasts as long as the wood.">?</span></h3>
+<div class="step" data-s="4"><section class="card"><h3>Engraving <span class="badge" id="engBadge"></span> <span class="tip" data-tip="Carved into the rolling deck with a V-bit, so it lasts as long as the wood.">?</span></h3>
     <div class="row" style="margin-top:0"><input id="engrave" maxlength="24" placeholder="Your name, a date, a quote…" style="flex:1;min-width:180px">
       <div class="chips" id="fonts"></div></div>
   </section><section class="card" id="cardCard"></section><section class="card" id="gearPick"></section><section class="card" id="addons">
@@ -525,16 +526,17 @@ async function loadAsset(path){if(DATA[path]||MISSING.has(path))return;try{const
   const im=new Image();im.src=DATA[path];await im.decode().catch(()=>{});IMGEL[path]=im;}catch(e){MISSING.add(path);}}
 const assetOK=path=>!!DATA[path];
 let UID=1;
-const SIZES={pocket:{n:'Pocket',d:'9×6"',in:[9,6],p:65,why:'Travel size. A lighter, papers and pokers. Fits a backpack.'},small:{n:'Small',d:'12×8"',in:[12,8],p:90,why:'Your daily tray. Room for a grinder and a small CVault next to a full rolling deck.'},medium:{n:'Medium',d:'16×10"',in:[16,10],p:110,why:'Most popular. Your whole kit plus a big rolling deck, with space to spare.'},large:{n:'Large',d:'18×12"',in:[18,12],p:150,why:'The session tray. Fits a 3" grinder, a 2-liter CVault and everything else.'},xl:{n:'XL',d:'18×15"',in:[18,15],p:185,why:'Coffee-table statement piece. Two of everything, still easy to carry.'}};
+const PRX={"lidShare":0.5,"lidMag":10,"lidText":10,"boxLayer":0.7,"boxLid":0.6,"boxAdd":40,"pocket":5,"traced":5,"engrave":10};/*prices synced from pricing.mjs by tools/sync-prices.mjs*/
+const SIZES={pocket:{n:'Pocket',d:'9×6"',in:[9,6],p:45,why:'Travel size. A lighter, papers and pokers. Fits a backpack.'},small:{n:'Small',d:'12×8"',in:[12,8],p:65,why:'Your daily tray. Room for a grinder and a small CVault next to a full rolling deck.'},medium:{n:'Medium',d:'16×10"',in:[16,10],p:95,why:'Most popular. Your whole kit plus a big rolling deck, with space to spare.'},large:{n:'Large',d:'18×12"',in:[18,12],p:125,why:'The session tray. Fits a 3" grinder, a 2-liter CVault and everything else.'},xl:{n:'XL',d:'18×15"',in:[18,15],p:150,why:'Coffee-table statement piece. Two of everything, still easy to carry.'}};
 const WOODS={
   maple:{n:'Hard maple',base:'#e4cfa4',dark:'#b08d5c',m:1},
   oak:{n:'White oak',base:'#c9a978',dark:'#8a6a42',m:1,img:'oak'},
-  cherry:{n:'Cherry',base:'#b5663e',dark:'#6a2f16',m:1.15,img:'cherry'},
-  walnut:{n:'Black walnut',base:'#5d3c25',dark:'#21130a',m:1.35,img:'walnut'},
-  spalted:{n:'Spalted maple',base:'#e3d6bd',dark:'#2e2a26',m:1.45,img:'spalted',contrast:1},
-  purple:{n:'Purpleheart',base:'#7b3e6c',dark:'#361330',m:1.5,img:'purpleheart'},
-  shedua:{n:'Shedua',base:'#a06a3a',dark:'#4f2e14',m:1.55,img:'shedua',contrast:1},
-  burl:{n:'Burl',base:'#c58f50',dark:'#5b3415',m:2.08,img:'burl',contrast:1,premium:1}
+  cherry:{n:'Cherry',base:'#b5663e',dark:'#6a2f16',m:1.1,img:'cherry'},
+  walnut:{n:'Black walnut',base:'#5d3c25',dark:'#21130a',m:1.25,img:'walnut'},
+  spalted:{n:'Spalted maple',base:'#e3d6bd',dark:'#2e2a26',m:1.3,img:'spalted',contrast:1},
+  purple:{n:'Purpleheart',base:'#7b3e6c',dark:'#361330',m:1.35,img:'purpleheart'},
+  shedua:{n:'Shedua',base:'#a06a3a',dark:'#4f2e14',m:1.4,img:'shedua',contrast:1},
+  burl:{n:'Burl',base:'#c58f50',dark:'#5b3415',m:2.2,img:'burl',contrast:1,premium:1}
 };
 const THICK={'0.5':{n:'1/2"',mm:12.7,m:0.9,why:'Light and slim. Pockets go 8.7 mm deep, so a lighter sits a little proud.'},'0.75':{n:'3/4"',mm:19.05,m:1,why:'The standard. 13 mm pockets hold a lighter flush and papers upright.'},'0.875':{n:'7/8"',mm:22.225,m:1.08,why:'Heavy and premium. Deepest pockets (15.5 mm) and a solid feel in the hand.'}};
 const BOX={layer:19.05,bottom:6.35,lid:25.4,recess:14,deep:38.1};   // Collector box: 2 glued 3/4" layers (pockets cut through), 1/4" bottom, 1" lid hollowed 14 mm underneath
@@ -544,7 +546,7 @@ function depthOf(it){return cutDepth(it.kind==='photo'?12:isBox()&&BOXH[it.cat]?
 const boxFits=c=>{const h=BOXH[c];return !h||h[1]<=BOX.deep+BOX.recess;};
 const maxDepth=(s=st)=>{if(isBox(s))return BOX.deep;const T=THICK[s.thick].mm;return T-Math.max(4,T*0.3);};
 const cutDepth=(d,s=st)=>+Math.min(d,maxDepth(s)).toFixed(2);
-const STYLES={classic:{n:'Classic',p:0},butcher:{n:'Butcher block',p:25},river:{n:'Resin river',p:45}};
+const STYLES={classic:{n:'Classic',p:0},butcher:{n:'Butcher block',p:20},river:{n:'Resin river',p:40}};
 const RIVERS={teal:{n:'Ocean',c:'#1cc0cf',c2:'#0a5872'},purple:{n:'Galaxy',c:'#9566ff',c2:'#33188a'},green:{n:'Moss',c:'#7dff52',c2:'#1d8a28',glow:1},smoke:{n:'Smoke',c:'#6b7178',c2:'#141618'}};
 const ZONES={left:'Front left',bottom:'Front center',right:'Front right'};
 const ROLL={auto:{n:'Auto'},S:{n:'Small',w:120,h:85},M:{n:'Medium',w:160,h:105},L:{n:'Large',w:210,h:125}};
@@ -555,45 +557,45 @@ const FONTS={script:{n:'Script',f:"'Pacifico',cursive"},block:{n:'Block',f:"'Beb
 const rrP=(x,y,w,h,r,grow)=>({t:'rr',x,y,w,h,r:Math.min(r,w/2,h/2),grow});
 const cP=(cx,cy,d)=>({t:'c',cx,cy,r:d/2});
 const CAT={
-  bic:{n:'BIC Classic',s:'BIC',g:'Lighters',prims:()=>[rrP(0,0,82,25,8)],notch:1,depth:15,prod:{n:'BIC Classic lighter',p:2.49},img:'lighter'},
-  bicmini:{n:'BIC Mini',s:'BIC',g:'Lighters',prims:()=>[rrP(0,0,62,22,7)],notch:1,depth:15,prod:{n:'BIC Mini lighter',p:1.99},img:'lighter'},
-  clipper:{n:'Clipper',s:'Lighter',g:'Lighters',prims:()=>[rrP(0,0,81,25,6)],notch:1,depth:15,prod:{n:'Clipper lighter',p:2.99},img:'lighter'},
-  rawsw:{n:'RAW Classic Single Wide',s:'RAW',g:'RAW papers (stand up)',slot:74,depth:20,prod:{n:'RAW Classic Single Wide',p:1.99},img:'paper-brown',col:'#b48a58'},
-  raw114:{n:'RAW Classic 1¼',s:'RAW',g:'RAW papers (stand up)',slot:82,depth:20,prod:{n:'RAW Classic 1¼',p:2.29},img:'paper-brown',col:'#b48a58'},
-  rawkss:{n:'RAW Classic King Size Slim',s:'RAW',g:'RAW papers (stand up)',slot:112,depth:20,prod:{n:'RAW Classic King Size Slim',p:2.79},img:'paper-brown',col:'#b48a58'},
-  rawblk114:{n:'RAW Black 1¼',s:'RAW',g:'RAW papers (stand up)',slot:82,depth:20,prod:{n:'RAW Black 1¼',p:2.49},img:'paper-brown',col:'#2a2622'},
-  rawblkkss:{n:'RAW Black King Size Slim',s:'RAW',g:'RAW papers (stand up)',slot:112,depth:20,prod:{n:'RAW Black King Size Slim',p:2.99},img:'paper-brown',col:'#2a2622'},
-  rawhemp:{n:'RAW Organic Hemp 1¼',s:'RAW',g:'RAW papers (stand up)',slot:82,depth:20,prod:{n:'RAW Organic Hemp 1¼',p:2.49},img:'paper-brown',col:'#7d8a5a'},
-  zzsw:{n:'Zig-Zag Original White',s:'Zig-Zag',g:'Zig-Zag papers (stand up)',slot:74,depth:20,prod:{n:'Zig-Zag Original White',p:1.79},img:'paper-white',col:'#f2efe8'},
-  zz114:{n:'Zig-Zag 1¼ Orange',s:'Zig-Zag',g:'Zig-Zag papers (stand up)',slot:82,depth:20,prod:{n:'Zig-Zag 1¼ Orange',p:2.19},img:'paper-white',col:'#e8792a'},
-  zzkss:{n:'Zig-Zag King Size Slim',s:'Zig-Zag',g:'Zig-Zag papers (stand up)',slot:112,depth:20,prod:{n:'Zig-Zag King Size Slim',p:2.69},img:'paper-white',col:'#c9a64a'},
-  zzut:{n:'Zig-Zag Ultra Thin 1¼',s:'Zig-Zag',g:'Zig-Zag papers (stand up)',slot:82,depth:20,prod:{n:'Zig-Zag Ultra Thin 1¼',p:2.29},img:'paper-white',col:'#3f6fb5'},
-  zzhemp:{n:'Zig-Zag Organic Hemp 1¼',s:'Zig-Zag',g:'Zig-Zag papers (stand up)',slot:82,depth:20,prod:{n:'Zig-Zag Organic Hemp 1¼',p:2.49},img:'paper-white',col:'#6f8a4a'},
-  rawcones:{n:'RAW King cones (3)',s:'Cones',g:'Cones & tips',prims:()=>[rrP(0,0,118,24,10)],notch:1,depth:14,prod:{n:'RAW Classic King cones, 3 pack',p:3.99},img:'cones'},
-  zzcones:{n:'Zig-Zag King cones (3)',s:'Cones',g:'Cones & tips',prims:()=>[rrP(0,0,118,24,10)],notch:1,depth:14,prod:{n:'Zig-Zag King cones, 3 pack',p:3.99},img:'cones'},
-  rawtips:{n:'RAW tips',s:'Tips',g:'Cones & tips',prims:()=>[rrP(0,0,62,26,3)],notch:1,depth:8,prod:{n:'RAW Original tips booklet',p:1.49},img:'tips'},
-  zztips:{n:'Zig-Zag tips',s:'Tips',g:'Cones & tips',prims:()=>[rrP(0,0,62,26,3)],notch:1,depth:8,prod:{n:'Zig-Zag tips booklet',p:1.49},img:'tips'},
-  g15:{n:'1.5" mini grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(20,20,40)],depth:6,prod:{n:'1.5" mini 4-piece grinder',p:11.99},img:'grinder'},
-  g2:{n:'2" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(26,26,52)],depth:6,prod:{n:'2" 4-piece grinder',p:14.99},img:'grinder'},
-  g25:{n:'2.5" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(32,32,64)],depth:6,prod:{n:'2.5" 4-piece grinder',p:24.99},img:'grinder'},
-  g3:{n:'3" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(38.5,38.5,77)],depth:6,prod:{n:'3" 4-piece grinder',p:34.99},img:'grinder'},
-  gslim:{n:'Slim 3" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(38.5,38.5,77)],depth:6,prod:{n:'Slim 3" 2-piece grinder (1.1" tall)',p:39.99},img:'grinder'},
-  g4:{n:'4" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(50,50,100)],depth:6,prod:{n:'4" 4-piece grinder',p:44.99},img:'grinder'},
-  cvs:{n:'CVault Small',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(41.3,41.3,82.6)],depth:6,prod:{n:'CVault Small',p:17.99},img:'container'},
-  cvm:{n:'CVault Medium',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(50.8,50.8,101.6)],depth:6,prod:{n:'CVault Medium',p:24.99},img:'container'},
-  tin:{n:'Slim stash tin',s:'Tin',g:'Stash containers',round:1,prims:()=>[cP(38,38,76)],depth:6,prod:{n:'Slim stainless stash tin (1.2" tall)',p:19.99},img:'container'},
-  cvl:{n:'CVault Large',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(60.35,60.35,120.7)],depth:6,prod:{n:'CVault Large',p:31.99},img:'container'},
-  cv2l:{n:'CVault 2 Liter',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(88.9,88.9,177.8)],depth:6,prod:{n:'CVault 2 Liter (7")',p:54.99},img:'container',big:1},
-  pokers:{n:'Bamboo pokers (3)',s:'Pokers',g:'Tools',prims:()=>[rrP(0,0,112,10,4)],notch:1,depth:6,prod:{n:'Bamboo pokers, 3 pack',p:1.49},img:'pokers'},
-  scissors:{n:'Stainless scissors',s:'Scissors',g:'Tools',prims:()=>[rrP(0,0,44,46,15),{t:'poly',pts:[[36,15.5],[112,21.6],[112,24.4],[36,30.5]]}],notch:1,depth:10,prod:{n:'Stainless steel scissors',p:12.99},img:'scissors-steel'},
-  chika:{n:'Large stainless shears',s:'Shears',g:'Tools',prims:()=>[rrP(0,0,104,56,22),{t:'poly',pts:[[96,21],[155,26.6],[155,29.4],[96,35]]}],notch:1,depth:12,prod:{n:'Large stainless shears',p:19.99},img:'scissors-steel'},
-  wick:{n:'Hemp wick spool',s:'Wick',g:'Tools',round:1,prims:()=>[cP(21,21,42)],depth:8,prod:{n:'Hemp wick spool',p:4.99},img:'wick'},
+  bic:{n:'BIC Classic',s:'BIC',g:'Lighters',prims:()=>[rrP(0,0,82,25,8)],notch:1,depth:15,prod:{n:'BIC Classic lighter',p:2},img:'lighter'},
+  bicmini:{n:'BIC Mini',s:'BIC',g:'Lighters',prims:()=>[rrP(0,0,62,22,7)],notch:1,depth:15,prod:{n:'BIC Mini lighter',p:2},img:'lighter'},
+  clipper:{n:'Clipper',s:'Lighter',g:'Lighters',prims:()=>[rrP(0,0,81,25,6)],notch:1,depth:15,prod:{n:'Clipper lighter',p:3},img:'lighter'},
+  rawsw:{n:'RAW Classic Single Wide',s:'RAW',g:'RAW papers (stand up)',slot:74,depth:20,prod:{n:'RAW Classic Single Wide',p:2},img:'paper-brown',col:'#b48a58'},
+  raw114:{n:'RAW Classic 1¼',s:'RAW',g:'RAW papers (stand up)',slot:82,depth:20,prod:{n:'RAW Classic 1¼',p:2},img:'paper-brown',col:'#b48a58'},
+  rawkss:{n:'RAW Classic King Size Slim',s:'RAW',g:'RAW papers (stand up)',slot:112,depth:20,prod:{n:'RAW Classic King Size Slim',p:3},img:'paper-brown',col:'#b48a58'},
+  rawblk114:{n:'RAW Black 1¼',s:'RAW',g:'RAW papers (stand up)',slot:82,depth:20,prod:{n:'RAW Black 1¼',p:2},img:'paper-brown',col:'#2a2622'},
+  rawblkkss:{n:'RAW Black King Size Slim',s:'RAW',g:'RAW papers (stand up)',slot:112,depth:20,prod:{n:'RAW Black King Size Slim',p:3},img:'paper-brown',col:'#2a2622'},
+  rawhemp:{n:'RAW Organic Hemp 1¼',s:'RAW',g:'RAW papers (stand up)',slot:82,depth:20,prod:{n:'RAW Organic Hemp 1¼',p:2},img:'paper-brown',col:'#7d8a5a'},
+  zzsw:{n:'Zig-Zag Original White',s:'Zig-Zag',g:'Zig-Zag papers (stand up)',slot:74,depth:20,prod:{n:'Zig-Zag Original White',p:2},img:'paper-white',col:'#f2efe8'},
+  zz114:{n:'Zig-Zag 1¼ Orange',s:'Zig-Zag',g:'Zig-Zag papers (stand up)',slot:82,depth:20,prod:{n:'Zig-Zag 1¼ Orange',p:2},img:'paper-white',col:'#e8792a'},
+  zzkss:{n:'Zig-Zag King Size Slim',s:'Zig-Zag',g:'Zig-Zag papers (stand up)',slot:112,depth:20,prod:{n:'Zig-Zag King Size Slim',p:3},img:'paper-white',col:'#c9a64a'},
+  zzut:{n:'Zig-Zag Ultra Thin 1¼',s:'Zig-Zag',g:'Zig-Zag papers (stand up)',slot:82,depth:20,prod:{n:'Zig-Zag Ultra Thin 1¼',p:2},img:'paper-white',col:'#3f6fb5'},
+  zzhemp:{n:'Zig-Zag Organic Hemp 1¼',s:'Zig-Zag',g:'Zig-Zag papers (stand up)',slot:82,depth:20,prod:{n:'Zig-Zag Organic Hemp 1¼',p:2},img:'paper-white',col:'#6f8a4a'},
+  rawcones:{n:'RAW King cones (3)',s:'Cones',g:'Cones & tips',prims:()=>[rrP(0,0,118,24,10)],notch:1,depth:14,prod:{n:'RAW Classic King cones, 3 pack',p:4},img:'cones'},
+  zzcones:{n:'Zig-Zag King cones (3)',s:'Cones',g:'Cones & tips',prims:()=>[rrP(0,0,118,24,10)],notch:1,depth:14,prod:{n:'Zig-Zag King cones, 3 pack',p:4},img:'cones'},
+  rawtips:{n:'RAW tips',s:'Tips',g:'Cones & tips',prims:()=>[rrP(0,0,62,26,3)],notch:1,depth:8,prod:{n:'RAW Original tips booklet',p:1},img:'tips'},
+  zztips:{n:'Zig-Zag tips',s:'Tips',g:'Cones & tips',prims:()=>[rrP(0,0,62,26,3)],notch:1,depth:8,prod:{n:'Zig-Zag tips booklet',p:1},img:'tips'},
+  g15:{n:'1.5" mini grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(20,20,40)],depth:6,prod:{n:'1.5" mini 4-piece grinder',p:12},img:'grinder'},
+  g2:{n:'2" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(26,26,52)],depth:6,prod:{n:'2" 4-piece grinder',p:15},img:'grinder'},
+  g25:{n:'2.5" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(32,32,64)],depth:6,prod:{n:'2.5" 4-piece grinder',p:25},img:'grinder'},
+  g3:{n:'3" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(38.5,38.5,77)],depth:6,prod:{n:'3" 4-piece grinder',p:35},img:'grinder'},
+  gslim:{n:'Slim 3" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(38.5,38.5,77)],depth:6,prod:{n:'Slim 3" 2-piece grinder (1.1" tall)',p:35},img:'grinder'},
+  g4:{n:'4" grinder',s:'Grinder',g:'Grinders',round:1,prims:()=>[cP(50,50,100)],depth:6,prod:{n:'4" 4-piece grinder',p:45},img:'grinder'},
+  cvs:{n:'CVault Small',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(41.3,41.3,82.6)],depth:6,prod:{n:'CVault Small',p:18},img:'container'},
+  cvm:{n:'CVault Medium',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(50.8,50.8,101.6)],depth:6,prod:{n:'CVault Medium',p:25},img:'container'},
+  tin:{n:'Slim stash tin',s:'Tin',g:'Stash containers',round:1,prims:()=>[cP(38,38,76)],depth:6,prod:{n:'Slim stainless stash tin (1.2" tall)',p:20},img:'container'},
+  cvl:{n:'CVault Large',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(60.35,60.35,120.7)],depth:6,prod:{n:'CVault Large',p:32},img:'container'},
+  cv2l:{n:'CVault 2 Liter',s:'CVault',g:'Stash containers',round:1,prims:()=>[cP(88.9,88.9,177.8)],depth:6,prod:{n:'CVault 2 Liter (7")',p:55},img:'container',big:1},
+  pokers:{n:'Bamboo pokers (3)',s:'Pokers',g:'Tools',prims:()=>[rrP(0,0,112,10,4)],notch:1,depth:6,prod:{n:'Bamboo pokers, 3 pack',p:1},img:'pokers'},
+  scissors:{n:'Stainless scissors',s:'Scissors',g:'Tools',prims:()=>[rrP(0,0,44,46,15),{t:'poly',pts:[[36,15.5],[112,21.6],[112,24.4],[36,30.5]]}],notch:1,depth:10,prod:{n:'Stainless steel scissors',p:13},img:'scissors-steel'},
+  chika:{n:'Large stainless shears',s:'Shears',g:'Tools',prims:()=>[rrP(0,0,104,56,22),{t:'poly',pts:[[96,21],[155,26.6],[155,29.4],[96,35]]}],notch:1,depth:12,prod:{n:'Large stainless shears',p:20},img:'scissors-steel'},
+  wick:{n:'Hemp wick spool',s:'Wick',g:'Tools',round:1,prims:()=>[cP(21,21,42)],depth:8,prod:{n:'Hemp wick spool',p:5},img:'wick'},
   ash:{n:'Ash well',s:'Ash',g:'Carved extras',round:1,prims:()=>[cP(35,35,70)],depth:8,feat:1},
   jrest:{n:'J rest grooves',s:'J rest',g:'Carved extras',prims:()=>[rrP(0,0,70,9,4.5),rrP(0,15,70,9,4.5),rrP(0,30,70,9,4.5)],depth:5,feat:1},
   phone:{n:'Phone stand slot',s:'Phone',g:'Carved extras',prims:()=>[rrP(0,0,95,13,3,false)],depth:12,feat:1}
 };
 for(const k in CAT)if(CAT[k].slot){const L=CAT[k].slot;CAT[k].prims=()=>[rrP(0,0,L+2*st.clr,st.slotW,1.5,false)];}
-const EXTRAS={stash:{n:'Matching stash box, stainless-lined',p:69,img:'stash-box'},grinderWood:{n:'Stainless grinder, matching wood cap',p:59,img:'grinder-wood'},cardEng:{n:'Engraved steel scraper card',p:14.99,img:'scraper-engraved'},card:{n:'Stainless steel scraper card',p:4.99,img:'scraper'},chika:{n:'Large stainless shears',p:19.99,img:'scissors-steel'},scissors:{n:'Stainless steel scissors',p:12.99,img:'scissors-steel'},pok3:{n:'Bamboo pokers, 3 pack',p:1.49,img:'pokers'},cones32:{n:'RAW Classic King cones, 32 pack',p:11.99,img:'cones'},raw3:{n:'RAW Classic 1¼, 3 booklets',p:5.99,img:'paper-brown'},zz3:{n:'Zig-Zag 1¼, 3 booklets',p:5.49,img:'paper-white'},tips3:{n:'RAW tips, 3 booklets',p:3.99,img:'tips'},wick20:{n:'Hemp wick, 20 ft',p:4.99,img:'wick'},oil:{n:'Board care oil',p:8.99,img:'oil'},sweep:{n:'Extra Handgrain Sweep brush',p:9.99,img:'sweep'}};
+const EXTRAS={stash:{n:'Matching stash box, stainless-lined',p:55,img:'stash-box'},grinderWood:{n:'Stainless grinder, matching wood cap',p:45,img:'grinder-wood'},cardEng:{n:'Engraved steel scraper card',p:15,img:'scraper-engraved'},card:{n:'Stainless steel scraper card',p:5,img:'scraper'},chika:{n:'Large stainless shears',p:20,img:'scissors-steel'},scissors:{n:'Stainless steel scissors',p:13,img:'scissors-steel'},pok3:{n:'Bamboo pokers, 3 pack',p:1,img:'pokers'},cones32:{n:'RAW Classic King cones, 32 pack',p:12,img:'cones'},raw3:{n:'RAW Classic 1¼, 3 booklets',p:6,img:'paper-brown'},zz3:{n:'Zig-Zag 1¼, 3 booklets',p:5,img:'paper-white'},tips3:{n:'RAW tips, 3 booklets',p:4,img:'tips'},wick20:{n:'Hemp wick, 20 ft',p:5,img:'wick'},oil:{n:'Board care oil',p:9,img:'oil'},sweep:{n:'Extra Handgrain Sweep brush',p:10,img:'sweep'}};
 syncPrices();
 const PHOTO_TYPES={lighter:{n:'Lighter',prod:'bic'},grinder:{n:'Grinder',prod:'g25',round:1},container:{n:'Container',prod:'cvs',round:1},scissors:{n:'Scissors',prod:'scissors'},poker:{n:'Poker',prod:'pokers'},papers:{n:'Papers → slot'},other:{n:'Other'},ignore:{n:'Ignore'}};
 const TEMPLATES=[
@@ -722,25 +724,25 @@ function money(v){return '$'+v.toFixed(2).replace(/\.00$/,'');}
 // house rule (pricing.mjs): our work in round $5, retail gear in whole dollars
 function R5(v){return v>0?Math.max(5,Math.round(v/5)*5):0;}
 var _priced=false;function syncPrices(){if(_priced)return;_priced=true;for(const k in CAT){const p=CAT[k].prod;if(p)p.p=Math.max(1,Math.round(p.p));}for(const k in EXTRAS)EXTRAS[k].p=['stash','grinderWood','cardEng','card','sweep'].includes(k)?R5(EXTRAS[k].p):Math.max(1,Math.round(EXTRAS[k].p));}
-function lidPrice(s=st){const sz=SIZES[s.size],wd=WOODS[s.wood];return R5(R5(sz.p*wd.m*THICK[s.thick].m)*0.6)+15;}
-function boxPrice(s=st){const B=R5(SIZES[s.size].p*WOODS[s.wood].m*THICK['0.75'].m);return R5(B*0.8)+R5(B*0.75)+15+15+25;}
+function lidPrice(s=st){const sz=SIZES[s.size],wd=WOODS[s.wood];return R5(R5(sz.p*wd.m*THICK[s.thick].m)*PRX.lidShare)+PRX.lidMag;}
+function boxPrice(s=st){const B=R5(SIZES[s.size].p*WOODS[s.wood].m*THICK['0.75'].m);return R5(B*PRX.boxLayer)+R5(B*PRX.boxLid)+PRX.boxAdd;}
 function renderLid(){const el=$('lidPick');if(!el)return;
   const opt=(v,svg,b,sm)=>'<div class="lidopt'+(String(st.lid)===v?' on':'')+'" data-lid="'+v+'">'+svg+'<b>'+b+'</b><small>'+sm+'</small></div>';
   el.innerHTML=opt('false','<svg viewBox="0 0 80 50"><rect x="6" y="18" width="68" height="22" rx="5" fill="#d9b98c" stroke="#8a6a45"/></svg>','Open tray','Just the tray')+
    opt('true','<svg viewBox="0 0 80 50"><rect x="6" y="24" width="68" height="18" rx="5" fill="#d9b98c" stroke="#8a6a45"/><rect x="6" y="8" width="68" height="12" rx="5" fill="#c9a676" stroke="#8a6a45" transform="rotate(-6 40 14)"/></svg>','Tray + flat lid','+'+money(lidPrice())+' · 2 pieces, same board')+
    opt('box','<svg viewBox="0 0 80 50"><rect x="6" y="20" width="68" height="24" rx="4" fill="#d9b98c" stroke="#8a6a45"/><line x1="6" y1="32" x2="74" y2="32" stroke="#8a6a45" stroke-opacity=".5"/><rect x="6" y="6" width="68" height="13" rx="4" fill="#c9a676" stroke="#8a6a45"/></svg>','Collector box · ~2¾″ tall','+'+money(boxPrice())+' · gear sits deep, lid closes over it')+
-   (st.lid?'<div class="lidmore">'+(isBox()?'<p class="note" style="margin:0">Built from two 3/4″ layers glued over a 1/4″ bottom, so pockets go a full 1½″ deep. The 1″ lid is hollowed underneath for anything taller. Fits gear up to 2″ tall: pick the <b>slim grinder</b> and <b>slim stash tin</b> to keep it trim.</p>':'')+'<label class="chk"><input type="checkbox" id="bookm"'+(st.bookmatch?' checked':'')+'> Bookmatch the lid when the wood allows <small>(free, mirror-image grain)</small></label><input id="lidText" maxlength="24" placeholder="Engrave the lid (optional, +$15)" value="'+esc(st.lidText)+'"></div>':'');
+   (st.lid?'<div class="lidmore">'+(isBox()?'<p class="note" style="margin:0">Built from two 3/4″ layers glued over a 1/4″ bottom, so pockets go a full 1½″ deep. The 1″ lid is hollowed underneath for anything taller. Fits gear up to 2″ tall: pick the <b>slim grinder</b> and <b>slim stash tin</b> to keep it trim.</p>':'')+'<label class="chk"><input type="checkbox" id="bookm"'+(st.bookmatch?' checked':'')+'> Bookmatch the lid when the wood allows <small>(free, mirror-image grain)</small></label><input id="lidText" maxlength="24" placeholder="Engrave the lid (optional, +$'+PRX.lidText+')" value="'+esc(st.lidText)+'"></div>':'');
   el.querySelectorAll('[data-lid]').forEach(b=>b.onclick=()=>{const v=b.dataset.lid;st.lid=v==='box'?'box':v==='true';if(isBox())st.thick='0.75';renderLid();renderAll&&renderAll();renderCart(true);window.gStale&&window.gStale();window.v3dUpdate&&window.v3dUpdate();});
   const bm=$('bookm');if(bm)bm.onchange=()=>{st.bookmatch=bm.checked;renderCart(true);};const lt=$('lidText');if(lt)lt.oninput=()=>{st.lidText=lt.value;renderCart(true);};}
 function quote(s=st){syncPrices();
   const sz=SIZES[s.size],wd=WOODS[s.wood],sty=STYLES[s.style],on=onItems(s),board=[];
   board.push([sz.n+' '+sz.d+' · '+THICK[s.thick].n+' '+wd.n,R5(sz.p*wd.m*THICK[s.thick].m)]);
   if(sty.p)board.push([sty.n+(s.style==='river'?' · '+RIVERS[s.river].n:''),sty.p]);
-  const extraP=Math.max(0,on.length-6);if(extraP)board.push([extraP+' extra pocket'+(extraP>1?'s':'')+' · $5 ea',extraP*5]);
-  const ph_=on.filter(i=>i.kind==='photo').length;if(ph_)board.push(['Custom-fit tracing · '+ph_+' pocket'+(ph_>1?'s':''),ph_*5]);
-  if(s.engrave.trim())board.push(['Engraving: "'+s.engrave.trim()+'"',15]);
-  if(isBox(s)){board.push(['Collector box: second layer, 1/4" bottom, 1" lid hollowed for tall gear · magnet close',boxPrice(s)]);if((s.lidText||'').trim())board.push(['Lid engraving: "'+s.lidText.trim()+'"',15]);}
-  else if(s.lid){board.push(['Matching lid, cut beside your tray from the same board'+(s.bookmatch?' (bookmatched when the wood allows)':'')+' · magnet close',lidPrice(s)]);if((s.lidText||'').trim())board.push(['Lid engraving: "'+s.lidText.trim()+'"',15]);}
+  const extraP=Math.max(0,on.length-6);if(extraP)board.push([extraP+' extra pocket'+(extraP>1?'s':'')+' · $'+PRX.pocket+' ea',extraP*PRX.pocket]);
+  const ph_=on.filter(i=>i.kind==='photo').length;if(ph_)board.push(['Custom-fit tracing · '+ph_+' pocket'+(ph_>1?'s':''),ph_*PRX.traced]);
+  if(s.engrave.trim())board.push(['Engraving: "'+s.engrave.trim()+'"',PRX.engrave]);
+  if(isBox(s)){board.push(['Collector box: second layer, 1/4" bottom, 1" lid hollowed for tall gear · magnet close',boxPrice(s)]);if((s.lidText||'').trim())board.push(['Lid engraving: "'+s.lidText.trim()+'"',PRX.lidText]);}
+  else if(s.lid){board.push(['Matching lid, cut beside your tray from the same board'+(s.bookmatch?' (bookmatched when the wood allows)':'')+' · magnet close',lidPrice(s)]);if((s.lidText||'').trim())board.push(['Lid engraving: "'+s.lidText.trim()+'"',PRX.lidText]);}
   const boardTotal=board.reduce((a,b)=>a+b[1],0);
   const gear=on.filter(i=>i.buy&&product(i)).map(i=>[product(i).n,product(i).p]);
   const extras=Object.entries(s.extras).filter(e=>e[1]>0).map(([k,q])=>[EXTRAS[k].n,q,EXTRAS[k].p*q]);
@@ -919,14 +921,14 @@ function renderControls(){
 }
 function renderSel(){
   const it=st.items.find(i=>i.u===st.sel&&i.on),bar=$('selbar');
-  if(!it){bar.innerHTML='<span class="muted">👆 Tap a pocket to move, spin, or swap it. Drag to move.</span>';return;}
+  if(!it){bar.innerHTML='<span class="muted">Tap a pocket to move, spin, or swap it. Drag to move.</span>';return;}
   const p=product(it);
   bar.innerHTML='<b>'+(CAT[it.cat]?CAT[it.cat].e+' ':'')+esc(it.label)+'</b>'+
     (it.round?'':'<button class="btn ghost sm" id="sRot">↻ Spin</button>')+
-    '<button class="btn ghost sm" id="sNotch">👆 Finger scoop: '+(it.side==='none'?'off':it.side)+'</button>'+
+    '<button class="btn ghost sm" id="sNotch">Finger scoop: '+(it.side==='none'?'off':it.side)+'</button>'+
     (p?'<span class="tog"><button data-b="1" class="'+(it.buy?'on':'')+'">Buy '+money(p.p)+'</button><button data-b="0" class="'+(it.buy?'':'on')+'">I have one</button></span>':'')+
     (it.kind==='cat'?'<button class="btn ghost sm" id="sDup">⧉ Another</button>':'')+
-    '<button class="btn ghost sm" id="sDel">🗑 Remove</button>';
+    '<button class="btn ghost sm" id="sDel">Remove</button>';
   if($('sRot'))$('sRot').onclick=()=>{it.rot=(it.rot+1)%4;autoNotch(it);renderBoard();};
   $('sNotch').onclick=()=>{const S=['bottom','right','top','left','none'];it.side=S[(S.indexOf(it.side)+1)%5];it.noNotch=it.side==='none';renderBoard();};
   bar.querySelectorAll('.tog button').forEach(b=>b.onclick=()=>{it.buy=b.dataset.b==='1';renderBoard();});
@@ -1066,6 +1068,7 @@ document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{st.mode=b.dataset.m
 $('blank').onclick=()=>{st.items=[];st.sel=null;st.tpl=null;renderAll();};
 $('shuffle').onclick=()=>{arrange(st,true);renderBoard();};
 $('tidy').onclick=()=>{arrange(st,false);renderBoard();};
+$('engBadge').textContent='+$'+PRX.engrave;
 $('engrave').oninput=e=>{st.engrave=e.target.value;renderBoard();};
 $('clr').onchange=e=>{st.clr=Math.max(0,+e.target.value||0);renderBoard();};
 $('notch').onchange=e=>{st.notchD=Math.max(0,+e.target.value||0);renderBoard();};
@@ -1311,8 +1314,7 @@ window.hgPurchase=async(info)=>{
     if(HG.api){const r=await fetch(HG.api+'/checkout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind:'tray',order,age21:!!info.age21,email:info.email,name:info.name,embedded:!!info.embedded})});
       const j=await r.json();if(j.clientSecret||j.url)return j;throw new Error(j.error||'Checkout failed');}
     order.address=[info.addr,info.city,info.zip].filter(Boolean).join(', ');
-    let list=[];try{list=JSON.parse(localStorage.getItem('hg_orders')||'[]');}catch(e){}
-    list.unshift(order);try{localStorage.setItem('hg_orders',JSON.stringify(list.slice(0,8)));}catch(e){}
+    HGSite.saveOrder(order);
     return {demo:true,id:order.id};
   }
 };
@@ -1326,12 +1328,12 @@ var TIERS=[
  {id:'signature',n:'The Signature',sub:'The one most people pick',best:1,img:'img/photos/tier-signature.jpg',fb:'img/photos/tray-walnut.jpg',
   cfg:{size:'medium',wood:'walnut',thick:'0.75',style:'classic',zone:'bottom',items:['bic','rawkss','g25','cvs','pokers','scissors'],buy:false,extras:{},engrave:''},
   yes:['16×10" black walnut','Rolling station + card gutter','6 pockets, room for a grinder + CVault']},
- {id:'collector',n:'The Collector\'s Set',sub:'The 3″ box: deep pockets, matching lid',img:'img/photos/tier-collector.jpg',fb:'img/photos/tray-burl.jpg',
-  cfg:{size:'medium',wood:'walnut',thick:'0.75',style:'classic',zone:'bottom',items:['clipper','rawkss','zzkss','gslim','tin','ash'],buy:true,extras:{stash:1,cardEng:1},engrave:'',lid:'box'},
-  yes:['14×10" black walnut box, about 2¾" tall closed','Pockets 1½" deep, so gear sits on the bottom','1" lid from the same board, magnet close','Slim grinder, slim tin, papers, lighter, ash well','Matching stash box + engraved card']},
- {id:'heirloom',n:'The Heirloom',sub:'One of a kind · from $350',img:'img/photos/tier-heirloom.jpg',fb:'img/photos/tray-burl.jpg',
+ {id:'heirloom',n:'The Heirloom',sub:'One of a kind',img:'img/photos/tier-heirloom.jpg',fb:'img/photos/tray-burl.jpg',
   cfg:{size:'large',wood:'burl',thick:'0.875',style:'classic',zone:'bottom',items:['bic','rawkss','zzkss','rawcones','g3','cvm','chika','pokers','ash'],buy:false,extras:{},engrave:''},
-  yes:['18×12" figured burl, 7/8" thick','9 pockets incl. an ash well','The rarest wood we cut']}
+  yes:['18×12" figured burl, 7/8" thick','9 pockets incl. an ash well','The rarest wood we cut']},
+ {id:'collector',n:'The Collector\'s Set',sub:'Deep pockets, matching lid',img:'img/photos/tier-collector.jpg',fb:'img/photos/tray-burl.jpg',
+  cfg:{size:'medium',wood:'walnut',thick:'0.75',style:'classic',zone:'bottom',items:['clipper','rawkss','zzkss','gslim','tin','ash'],buy:true,extras:{stash:1,cardEng:1},engrave:'',lid:'box'},
+  yes:['16×10" black walnut box, about 2¾" tall closed','Pockets 1½" deep, so gear sits on the bottom','1" lid from the same board, magnet close','Slim grinder, slim tin, papers, lighter, ash well','Matching stash box + engraved card']}
 ];
 function tierState(t){const c=t.cfg;return {...st,lid:c.lid==='box'?'box':!!c.lid,lidText:'',...c,river:'teal',items:c.items.map(k=>({kind:'cat',cat:k,on:true,buy:c.buy&&!!CAT[k].prod})),extras:{...c.extras}};}
 const tierPrice=t=>t.cfg.lid?quote(tierState(t)).total:quote(tierState(t)).boardTotal;

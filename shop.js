@@ -17,10 +17,10 @@ const TOOLS = {
   round: { name: '1/8" roundover (1/4" tip)',     dia: 6.35,   radius: 3.175, feed: 800, plunge: 250, rpm: "dial 3–4", color: "#8a4b2a" },
   ball:  { name: '1/8" ball nose',                dia: 3.175,  feed: 1800, plunge: 300, doc: 1.0, rpm: "dial 2", color: "#b8862f", loc: 12.7, shankDia: 6.35 }   // TODO Jack: real flute length / shank
 };
-TOOLS.rgh = TOOLS.e14; TOOLS.hog = TOOLS.surf;   // "hog" = big tray wells (serving + flight trays) cleared with the surfacing bit   // topo "rough relief" pass runs on the 1/4" end mill
-const PASS_ORDER = ["surf", "hog", "rgh", "ball", "d18", "v90", "e14", "round"];
-const PASS_NAME = { hog: "Hog tray wells (surfacing bit)", rgh: "Rough relief", ball: "Finish relief", surf: "Surface to thickness", d18: "Detail / slots", v90: "Chamfer + engrave", e14: "Pockets & cut out", round: "Roundover" };
-const TRAY_KEY = { surf: "hog", e18: "d18", v90: "v90", e14: "e14", round: "round" };   // tray builder job keys → shop passes
+TOOLS.rgh = TOOLS.back = TOOLS.e14; TOOLS.hog = TOOLS.surf;   // "hog" = big tray wells (serving + flight trays) cleared with the surfacing bit   // topo "rough relief" pass runs on the 1/4" end mill
+const PASS_ORDER = ["surf", "back", "hog", "rgh", "ball", "d18", "v90", "e14", "round"];
+const PASS_NAME = { back: "Back face first: magnet channel, then flip", hog: "Hog tray wells (surfacing bit)", rgh: "Rough relief", ball: "Finish relief", surf: "Surface to thickness", d18: "Detail / slots", v90: "Chamfer + engrave", e14: "Pockets & cut out", round: "Roundover" };
+const TRAY_KEY = { surf: "hog", back: "back", e18: "d18", v90: "v90", e14: "e14", round: "round" };   // tray builder job keys → shop passes
 const TRAY_LABEL = { e18: "Paper slots + card dock", v90: "Chamfer pocket edges + engraving", e14: "Pockets, rolling station, then cut out with 4 tabs", round: "Roundover outer edge, 2 light passes (rides the cutout slot)" };
 
 /* ---------- orders ---------- */
@@ -52,7 +52,10 @@ SAMPLE.push(...TOPO_SAMPLES);
 // made-to-order samples: only the design is stored; make.mjs rebuilds the cut files (same code as the pages and checkout)
 SAMPLE.push({ id: "HG-P201", name: "Dana W.", date: "2026-12-05", status: "new", kind: "make", product: "plaque", thick: 19.05, d: { num: "1847", street: "Birch Lane", size: "m", wood: "walnut", shape: "soft", fill: "black", icon: "mountain" } },
   { id: "HG-S202", name: "Rob M.", date: "2026-12-05", status: "new", kind: "make", product: "serving", thick: 19.05, d: { size: "m", wood: "cherry", shape: "rect", handles: "cut", divide: "two", text: "The Mellos" } },
-  { id: "HG-F203", name: "Kai L.", date: "2026-12-05", status: "new", kind: "make", product: "flight", thick: 19.05, d: { layout: "sig", count: "5", wood: "walnut", text: "Tap Room" } });
+  { id: "HG-F203", name: "Kai L.", date: "2026-12-05", status: "new", kind: "make", product: "flight", thick: 19.05, d: { layout: "sig", count: "5", wood: "walnut", text: "Tap Room" } },
+  { id: "HG-N204", name: "Erin P.", date: "2026-12-24", status: "new", kind: "make", product: "sign", thick: 19.05, d: { name: "The Parkers", sub: "Est. 2019", size: "m", wood: "oak", fill: "black", shape: "soft" } },
+  { id: "HG-K205", name: "Theo B.", date: "2026-12-24", status: "new", kind: "make", product: "knife", thick: 19.05, d: { size: "m", wood: "walnut", shape: "round", mount: "keyhole" } },
+  { id: "HG-C206", name: "Mia S.", date: "2026-12-24", status: "new", kind: "make", product: "coaster", thick: 9.525, rough: 12.7, d: { count: "4", shape: "round", rim: "well", wood: "cherry", art: "mountain" } });
 const TOPO_R = {}, TOPO_PENDING = {}; let SPLIT = (() => { try { return JSON.parse(localStorage.getItem("hg_split")) || false; } catch { return false; } })();
 const TOPO_RELIEF = { 19.05: 12.7, 25.4: 19.05, 38.1: 25.4 };   // finished thickness → deepest carve; > 12.7 needs a long-reach ball nose
 const topoKey = o => `${o.id}|${o.thick}|${o.rough}|${SPLIT ? 1 : 0}`;
@@ -81,7 +84,7 @@ function makeToGame(o) {
   const jobs = Object.entries(r.jobs).filter(([, j]) => !j.skip).map(([k, j]) => ({ k, n: MK.MAKE_JOB_NAMES[k], tool: k, rpm: "", min: j.min, code: j.code }));
   const wood = (C.woods.find(w => w.id === p.wood) || {}).name || p.wood;
   return { ...o, kind: "game", makeKind: o.product, pack: p.pack, parts: [{ key: "board", label: sm.product, wood: p.wood, W: p.W, H: p.H, T: p.T, jobs, svg: MK.partSVG ? MK.partSVG(p) : "" }],
-    summary: { ...(o.summary || {}), game: sm.product, size: sm.size, wood, thick: '3/4"', fill: o.product === "plaque" ? (sm.fill === "Natural (no paint)" ? "Natural" : sm.fill + " paint") : "Natural", engrave: sm.text || "—" } };
+    summary: { ...(o.summary || {}), game: sm.product, size: sm.size, wood, thick: p.T < 10 ? '3/8"' : '3/4"', fill: sm.fill ? (sm.fill === "Natural (no paint)" ? "Natural" : sm.fill + " paint") : "Natural", engrave: sm.text || "—" } };
 }
 function normalize(o) {
   if (o.kind === "make") o = makeToGame(o) || o;
@@ -474,7 +477,7 @@ function specRows(o, g) {
     return [["Board", "Topo map"], ["Place", s.place || "—"], ["Size", `${topoSize(o).join("×")}" (${Math.round(g.w)}×${Math.round(g.h)} mm)`], ["Wood", s.wood || f[7]], ["Carve", f[8] === "st" ? "Stepped" : "Smooth"],
       ["Edge", f[9] === "f" ? "Framed rim" : "Natural edge"], ["Color", f[10] ? `Hand-painted (${f[10]}, ${f[11]} colors)` : (s.finish || "Natural wood")], ...(s.lakes && s.lakes !== "No lakes" ? [["Water", s.lakes]] : []), ...(s.engrave && s.engrave !== "None" ? [["Words", s.engrave]] : []), ["Relief", r ? `${r.relief.depthMm.toFixed(1)} mm deep` : "…"]]; }
   if (isGame(o)) { const s = o.summary;
-    return [["Game", s.game], ["Size", s.size], ["Wood", s.wood + " · " + (s.thick || "")], ["Pocket fill", s.fill || "Natural"], ["Finish", s.finish || "Hand-waxed"], ["Engraving", s.engrave || "—"], ["This blank", `${o.partLabel} (${Math.round(g.w)}×${Math.round(g.h)} mm)`]]; }
+    return [[o.makeKind ? "Piece" : "Game", s.game], ["Size", s.size], ["Wood", s.wood + " · " + (s.thick || "")], [o.makeKind ? "Paint" : "Pocket fill", s.fill || "Natural"], ["Finish", s.finish || "Hand-waxed"], ["Engraving", s.engrave || "—"], ["This blank", `${o.partLabel} (${Math.round(g.w)}×${Math.round(g.h)} mm)`]]; }
   if (o.kind === "tray") { const s = o.summary;
     return [["Board", "Custom-fit rolling tray"], ["Size", s.size + ` (${Math.round(g.w)}×${Math.round(g.h)} mm)`], ["Wood", s.wood], ["Style", s.style], ["Engraving", s.engrave ? `${s.engrave} (${s.font})` : "—"]]; }
   const d = o.d, [a, b] = C.sizeIn[d.size];
@@ -490,7 +493,7 @@ async function renderDetail() {
   const g = geom(o), ps = passesOf(o), keys = PASS_ORDER.filter(k => ps[k]), total = keys.reduce((a, k) => a + ps[k].min, 0);
   const big = g.bw > WORK || g.bh > WORK, thin = g.rough < g.T, bi = brandInfo(o, g);
   const pack = [...(isJobs(o) ? (o.pack || []) : [])];
-  const mk = o.makeKind || (o.kind === "make" && o.product), sweepFree = mk ? !["ornament", "plaque"].includes(mk) : ["tray", "game", "pet", "topo"].includes(o.kind) || o.parentKind === "game";
+  const mk = o.makeKind || (o.kind === "make" && o.product), sweepFree = mk ? !["ornament", "plaque", "sign", "knife", "coaster", "tap"].includes(mk) : ["tray", "game", "pet", "topo"].includes(o.kind) || o.parentKind === "game";
   if (sweepFree && !pack.some(x => /Sweep/.test(x))) pack.push("1 Handgrain Sweep brush (free, every carved piece)" + (o.d?.extras?.sweep ? ` + ${o.d.extras.sweep} extra` : ""));
   const tabs = o.parentKind === "game" ? `<div class="ptabs">${(o.parts || []).map((p, i) => `<button class="btn ${i === PART ? "" : "ghost"} sm" data-part="${i}">${i + 1}. ${esc(p.label)} <small>${Math.round(p.W)}×${Math.round(p.H)}×${p.T}</small></button>`).join("")}</div><p class="muted" style="margin:6px 0 10px">Each blank is its own setup: surface it, run its files, swap to the next.</p>` : "";
   $("#detail").innerHTML = `
@@ -534,7 +537,7 @@ async function renderDetail() {
         <div class="pend"><span>~4 min</span><button class="btn" data-rim>⬇ .nc</button><button class="btn ghost xs" data-send="rim" title="Send to the Machine page">▶</button></div></div>` : ""}${bi ? `
       <div class="pass brandp" style="--c:#2b241d">
         <span class="n">${keys.length + 1}</span><div class="pbody"><b>Brand the back <em class="flipTag">flip</em></b><small>90° V-bit · DeWalt dial 4–5 · after sanding</small>
-        <ul><li>Board face down. Zero X/Y at the <b>center of the back</b>, Z on the <b>wood</b></li><li>Handgrain mark, ${bi.width} mm wide${bi.text.length ? ` + note: ${esc(bi.text.join(" / "))}` : ""}</li></ul></div>
+        <ul><li>Board face down. Zero X/Y ${mk === "knife" ? "<b>centered, 1/2\" up from the bottom edge</b> (below the magnet channel)" : "at the <b>center of the back</b>"}, Z on the <b>wood</b></li><li>Handgrain mark, ${bi.width} mm wide${bi.text.length ? ` + note: ${esc(bi.text.join(" / "))}` : ""}</li></ul></div>
         <div class="brandPv">${bi.svg}</div>
         <div class="pend"><span>~${bi.min} min</span><button class="btn" data-brand="${bi.width}">⬇ .nc</button><button class="btn ghost xs" data-send="brand" title="Send to the Machine page">▶</button></div></div>` : ""}</div>
     ${o.kind === "tray" && o.pockets ? `<h3>Pocket depths</h3><div class="depths">${o.pockets.map(p => `<span>${esc(p.n)} <b>${esc(p.d)} mm</b> <em>${esc(p.bit)}</em></span>`).join("")}</div>` : ""}
@@ -548,7 +551,7 @@ async function renderDetail() {
       <details class="setup" open><summary>Finish &amp; pack</summary><ol class="checks">
         <li>Break tabs, sand flush</li><li>Sand 120 → 180 → 220, ease edges</li><li>${o.kind === "board" && o.d.type === "game" ? "Fill dark squares (stain/epoxy), level" : isGame(o) && o.summary?.fill && o.summary.fill !== "Natural" ? esc(o.summary.fill) + ": fill pockets, cure, sand flush" : o.kind === "topo" ? (String(o.code).split("_")[10] ? "Paint by the paint guide (colors by elevation)" : "Soft-pad sand the relief, 220 only") : "Blow out pockets"}</li>
         ${TX ? TX.finishSteps(o.x, { paint: String(o.code).split("_")[10] }, o.summary?.lakes).map(t => `<li>${esc(t)}</li>`).join("") : ""}${bi ? `<li>Brand the back (step ${keys.length + 1}) before oiling</li>` : ""}<li>Food-safe oil, wipe off, 2 coats</li><li>Photo for the customer</li>
-        ${pack.map(p => `<li>Pack: ${esc(p)}</li>`).join("")}${o.kind === "board" ? (o.d.extra || []).filter(e => PACK_X[e]).map(e => `<li>Pack: ${PACK_X[e]}${e.startsWith("coasters") ? "" : ", handle in " + esc((C.woods.find(w => w.id === o.d.wood) || {}).name || o.d.wood)}</li>`).join("") : ""}<li>Care card + thank-you note <button class="btn ghost sm" data-card>Print card</button></li></ol></details>
+        ${pack.map(p => `<li>${mk ? "" : "Pack: "}${esc(p)}</li>`).join("")}${o.kind === "board" ? (o.d.extra || []).filter(e => PACK_X[e]).map(e => `<li>Pack: ${PACK_X[e]}${e.startsWith("coasters") ? "" : ", handle in " + esc((C.woods.find(w => w.id === o.d.wood) || {}).name || o.d.wood)}</li>`).join("") : ""}<li>Care card + thank-you note <button class="btn ghost sm" data-card>Print card</button></li></ol></details>
     </div>`;
   requestAnimationFrame(() => !isJobs(o) && o.kind !== "topo" && drawPreview($("#pv"), o));
   if (o.kind === "topo" && topoRes(o)) { const r = topoRes(o); import("./topo/browser.mjs").then(B => { const c = B.shadedCanvas(r.sim, r.T, r.relief.depthMm); c.style.cssText = "max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 10px 18px rgba(60,40,20,.25)"; const el = $("#topoPv"); if (el) { el.innerHTML = ""; el.appendChild(c); } }); }

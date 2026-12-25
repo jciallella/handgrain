@@ -119,7 +119,9 @@ export const GAMES = {
   mancala:    { n: "Mancala", sizes: { travel: { n: "Travel", d: '14×4½"', cup: 32, pitch: 40, sw: 46, sh: 86, W: 360, H: 112 }, classic: { n: "Classic", d: '17½×5½"', cup: 40, pitch: 48, sw: 60, sh: 106, W: 441, H: 140 } }, def: "classic", pieces: [], fill: false, blurb: "Twelve cups, two stores, rounded rims. Easy to learn.", why: { travel: "Smaller cups, same game. Great for kids.", classic: "Deep cups that hold a big handful of stones." } },
   go:         { n: "Go", sizes: { g9: { n: "9×9", d: '10¼"', lines: 9, s: 25 }, g13: { n: "13×13", d: '13½"', lines: 13, s: 24 }, g19: { n: "19×19", d: '17¾"', lines: 19, s: 22 } }, def: "g13", pieces: [], fill: true, blurb: "A V-carved grid with star points. Quiet and timeless.", why: { g9: "Quick games and learning the rules.", g13: "Medium games in under an hour.", g19: "The full board the pros play on." } },
   tafl:       { n: "Tafl", sizes: { compact: { n: "Compact", d: '11"', c: 22 }, standard: { n: "Classic", d: '14"', c: 28 } }, def: "standard", pieces: ["tafl"], fill: true, blurb: "Viking chess: a king and his defenders against the raiders.", why: { compact: "Small and quick to set up.", standard: "Roomy squares, easy to grab pieces." } },
-  morris:     { n: "Nine Men's Morris", sizes: { compact: { n: "Compact", d: '10"', side: 220, W: 250 }, standard: { n: "Classic", d: '12½"', side: 280, W: 320 } }, def: "standard", pieces: ["morris"], fill: true, blurb: "Roman strategy game. Three squares, eighteen pieces.", why: { compact: "A pocket-sized gift.", standard: "Comfortable to play across a table." } }
+  morris:     { n: "Nine Men's Morris", sizes: { compact: { n: "Compact", d: '10"', side: 220, W: 250 }, standard: { n: "Classic", d: '12½"', side: 280, W: 320 } }, def: "standard", pieces: ["morris"], fill: true, blurb: "Roman strategy game. Three squares, eighteen pieces.", why: { compact: "A pocket-sized gift.", standard: "Comfortable to play across a table." } },
+  solitaire:  { n: "Marble solitaire", sizes: { compact: { n: "Compact", d: '8" round', D: 203, s: 21, r: 5 }, standard: { n: "Classic", d: '10½" round', D: 267, s: 28, r: 5.5 } }, def: "standard", pieces: [], fill: false, rib: "New", blurb: "33 marbles, one player. Jump them all and leave one in the middle.", why: { compact: "Desk or coffee-table size. Uses 14 mm marbles.", standard: "Room for full 16 mm marbles and an engraved name." } },
+  star:       { n: "Star checkers", sizes: { compact: { n: "Compact", d: '12½" round', D: 317, s: 20, r: 4.6 }, standard: { n: "Classic", d: '15" round', D: 381, s: 24, r: 5 } }, def: "standard", pieces: [], fill: false, rib: "New", blurb: "Six-point star, 121 seats, two to six players. A family-night favorite.", why: { compact: "Easy to shelf. Uses 14 mm marbles.", standard: "Big seats for 16 mm marbles. Everyone can reach." } }
 };
 
 // part skeleton
@@ -188,6 +190,13 @@ function boardPart(d) {
     [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([a, b]) => p.lines.push({ pts: [[c + a * sides[2] / 2, c + b * sides[2] / 2], [c + a * sides[0] / 2, c + b * sides[0] / 2]], depth: 0.8 }));
     p.textBox = { x: c - sides[2] * 0.4, y: c - 9, w: sides[2] * 0.8, h: 18 };
     addOutline(p, rrect(0, 0, W, W, 12), sideTabs(W, W));
+  } else if (d.game === "solitaire" || d.game === "star") {   // marble boards: round, a seat for every marble, a channel at the rim for the captured ones
+    const D = S.D, c = D / 2, seat = (x, y) => p.pockets.push({ poly: circle(x, y, S.r, 28), depth: 3.6, label: "Marble seats" }); p = part("board", "Board", d.wood, D, D, T); p.chamfer = 0.6;
+    if (d.game === "solitaire") { for (let i = -3; i <= 3; i++) for (let k = -3; k <= 3; k++) if (Math.abs(i) < 2 || Math.abs(k) < 2) seat(c + i * S.s, c + k * S.s);
+      p.lines.push({ pts: closed(circle(c, c, c - 14, 96)), depth: 3.4 }); p.textBox = { x: c - S.s * 1.7, y: c - S.s * 3 - S.r - 15, w: S.s * 3.4, h: 11 }; }
+    else { const q = S.s * Math.sqrt(3) / 2; [1, 2, 3, 4, 13, 12, 11, 10, 9, 10, 11, 12, 13, 4, 3, 2, 1].forEach((n, r) => { for (let i = 0; i < n; i++) seat(c + (i - (n - 1) / 2) * S.s, c + (8 - r) * q); });
+      const R = 8 * q + S.r + 6, tri = o => closed([0, 1, 2].map(k => [c + R * Math.sin(o + k * 2 * Math.PI / 3), c + R * Math.cos(o + k * 2 * Math.PI / 3)])); p.lines.push({ pts: tri(0), depth: 0.7 }, { pts: tri(Math.PI), depth: 0.7 }); p.textBox = null; }
+    addOutline(p, circle(c, c, c, 120), sideTabs(D, D));
   }
   p.outlines.forEach(o => p.rims.push(closed(offsetPoly(o.poly, TIP))));
   return p;
@@ -507,7 +516,8 @@ const UI = {
   caddy: () => ({ wood: "board", thick: true, thicks: ["0.75", "0.875"], text: true, fill: false }),
   move: () => ({ wood: "board", woodLabel: "Tray wood", thick: false, text: false, fill: false }),
   objectives: () => ({ wood: "board", woodLabel: "Marker wood", thick: false, text: false, fill: false }),
-  rails: () => ({ wood: "colors", thick: false, text: false, fill: false })
+  rails: () => ({ wood: "colors", thick: false, text: false, fill: false }),
+  star: () => ({ wood: "board", thick: true, text: false, fill: false })
 };
 export function uiFor(game, size) { const G = GAMES[game]; return UI[game] ? UI[game](size) : { wood: "board", thick: true, text: true, fill: !!G.fill }; }
 Object.values(GAMES).forEach(g => g.cat = "classic");

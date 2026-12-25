@@ -89,11 +89,16 @@ h3 small{font-family:var(--sans);font-weight:400;font-size:.85rem;color:var(--mu
 .btn.xs{padding:.35rem .6rem;margin-left:.3rem}
 .flash{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:.75rem 1.2rem;border-radius:999px;font-size:.92rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}.flash.on{opacity:1}
 .reach table{width:100%;border-collapse:collapse;font-size:.85rem;margin:.4rem 0}.reach th,.reach td{text-align:left;padding:.3rem .4rem;border-bottom:1px solid var(--line)}.reach th{color:var(--muted);font-weight:600}.warnc{color:#9a5a1e}
+.nlw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.6rem;align-items:start}.nlf{display:grid;gap:.9rem}.nlf label,.lb{display:block;font-weight:600;font-size:.88rem}.nlf label small{font-weight:400;color:var(--muted)}
+.nlf input,.nlf textarea{display:block;width:100%;margin:.35rem 0 0;font:400 .95rem/1.5 var(--sans);padding:.65rem .8rem;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);resize:vertical}.nlf input:focus,.nlf textarea:focus{outline:0;border-color:var(--oak,#c89b6a)}
+.nlf .two{display:grid;grid-template-columns:1fr 1.4fr;gap:.8rem}.nlp{display:flex;flex-wrap:wrap;gap:6px;margin-top:.4rem}.nlp button{width:58px;height:44px;padding:0;border:2px solid transparent;border-radius:9px;overflow:hidden;background:#fff;cursor:pointer;font-size:.78rem}.nlp button.on{border-color:var(--ink)}.nlp img{width:100%;height:100%;object-fit:cover;display:block}
+.nlv{position:sticky;top:80px}.nlv iframe{width:100%;height:min(74vh,760px);border:1px solid var(--line);border-radius:14px;background:#efe8dc;margin-top:.35rem}
+@media(max-width:900px){.nlw{grid-template-columns:1fr}.nlv{position:static}}@media(max-width:560px){.adtabs{flex-wrap:wrap}.nlf .two{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<header class="nav"><a class="logo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain <small style="font-family:var(--sans);font-size:.8rem;color:var(--muted)">Admin</small></a>
-  <nav class="adtabs" aria-label="Admin"><button data-view="orders" class="on">Orders</button><button data-view="inventory">Inventory</button><a href="sender.html" target="hg-sender" class="mach">🛠 Machine</a><a href="index.html">View site ↗</a></nav></header>
+<header class="nav"><a class="logo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain <small style="font-family:var(--sans);font-size:.8rem;color:var(--muted);margin-left:.5rem">Admin</small></a>
+  <nav class="adtabs" aria-label="Admin"><button data-view="orders" class="on">Orders</button><button data-view="inventory">Inventory</button><button data-view="mail">Newsletter</button><a href="sender.html" target="hg-sender" class="mach">🛠 Machine</a><a href="index.html">View site ↗</a></nav></header>
 <div class="shop" id="ordersView">
   <aside class="side">
     <form id="login" class="login" hidden><b>Shop login</b><input type="password" id="pw" placeholder="Admin password" autocomplete="current-password"><button class="btn small">Open</button><small id="loginMsg"></small></form>
@@ -109,6 +114,7 @@ h3 small{font-family:var(--sans);font-weight:400;font-size:.85rem;color:var(--mu
   </main>
 </div>
 <section id="invView" class="inv" hidden></section>
+<section id="mailView" class="inv" hidden></section>
 <script src="config.js"></script>
 <script src="site.js"></script>
 <script src="shop.js"></script>

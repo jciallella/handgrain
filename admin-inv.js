@@ -79,9 +79,9 @@ async function renderStore(box) {
 }
 function show(v) {
   document.querySelectorAll(".adtabs [data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === v));
-  $("#ordersView").hidden = v !== "orders"; $("#invView").hidden = v !== "inventory";
-  if (v === "inventory") render();
-  history.replaceState(null, "", v === "orders" ? location.pathname : INV_TAB === "stock" ? "#stock" : "#inventory");
+  $("#ordersView").hidden = v !== "orders"; $("#invView").hidden = v !== "inventory"; $("#mailView").hidden = v !== "mail";
+  if (v === "inventory") render(); if (v === "mail") import("./admin-mail.js").then(m => m.open());
+  history.replaceState(null, "", v === "orders" ? location.pathname : v === "mail" ? "#newsletter" : INV_TAB === "stock" ? "#stock" : "#inventory");
 }
 document.querySelectorAll(".adtabs [data-view]").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
-if (location.hash === "#inventory" || location.hash === "#stock") show("inventory");
+if (location.hash === "#inventory" || location.hash === "#stock") show("inventory"); if (location.hash === "#newsletter") show("mail");

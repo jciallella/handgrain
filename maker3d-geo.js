@@ -57,7 +57,7 @@ export function buildBoardGeometry(p, D) {
   const pos = geo.attributes.position, nor = geo.attributes.normal, n = pos.count, uv = new Float32Array(n * 2), col = new Float32Array(n * 3);
   const fills = [];
   if (p.fill && p.grooves?.length) fills.push({ paths: union(offsetOpen(p.grooves.map(g => toC(g.pts)), (p.layout?.grooveW || 6.35) / 2 + 0.05)), color: new THREE.Color(p.fill), minDepth: 0.4 });
-  if (p.fill && p.lines.length) fills.push({ paths: union(offsetOpen(p.lines.map(l => toC(l.pts)), 1.6)), color: new THREE.Color(p.fill), minDepth: 0.15 });
+  if (p.fill && p.lines.length) fills.push({ paths: union(p.lines.flatMap(l => offsetOpen([toC(l.pts)], Math.max(1.6, l.depth)))), color: new THREE.Color(p.fill), minDepth: 0.15 });
   const chalk = p.pockets.filter(q => q.label === "Chalk labels"); if (chalk.length) fills.push({ paths: union(chalk.map(q => toC(q.poly))), color: new THREE.Color("#2b2f2c"), minDepth: 0.3 });
   const fillPolys = fills.map(f => ({ ...f, polys: flatten(f.paths) }));
   const W = Math.max(p.W, p.H);

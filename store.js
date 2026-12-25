@@ -90,7 +90,7 @@ function mountCo() {
       const id = HGSite.orderId();
       const order = { id, kind: "store", name: info.name, email: info.email, address: [info.addr, info.city, info.zip].filter(Boolean).join(", "), date: new Date().toLocaleDateString("en-CA"), status: "new",
         total: q.total, items: q.lines, summary: { items: q.lines.map(l => `${l.qty} × ${l.name}`).join(", ") } };
-      const list = store.get("hg_orders", []); list.unshift(order); store.set("hg_orders", list.slice(0, 30));
+      HGSite.saveOrder(order);
       return { demo: true, id };
     },
     onDone: () => { BAG = []; saveBag(); setTimeout(renderBag, 50); } });

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newsletter · Handgrain</title>
+<meta name="description" content="New designs, one-of-a-kind boards before they reach the Shop, and what is on the bench. About once a month.">
+<link rel="canonical" href="https://handgrain.com/newsletter.html">
+<meta property="og:title" content="Newsletter · Handgrain"><meta property="og:description" content="New designs, one-of-a-kind boards before they reach the Shop, and what is on the bench. About once a month."><meta property="og:type" content="website"><meta property="og:site_name" content="Handgrain">
+<meta property="og:image" content="https://handgrain.com/img/og/promise.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#2b241d">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.pg{max-width:760px;margin:0 auto;padding:7vh 6vw 12vh}
+.pg h1{font-size:clamp(2.2rem,5vw,3.4rem);margin:.4rem 0 1rem}
+.pg h2{font-size:1.5rem;margin:2.6rem 0 .8rem}
+.pg .lede{max-width:none}
+.form{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.6rem;margin-top:2rem;display:grid;gap:1rem}
+.form label{display:grid;gap:.35rem;font-size:.9rem;font-weight:600}
+.form input,.form select,.form textarea{font:inherit;font-weight:400;padding:.8rem .9rem;border:1px solid var(--line);border-radius:10px;background:#fbf8f3;color:var(--ink);width:100%}
+.form input:focus,.form select:focus,.form textarea:focus{outline:0;border-color:var(--oak);box-shadow:0 0 0 3px #c89b6a33}
+.form .two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.form .btn{justify-self:start}
+.pg p a,.pg li a{text-decoration:underline;text-underline-offset:3px}
+.msg{color:#9a3d22;font-size:.92rem;min-height:1.2em}
+@media(max-width:640px){.form .two{grid-template-columns:1fr}}
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:2rem 0}
+.ways button{text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:1.2rem;color:var(--ink);transition:.2s}
+.ways button:hover{border-color:var(--ink)}.ways button.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.ways b{display:block;font-family:var(--serif);font-size:1.15rem;margin-bottom:.3rem}.ways span{color:var(--muted);font-size:.9rem;line-height:1.4;display:block}
+.terms{background:var(--paper2);border-radius:14px;padding:1rem 1.2rem;font-size:.95rem}
+.terms ul{margin:.4rem 0 0;padding-left:1.1rem}.terms li{margin:.25rem 0}
+.steps3{counter-reset:s;list-style:none;padding:0;display:grid;gap:1rem;margin-top:1rem}
+.steps3 li{counter-increment:s;position:relative;padding-left:2.6rem}
+.steps3 li::before{content:counter(s);position:absolute;left:0;top:0;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-size:.85rem;font-weight:600}
+.done{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.8rem;margin-top:2rem;text-align:center}
+.done b{font-family:var(--serif);font-size:1.6rem;display:block;margin:.3rem 0}
+@media(max-width:760px){.ways{grid-template-columns:1fr}}
+.nl{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(1.5rem,4vw,3.4rem);align-items:center;max-width:1080px;margin:0 auto;padding:7vh 6vw 10vh}.nl img{width:100%;border-radius:20px;aspect-ratio:4/5;object-fit:cover;display:block}.nl h1{font-size:clamp(2.2rem,4.6vw,3.4rem);margin:.4rem 0 1rem}.nl .lede{margin-bottom:1.6rem}.nl ul{list-style:none;padding:0;margin:1.8rem 0 0;display:grid;gap:.5rem}.nl li{position:relative;padding-left:1.5rem}.nl li:before{content:"✓";color:#3f7a46;position:absolute;left:0}@media(max-width:820px){.nl{grid-template-columns:minmax(0,1fr)}.nl img{aspect-ratio:3/2;order:-1}}</style>
+</head>
+<body>
+<header class="nav"><a class="logo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a><nav data-hglinks></nav></header>
+<main>
+  <section class="nl"><div id="box">
+    <p class="eyebrow">Newsletter</p>
+    <h1>First look at new pieces.</h1>
+    <p class="lede">About once a month, from the bench to your inbox.</p>
+    <div data-hgsub="newsletter page"></div>
+    <ul><li>New designs before anyone else</li><li>One-of-a-kind boards before they reach the Shop</li><li>What's on the bench, and how it's made</li></ul>
+  </div><img src="img/about/cnc.jpg" alt="Wood chips flying as a pocket is carved into a walnut slab"></section>
+</main>
+<footer data-hgfoot></footer>
+<script src="config.js"></script>
+<script src="site.js"></script>
+<script>
+{ const h = location.hash.slice(1), box = document.getElementById("box"), show = (e, t, p, x = "") => { box.innerHTML = `<p class="eyebrow">${e}</p><h1>${t}</h1><p class="lede">${p}</p>${x}`; };
+  if (h === "in") show("You're in", "Welcome to the list.", "A hello is on its way to your inbox. Until the first issue, have a look around.", '<a class="btn go-arrow" href="store.html">See what\'s in the Shop</a>');
+  else if (h === "gone") show("Hmm", "That link has expired.", "It may have been used already. Sign up again and we'll send a fresh one.", '<div data-hgsub="expired link"></div>');
+  else if (h.startsWith("bye=")) { const t = decodeURIComponent(h.slice(4)).replace(/[^a-z0-9]/gi, "");
+    show("Unsubscribe", "Leaving the list?", "One tap and you won't get another newsletter.", '<button class="btn" id="bye">Unsubscribe me</button> <p class="msg" id="msg" role="alert"></p>');
+    document.getElementById("bye").onclick = async e => { const b = e.currentTarget; b.disabled = true; try { await HGSite.post("/unsubscribe?t=" + t, {}); show("Done", "You're off the list.", "No hard feelings. You can come back anytime.", '<a class="btn ghost go-arrow" href="index.html">Back to Handgrain</a>'); history.replaceState(null, "", "newsletter.html"); } catch (x) { b.disabled = false; document.getElementById("msg").textContent = "That didn't go through. Try again, or reply STOP to any newsletter."; } }; }
+  HGSite.signups(); }
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@
 body{background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.01em}
 h1{font-size:clamp(2.6rem,6vw,4.6rem);line-height:1.02}
-h2{font-size:clamp(1.8rem,3.5vw,2.6rem);margin-bottom:1.6rem}
+h2{line-height:1.14;font-size:clamp(1.8rem,3.5vw,2.6rem);margin-bottom:1.6rem}
 h4{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:1.4rem 0 .6rem}
 a{color:inherit;text-decoration:none}
 button{font:inherit;cursor:pointer}
@@ -33,7 +33,7 @@ button{font:inherit;cursor:pointer}
 .hero-visual canvas{width:100%;height:100%;display:block}
 @media(max-width:860px){.hero{grid-template-columns:1fr}.hero-visual{height:46vh;order:-1}}
 
-.section{padding:12vh 5vw}
+.section{padding:clamp(56px,9vh,96px) 5vw}
 .section.alt{background:var(--paper2)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.2rem}
 .card{background:#fff;border-radius:var(--r);padding:1.2rem;cursor:pointer;transition:.25s;border:1px solid var(--line)}
@@ -58,7 +58,7 @@ button{font:inherit;cursor:pointer}
 .craft{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
 .craft p{color:var(--muted);font-size:1.1rem}
 .ticks{list-style:none;padding:0;margin-top:1.4rem}
-.ticks li{padding:.35rem 0}.ticks li:before{content:"✓  ";color:var(--accent);font-weight:700}
+.ticks li{padding:.35rem 0 .35rem 1.5rem;position:relative}.ticks li:before{content:"✓";position:absolute;left:0;color:var(--accent);font-weight:700}
 .grain-art{aspect-ratio:1;border-radius:var(--r);background:repeating-radial-gradient(ellipse at 30% 120%,#caa070 0 7px,#b78a5a 7px 9px,#d4ab7c 9px 16px)}
 @media(max-width:860px){.craft{grid-template-columns:1fr}}
 .foot{display:flex;justify-content:space-between;padding:2rem 5vw;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
@@ -281,3 +281,11 @@ button,input,select,textarea{color:inherit}.opts button{color:var(--ink)}.opts b
 .artgrid .art svg{width:38px;height:38px}.artgrid .art small{font-size:10.5px;color:#8a7a68;line-height:1.1;text-align:center}
 .artgrid .art.on{border-color:#2b241d;box-shadow:0 0 0 1px #2b241d inset}.artgrid .art .none{height:38px;display:grid;place-items:center;font-size:12px;color:#8a7a68}
 .artgrid .sea{position:absolute;top:3px;right:3px;font-style:normal;font-size:8.5px;letter-spacing:.05em;background:#e8f0e4;color:#3f6b3a;border-radius:6px;padding:1px 4px}
+
+/* four-up shop grid with New badges */
+.cards.four{grid-template-columns:repeat(4,minmax(0,1fr))}.cards.four .card{padding:0;overflow:hidden;display:flex;flex-direction:column}.cards.four .swatch{border-radius:0;position:relative}.cards.four .card>h3,.cards.four .card>p,.cards.four .card>.price,.cards.four .card>.cta{margin-left:1.2rem;margin-right:1.2rem}.cards.four .card>p{min-height:0;flex:1;margin-top:0;margin-bottom:.8rem}.cards.four .card>.cta{margin-bottom:1.2rem}
+.newb{position:absolute;left:12px;top:12px;background:#2b241d;color:#f6f1e9;font:600 11.5px/1 Inter,system-ui,sans-serif;padding:6px 10px;border-radius:999px}
+@media(max-width:1000px){.cards.four{grid-template-columns:1fr 1fr}}@media(max-width:480px){.cards.four{gap:.8rem}.cards.four .card>h3{font-size:1.02rem}.cards.four .card>p{display:none}.cards.four .card>h3,.cards.four .card>.price,.cards.four .card>.cta{margin-left:.85rem;margin-right:.85rem}}
+.wood p.eyebrow{font-size:.8rem;color:var(--accent)}
+@media(max-width:480px){.cards.four .card>.cta{white-space:nowrap;font-size:.86rem}.cards.four .card>h3{margin-top:.85rem}}
+details summary{gap:.8rem}

@@ -21,7 +21,7 @@
   .hgsum .fin.last{border-bottom:1px solid #e3d8c7;padding-bottom:14px}
   .hgsum .tot2{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 4px;font-family:var(--serif,Georgia);font-weight:600;font-size:36px;color:#2b241d;line-height:1}
   .hgsum .tot2 small{display:block;font:500 12.5px Inter,sans-serif;color:#3f7a46;margin-top:6px;letter-spacing:0}
-  @media(max-width:600px){.hgsum .tot2{font-size:30px}}
+  @media(max-width:600px){.hgsum .tot2{font-size:30px}.hgsum .hgo{grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;padding:8px 0}.hgsum .hgo .k{grid-column:1;font-size:11.5px}.hgsum .hgo .v{grid-column:1;grid-row:2}.hgsum .hgo .acts{grid-column:2;grid-row:1/3}}
   .hgco-go{width:100%;padding:14px;font-size:16px;border-radius:999px;border:0;background:#2b241d;color:#f6f1e9;font:inherit;font-weight:700;cursor:pointer;transition:background .3s,transform .15s}
   .hgco-go:hover{filter:brightness(1.1)}.hgco-go:active{transform:scale(.99)}.hgco-go:disabled{opacity:.7;cursor:default}
   .hgco.open .hgco-go{background:#3f7a46}
@@ -149,7 +149,7 @@
       </form><div class="hgco-msg"></div><div class="hgco-pay"></div></div></div><hr class="hgco-hr"><ul class="hgco-trust">
         <li><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><b>Secure checkout</b>Powered by Stripe</span></li>
         <li><a href="guarantee.html" target="_blank" style="display:contents"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span><b>Lifetime guarantee</b>Cracks &amp; splits, we fix!</span></a></li>
-        <li><svg viewBox="0 0 24 24"><path d="M4 9h11a5 5 0 0 1 0 10H9"/><path d="M8 5L4 9l4 4"/></svg><span><b>30-day returns</b>On ready-made pieces</span></li>
+        <li><svg viewBox="0 0 24 24"><path d="M4 9h11a5 5 0 0 1 0 10H9"/><path d="M8 5L4 9l4 4"/></svg><span><b>30-day returns</b>Unless it's engraved</span></li>
         <li><svg viewBox="0 0 24 24"><path d="M3 20c3-1 4-4 7-4s2 3 5 3 4-3 6-4"/><path d="M14 4l5 5-8 8-5 1 1-5z"/></svg><span><b>Maker's mark</b>Branded on the back</span></li></ul></div>`;
     const box = el.querySelector(".hgco"), btn = box.querySelector(".hgco-go"), form = box.querySelector("form"), msg = box.querySelector(".hgco-msg");
     requestAnimationFrame(() => box.classList.remove("noanim"));
@@ -192,7 +192,7 @@
   function readOpts(box) {
     return [...box.querySelectorAll(":scope > .card, :scope > section")].map((c, i) => {
       const k = (c.querySelector("h3")?.textContent || "").replace(/^\s*\d+\s*/, "").replace(/[?●•]/g, "").trim();
-      const on = [...c.querySelectorAll(".on")].filter(e => !e.closest(".tip")).map(e => (e.querySelector("b,strong")?.textContent || e.getAttribute("title") || e.textContent).replace(/\$[\d,]+.*$/, "").replace(/\s+/g, " ").replace(/[\s+]+$/, "").trim()).filter(Boolean);
+      const on = [...c.querySelectorAll(".on")].filter(e => !e.closest(".tip")).map(e => (e.querySelector("b,strong")?.textContent || e.getAttribute("title") || (e.classList.contains("sw") && e.querySelector("span")?.textContent) || e.textContent).replace(/\$[\d,]+.*$/, "").replace(/\s+/g, " ").replace(/[\s+]+$/, "").trim()).filter(Boolean);
       const sel = [...c.querySelectorAll("select")].map(x => x.options[x.selectedIndex]?.text).filter(Boolean);
       const txt = [...c.querySelectorAll("input[type=text],textarea")].map(x => x.value.trim()).filter(Boolean);
       const v = [...on, ...txt.map(t => `"${t}"`), ...(txt.length ? sel : [])].join(" · ");

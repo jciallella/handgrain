@@ -220,7 +220,7 @@ function process() {
   const p = G.prep, mid = (T.b.n + T.b.s) / 2 * Math.PI / 180, wm = Math.abs(T.b.e - T.b.w) * 111320 * Math.cos(mid) / 1609.344, hm = Math.abs(T.b.n - T.b.s) * 110540 / 1609.344;
   const f1 = v => v >= 10 ? Math.round(v).toLocaleString() : v.toFixed(1);
   G.area = `${f1(wm)} × ${f1(hm)} mi`;
-  $("#f-area").textContent = G.area; $("#f-elev").textContent = `${Math.round(p.lo * FT).toLocaleString()} – ${Math.round(p.hi * FT).toLocaleString()} ft`;
+  $("#f-area").textContent = G.area; $("#f-elev").textContent = `${Math.round(p.lo * FT).toLocaleString()} – ${Math.round(p.hi * FT).toLocaleString()}\u00a0ft`;
   const notes = [];
   if (p.capped) notes.push(p.D < 0.5 ? "This spot is basically flat, so the board will be almost flat. Try framing some hills." : "This area is fairly flat, so the carving will be gentle.");
   if (p.dataMm > 2.5) notes.push("You're zoomed in past the elevation data, so detail will look soft. Zoom out a little for crisper terrain.");
@@ -301,12 +301,13 @@ function placeLabel() {
 }
 function summary() {
   const w = C.woods.find(x => x.id === T.wood), [a, b] = boardIn(), r = v => Math.round(v * 2) / 2;
-  const opts = [{ k: "Place", v: placeLabel(), go: "0" }, { k: "Covers", v: G.area || "—", go: "0" }, { k: "Size", v: `~${r(a)}″ × ${r(b)}″ · ${thickOf().n.replace('"', "″")} thick`, go: "1" }, { k: "Wood", v: w.name, go: "2" },
-    { k: "Carve", v: T.style === "st" ? "Stepped" : "Smooth", go: "3" }, { k: "Edge", v: T.edge === "f" ? "Framed rim" : "Natural edge", go: "3" },
-    { k: "Color", v: T.paint ? `Hand-painted, ${T.bands} colors` : P.TOPO.finish[X.finish].n, go: "3" },
-    ...(X.resin ? [{ k: "Water", v: P.TOPO.resin[X.resin], go: "3", rm: "resin" }] : []), ...(X.eng.where ? [{ k: "Words", v: P.topoSummary({ ...T, x: X }).engrave, go: "4", rm: "eng" }] : [])];
+  const Q = P.topoParts({ ...T, x: X }), pr = v => (v ? "+$" + v : undefined);
+  const opts = [{ k: "Place", v: placeLabel(), go: "0" }, { k: "Covers", v: G.area || "—", go: "0" }, { k: "Size", v: `~${r(a)}″ × ${r(b)}″`, go: "1" }, { k: "Thickness", v: thickOf().n.replace('"', "″"), pr: pr(Q.thick), go: "1" }, { k: "Wood", v: w.name, go: "2" },
+    { k: "Carve", v: T.style === "st" ? "Stepped" : "Smooth", go: "3" }, { k: "Edge", v: T.edge === "f" ? "Framed rim" : "Natural edge", pr: pr(Q.edge), go: "3" },
+    { k: "Color", v: T.paint ? `Hand-painted, ${T.bands} colors` : P.TOPO.finish[X.finish].n, pr: pr(Q.finish), go: "3" },
+    ...(X.resin ? [{ k: "Water", v: P.TOPO.resin[X.resin], pr: pr(Q.resin), go: "3", rm: "resin" }] : []), ...(X.eng.where ? [{ k: "Words", v: P.topoSummary({ ...T, x: X }).engrave, pr: pr(Q.eng), go: "4", rm: "eng" }] : [])];
   const el = $(".summary"), t = price();
-  el.innerHTML = HGCheckout.summaryHTML({ title: "Topo map", opts, fin: [[`Handgrain Sweep brush`, `<span style="color:#3f7a46">Free</span>`], ["Shipping + tax", `<span style="color:#3f7a46">Included</span>`]], total: t });
+  el.innerHTML = HGCheckout.summaryHTML({ title: "Topo map", base: Q.base, opts, fin: [[`Handgrain Sweep brush`, `<span style="color:#3f7a46">Free</span>`], ["Shipping + tax", `<span style="color:#3f7a46">Included</span>`]], total: t });
   HGCheckout.bindSummary(el, n => go(+n), k => { if (k === "resin") X.resin = ""; if (k === "eng") X.eng.where = ""; rebuild(); sync(); });
 }
 function go(n) {
@@ -359,7 +360,7 @@ function snapBlob() {
 function save(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 async function share() {
   const url = shareUrl(), file = new File([await snapBlob()], "my-handgrain-topo.png", { type: "image/png" });
-  const data = { title: "My Handgrain topo board", text: "Look what I designed 👀", url };
+  const data = { title: "My Handgrain topo board", text: "Look what I designed", url };
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ ...data, files: [file] }); } catch {} }
   else if (navigator.share) { try { await navigator.share(data); } catch {} }
   else copy();
@@ -378,7 +379,7 @@ function mountCheckout() {
     const id = HGSite.orderId(), w = C.woods.find(x => x.id === T.wood), [a, b] = boardIn();
     const order = { id, kind: "topo", code, name: info.name, email: info.email, address: [info.addr, info.city, info.zip].filter(Boolean).join(", "), date: new Date().toLocaleDateString("en-CA"), status: "new", thick: thickOf().mm, rough: +(thickOf().mm + 6.35).toFixed(2), total: price(), x: P.cleanTopoX(X, T),
       summary: { ...P.topoSummary({ ...T, x: X }, place), size: `${a}×${b}"` } };
-    const list = JSON.parse(localStorage.getItem("hg_orders") || "[]"); list.unshift(order); localStorage.setItem("hg_orders", JSON.stringify(list.slice(0, 30)));
+    HGSite.saveOrder(order);
     return { demo: true, id };
   } });
   const sh = $("#topoShare"); if (sh && !sh.firstChild) { sh.innerHTML = HGCheckout.shareHTML(); HGCheckout.bindShare(sh, { share, save: snap, copy, url: shareUrl }); }

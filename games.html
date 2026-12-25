@@ -52,7 +52,8 @@ h3{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mut)
 .muted{color:var(--mut);font-size:13px}
 .step[hidden]{display:none}.step:not([hidden]){animation:stIn .35s ease both}@keyframes stIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* game cards */
-.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}@media(max-width:860px){.games{grid-template-columns:1fr 1fr}}@media(max-width:520px){.games{gap:11px}.gc .tb{padding:10px 11px 12px!important}.gc b{font-size:15.5px!important;line-height:1.2}.gc .tb>span,.gc .tb .for{display:none!important}.gc em{margin-top:4px!important}.gcw .rib{font-size:10px!important}}
+.gc .pv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .9s cubic-bezier(.2,.8,.2,1)}@media(hover:hover){.gc:hover .pv img{transform:scale(1.05)}}.gc .pv{overflow:hidden}
 .gc{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:0;overflow:hidden;cursor:pointer;text-align:left;font:inherit;color:inherit;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s,border-color .2s}
 .gc:hover{transform:translateY(-3px);box-shadow:0 18px 34px -22px rgba(60,40,20,.55);border-color:var(--oak)}
 .gc .pv{aspect-ratio:4/3;background:radial-gradient(120% 90% at 50% 35%,#fff 0,#efe6d8 75%);display:grid;place-items:center;padding:14px}
@@ -181,7 +182,7 @@ const FINS = { wax: "Rubbed with natural wax. Soft sheen, feels like real wood i
 const FILLS = { none: "Clean natural wood. Pockets show as subtle shadows.", black: "Pockets filled flush with black epoxy and sanded smooth. High contrast.", brown: "A softer, walnut-toned fill for an antique look.", teal: "Teal mica epoxy that shimmers in the light." };
 const FILLC = { black: "#1d1a17", brown: "#3e2718", teal: "#1f6f6b" };
 const FONTS = { serif: { n: "Serif", f: "600 1px Fraunces, Georgia, serif" }, script: { n: "Script", f: "1px Pacifico, cursive" }, block: { n: "Block", f: "1px 'Bebas Neue', sans-serif" } };
-const CARD = { crib: { wood: "cherry" }, chess: { wood: "maple", fill: "black" }, backgammon: { wood: "cherry", fill: "black" }, mancala: { wood: "oak" }, go: { wood: "maple" }, tafl: { wood: "walnut", fill: "teal" }, morris: { wood: "oak", fill: "black" },
+const CARD = { crib: { wood: "cherry" }, chess: { wood: "maple", fill: "black" }, backgammon: { wood: "cherry", fill: "black" }, mancala: { wood: "oak" }, go: { wood: "maple" }, tafl: { wood: "walnut", fill: "teal" }, morris: { wood: "oak", fill: "black" }, solitaire: { wood: "walnut" }, star: { wood: "cherry" },
   meeple: { colors: ["maple", "walnut", "cherry", "purple", "shedua"] }, island: { size: "tiles" }, hexmap: {}, words: { wood: "maple", fill: "teal", lightWood: "maple" }, dice: { wood: "walnut" }, move: { wood: "walnut" }, objectives: { wood: "walnut" }, rails: { colors: ["maple", "walnut", "cherry", "purple", "shedua"] }, caddy: { wood: "cherry" } };
 
 let st = { game: "chess", size: "standard", thick: "0.75", wood: "walnut", pieces: ["chess"], lightWood: "maple", darkWood: "walnut", fill: "none", finish: "wax", engrave: "", font: "serif", extras: {}, colors: ["maple", "walnut", "cherry", "purple"] };
@@ -298,9 +299,8 @@ function setGame(g) {
 /* ---------- render ---------- */
 function renderGames() {
   const card = ([g, gm]) => {
-    const c = CARD[g] || {}, d = { game: g, size: c.size || gm.def, thick: "0.75", wood: c.wood || "walnut", fill: c.fill || "none", pieces: [], colors: c.colors, lightWood: c.lightWood || "maple", darkWood: "walnut" };
     const sizes = Object.values(GAME.sizes[g]), from = GAME.perColor.includes(g) ? Math.min(...sizes.map(s => s[1])) * 2 : Math.min(...sizes.map(s => s[1]));
-    return `<div class="gcw">${gm.rib ? `<span class="rib">${gm.rib}</span>` : ""}<button class="gc" data-g="${g}"><div class="pv">${partSVG(hero(plan(d)), { pad: 6, fill: c.fill })}</div><div class="tb">${gm.for ? `<small class="for">For ${esc(gm.for)}</small>` : ""}<b>${gm.n}</b><span>${gm.blurb}</span><em>from ${money(from)}</em></div></button></div>`;
+    return `<div class="gcw">${gm.rib ? `<span class="rib">${gm.rib}</span>` : ""}<button class="gc" data-g="${g}"><div class="pv"><img src="img/games/${g}.jpg" alt="${esc(gm.n)}" loading="lazy"></div><div class="tb">${gm.for ? `<small class="for">For ${esc(gm.for)}</small>` : ""}<b>${gm.n}</b><span>${gm.blurb}</span><em>from ${money(Math.max(15, Math.round(from / 5) * 5))}</em></div></button></div>`;
   };
   const list = Object.entries(GAMES);
   $("games").innerHTML = `<div class="cat-h"><h2>For the games you love</h2><p>Made to fit the games already on your shelf: island-settling, train-route, tile-laying, word games and miniature wargames.</p></div>
@@ -551,7 +551,7 @@ async function purchase(info) {
   if (HG.api) { const r = await fetch(HG.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "game", order, email: info.email, name: info.name, embedded: !!info.embedded }) });
     const j = await r.json(); if (j.clientSecret || j.url) return j; throw new Error(j.error || "Checkout failed"); }
   order.address = [info.addr, info.city, info.zip].filter(Boolean).join(", ");
-  const all = JSON.parse(localStorage.getItem("hg_orders") || "[]"); all.push(order); localStorage.setItem("hg_orders", JSON.stringify(all.slice(-30)));
+  HGSite.saveOrder(order);
   return { demo: true, id };
 }
 

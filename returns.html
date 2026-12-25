@@ -16,7 +16,7 @@
 .pg h2{font-size:1.5rem;margin:2.6rem 0 .8rem}
 .pg .lede{max-width:none}
 .form{background:#fff;border:1px solid var(--line);border-radius:18px;padding:1.6rem;margin-top:2rem;display:grid;gap:1rem}
-.form label{display:grid;gap:.35rem;font-size:.9rem;font-weight:600}
+.form input,.form select,.form textarea{margin:0}.form label{align-content:start;display:grid;gap:.45rem;font-size:.9rem;font-weight:600}
 .form input,.form select,.form textarea{font:inherit;font-weight:400;padding:.8rem .9rem;border:1px solid var(--line);border-radius:10px;background:#fbf8f3;color:var(--ink);width:100%}
 .form input:focus,.form select:focus,.form textarea:focus{outline:0;border-color:var(--oak);box-shadow:0 0 0 3px #c89b6a33}
 .form .two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
@@ -42,7 +42,7 @@
 <header class="nav"><a class="logo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a><nav data-hglinks></nav></header>
 <main class="pg">
   <p class="eyebrow">Returns &amp; claims</p>
-  <h1>Something not right? We'll fix it.</h1>
+  <h1>Something not right?<br>We'll fix it.</h1>
   <p class="lede">Tell us what happened and we'll take it from there. A real person (the one who made your board) reads every one of these.</p>
   <div class="ways" id="ways" role="radiogroup" aria-label="What happened?">
     <button type="button" data-t="return"><b>I'd like to return it</b><span>Within 30 days of delivery. You cover return shipping; a 20% restocking fee applies.</span></button>
@@ -69,7 +69,7 @@
     <li><b>Refund in 3–5 business days</b> after it arrives, back to your original payment, minus the 20% restocking fee. Replacements go straight into the queue.</li>
   </ol>
   <h2>Good to know</h2>
-  <p>Engraved and custom-designed pieces (your name, your map, your layout) are made only for you, so they can't be returned, but they're still covered by the lifetime guarantee and by free replacement if they arrive damaged. Rolling papers and other consumables can be returned unopened. Full details: <a class="inl" href="guarantee.html">Our promise</a>.</p>
+  <p>Anything carved with your name, your words or your map is made only for you, so it's final sale. It's still covered by the lifetime guarantee, and by free replacement if it arrives damaged. Rolling papers and other consumables can be returned unopened. Full details: <a class="inl" href="guarantee.html">Our promise</a>.</p>
 </main>
 <footer data-hgfoot></footer>
 <script src="config.js"></script>
@@ -78,7 +78,7 @@
 const C = window.HG_CONFIG || {}, $ = s => document.querySelector(s);
 const mail = C.contactEmail || "hello@handgrain.com";
 const TERMS = {
-  return: ["Returns", ["Within 30 days of delivery, unused or gently used", "You pay return shipping; we refund the price minus a 20% restocking fee", "Engraved or custom-designed pieces can't be returned (they're still guaranteed for life)"]],
+  return: ["Returns", ["Within 30 days of delivery, unused or gently used", "You pay return shipping; we refund the price minus a 20% restocking fee", "Engraved pieces and maps are final sale (they're still guaranteed for life)"]],
   damaged: ["Damaged in shipping", ["Tell us within 14 days of delivery", "Email two photos: the damage and the box", "We make a new one at no cost. Keep or recycle the damaged one."]],
   guarantee: ["Lifetime guarantee", ["Covers cracks, splits, warping and failed joints from normal use, for life", "Doesn't cover drops, dishwashers, soaking, burns or pets", "Email photos and what happened. If it's covered we replace it, free."]] };
 let TYPE = "return";
@@ -92,7 +92,8 @@ $("#f").addEventListener("submit", async e => {
   let rma;
   try {
     if (C.api) { const r = await fetch(C.api + "/returns", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, email, type: TYPE, want, details }) }), j = await r.json(); if (!r.ok) throw new Error(j.error); rma = j.rma; }
-    else { rma = HGSite.orderId().replace(/^HG/, "RT"); const list = JSON.parse(localStorage.getItem("hg_returns") || "[]"); list.unshift({ rma, id, email, type: TYPE, want, details, date: new Date().toISOString().slice(0, 10), status: "open" }); localStorage.setItem("hg_returns", JSON.stringify(list.slice(0, 50))); }
+    else { rma = HGSite.orderId().replace(/^HG/, "RT"); const list = JSON.parse(localStorage.getItem("hg_returns") || "[]"); list.unshift({ rma, id, email, type: TYPE, want, details, date: new Date().toISOString().slice(0, 10), status: "open" }); localStorage.setItem("hg_returns", JSON.stringify(list.slice(0, 50)));
+      await HGSite.post("/message", { kind: "return", email, order: id, body: `Return number: ${rma}\nType: ${TERMS[TYPE][0]}\nWould like: ${want}\n\n${details}` }); }
   } catch (err) { $("#msg").textContent = err.message || "Something went wrong. Email us instead: " + mail; return; }
   const subject = `${TERMS[TYPE][0]} ${rma} · order ${id}`, body = `Return number: ${rma}\nOrder: ${id}\nEmail: ${email}\nType: ${TERMS[TYPE][0]}\nI'd like: ${want}\n\n${details}\n\n(Attach photos here if you have them.)`;
   $("#f").hidden = true; $("#ways").hidden = true; $("#terms").hidden = true;

@@ -13,13 +13,13 @@ export const ship = () => 0;
 
 /* ---------- simple boards (charcuterie, game boards) ---------- */
 export const BOARD = {
-  base:     { tray: 45, charcuterie: 60, cutting: 55, game: 70 },
-  upcharge: { tray: 30, charcuterie: 35, cutting: 25, game: 45 },      // carved / chef's / designed vs the plain version
-  sizeAdd:  { s: 0, m: 20, l: 55 },   // large includes its heavier shipping
+  base:     { tray: 35, charcuterie: 50, cutting: 45, game: 60 },
+  upcharge: { tray: 20, charcuterie: 25, cutting: 20, game: 35 },      // carved / chef's / designed vs the plain version
+  sizeAdd:  { s: 0, m: 15, l: 40 },   // large includes its heavier shipping
   thickAdd: { "0.5": -5, "0.75": 0, "0.875": 10 },
-  woodAdd:  { maple: 0, oak: 10, cherry: 10, walnut: 20, spalted: 30, purple: 30, shedua: 35, burl: 90 },
+  woodAdd:  { maple: 0, oak: 5, cherry: 5, walnut: 15, spalted: 20, purple: 20, shedua: 25, burl: 75 },
   // knife/knives/slicer/opener/pizza: stainless hardware, handles cut from the board's wood. coastersN: N round 4" coasters in the board's wood.
-  extras:   { pocket: 10, magnet: 20, groove: 5, handles: 10, knife: 60, knives: 150, slicer: 40, opener: 35, pizza: 45, coasters4: 40, coasters6: 55, coasters8: 70 },
+  extras:   { pocket: 10, magnet: 15, groove: 5, handles: 10, knife: 45, knives: 115, slicer: 30, opener: 25, pizza: 35, coasters4: 30, coasters6: 40, coasters8: 50 },
   textAdd: 10,
   shapeAdd: { rect: 0, round: 0, oval: 5, paddle: 10, hex: 5, pebble: 10 }   // charcuterie + cutting boards (outlines live in shapes.mjs)
 };
@@ -29,23 +29,23 @@ export function priceBoard(d) {
   if (d.tier === "specific") p += BOARD.upcharge[t];
   if (t === "charcuterie" || t === "cutting") p += BOARD.shapeAdd[d.shape] || 0;
   if (String(d.text || "").trim()) p += BOARD.textAdd;
-  if (d.art && d.type !== "game") p += 20;   // engraved art (engrave-art.mjs ART_PRICE)
+  if (d.art && d.type !== "game") p += 15;   // engraved art (engrave-art.mjs ART_PRICE)
   for (const e of d.extra || []) p += BOARD.extras[e] || 0;
   return p;
 }
 
 /* ---------- custom-fit rolling trays (tray.html) ---------- */
 export const TRAY = {
-  sizes:  { pocket: ["Pocket 9×6\"", 65], small: ["Small 12×8\"", 90], medium: ["Medium 16×10\"", 110], large: ["Large 18×12\"", 150], xl: ["XL 18×15\"", 185] },   // big pieces include their (heavier) shipping
-  woods:  { maple: ["Hard maple", 1], oak: ["White oak", 1], cherry: ["Cherry", 1.15], walnut: ["Black walnut", 1.35], spalted: ["Spalted maple", 1.45], purple: ["Purpleheart", 1.5], shedua: ["Shedua", 1.55], burl: ["Burl", 2.08] },
+  sizes:  { pocket: ["Pocket 9×6\"", 45], small: ["Small 12×8\"", 65], medium: ["Medium 16×10\"", 95], large: ["Large 18×12\"", 125], xl: ["XL 18×15\"", 150] },   // big pieces include their (heavier) shipping
+  woods:  { maple: ["Hard maple", 1], oak: ["White oak", 1], cherry: ["Cherry", 1.1], walnut: ["Black walnut", 1.25], spalted: ["Spalted maple", 1.3], purple: ["Purpleheart", 1.35], shedua: ["Shedua", 1.4], burl: ["Burl", 2.2] },
   thick:  { "0.5": ["1/2\"", 0.9], "0.75": ["3/4\"", 1], "0.875": ["7/8\"", 1.08] },
-  styles: { classic: ["Classic", 0], butcher: ["Butcher block", 25], river: ["Resin river", 45] },
+  styles: { classic: ["Classic", 0], butcher: ["Butcher block", 20], river: ["Resin river", 40] },
   rivers: { teal: "Ocean", purple: "Galaxy", green: "Moss" },
-  freePockets: 6, pocketAdd: 5, tracedAdd: 5, engrave: 15,
+  freePockets: 6, pocketAdd: 5, tracedAdd: 5, engrave: 10,
   // matching lid: a second piece cut beside the tray from the same board (bookmatched when the wood allows), magnets to close
-  lid: { share: 0.6, magnets: 15, engrave: 15 },
+  lid: { share: 0.5, magnets: 10, engrave: 10 },
   // Collector box: 2nd 3/4" layer (0.8), 1" recessed lid (0.75), 1/4" bottom, magnets, glue-up + fitting time
-  box: { layer2: 0.8, lid: 0.75, bottom: 15, magnets: 15, glue: 25 },
+  box: { layer2: 0.7, lid: 0.6, bottom: 10, magnets: 10, glue: 20 },
   gear: {   // catalog id -> [product, price]  (placeholder prices: set your real ones)
     bic: ["BIC Classic lighter", 2.49], bicmini: ["BIC Mini lighter", 1.99], clipper: ["Clipper lighter", 2.99],
     rawsw: ["RAW Classic Single Wide", 1.99], raw114: ["RAW Classic 1¼", 2.29], rawkss: ["RAW Classic King Size Slim", 2.79],
@@ -55,11 +55,11 @@ export const TRAY = {
     rawcones: ["RAW Classic King cones, 3 pack", 3.99], zzcones: ["Zig-Zag King cones, 3 pack", 3.99],
     rawtips: ["RAW Original tips booklet", 1.49], zztips: ["Zig-Zag tips booklet", 1.49],
     g15: ["1.5\" mini 4-piece grinder", 11.99], g2: ["2\" 4-piece grinder", 14.99], g25: ["2.5\" 4-piece grinder", 24.99], g3: ["3\" 4-piece grinder", 34.99], g4: ["4\" 4-piece grinder", 44.99],
-    tin: ["Slim stainless stash tin (1.2\" tall)", 19.99], gslim: ["Slim 3\" 2-piece grinder (1.1\" tall)", 39.99], cvs: ["CVault Small", 17.99], cvm: ["CVault Medium", 24.99], cvl: ["CVault Large", 31.99], cv2l: ["CVault 2 Liter (7\")", 54.99],
+    tin: ["Slim stainless stash tin (1.2\" tall)", 19.99], gslim: ["Slim 3\" 2-piece grinder (1.1\" tall)", 34.99], cvs: ["CVault Small", 17.99], cvm: ["CVault Medium", 24.99], cvl: ["CVault Large", 31.99], cv2l: ["CVault 2 Liter (7\")", 54.99],
     pokers: ["Bamboo pokers, 3 pack", 1.49], scissors: ["Stainless steel scissors", 12.99], wick: ["Hemp wick spool", 4.99], chika: ["Large stainless shears", 19.99]
   },
   photoGear: { lighter: "bic", grinder: "g25", container: "cvs", scissors: "scissors", poker: "pokers" },
-  extras: { stash: ["Matching stash box, stainless-lined", 69], grinderWood: ["Stainless grinder, matching wood cap", 59], cardEng: ["Engraved steel scraper card", 14.99], card: ["Stainless steel scraper card", 4.99], chika: ["Large stainless shears", 19.99], scissors: ["Stainless steel scissors", 12.99], pok3: ["Bamboo pokers, 3 pack", 1.49], cones32: ["RAW Classic King cones, 32 pack", 11.99], raw3: ["RAW Classic 1¼, 3 booklets", 5.99], zz3: ["Zig-Zag 1¼, 3 booklets", 5.49], tips3: ["RAW tips, 3 booklets", 3.99], wick20: ["Hemp wick, 20 ft", 4.99], oil: ["Board care oil", 8.99], sweep: ["Extra Handgrain Sweep brush", 9.99] }
+  extras: { stash: ["Matching stash box, stainless-lined", 55], grinderWood: ["Stainless grinder, matching wood cap", 45], cardEng: ["Engraved steel scraper card", 14.99], card: ["Stainless steel scraper card", 4.99], chika: ["Large stainless shears", 19.99], scissors: ["Stainless steel scissors", 12.99], pok3: ["Bamboo pokers, 3 pack", 1.49], cones32: ["RAW Classic King cones, 32 pack", 11.99], raw3: ["RAW Classic 1¼, 3 booklets", 5.99], zz3: ["Zig-Zag 1¼, 3 booklets", 5.49], tips3: ["RAW tips, 3 booklets", 3.99], wick20: ["Hemp wick, 20 ft", 4.99], oil: ["Board care oil", 8.99], sweep: ["Extra Handgrain Sweep brush", 9.99] }
 };
 // input: { size, wood, thick, style, river, engrave, items:[{kind:'cat'|'photo', cat?, type?, buy}], extras:{id:qty} }
 export function quoteTray(d) {
@@ -88,36 +88,38 @@ export function quoteTray(d) {
 /* ---------- game boards (games.html) ---------- */
 export const GAME = {
   sizes: {
-    crib:       { duo: ['Duo 14×3¼"', 85], trio: ['Trio 14×4¼"', 99] },
-    chess:      { travel: ['Travel 13½"', 99], standard: ['Classic 15½"', 139], grand: ['Grand 17¾"', 179] },
-    backgammon: { travel: ['Travel 12½×9"', 129], standard: ['Classic 17×12¼"', 189] },
-    mancala:    { travel: ['Travel 14×4½"', 85], classic: ['Classic 17½×5½"', 99] },
-    go:         { g9: ['9×9 · 10¼"', 89], g13: ['13×13 · 13½"', 119], g19: ['19×19 · 17¾"', 159] },
-    tafl:       { compact: ['Compact 11"', 89], standard: ['Classic 14"', 109] },
-    morris:     { compact: ['Compact 10"', 75], standard: ['Classic 12½"', 89] },
+    crib:       { duo: ['Duo 14×3¼"', 60], trio: ['Trio 14×4¼"', 75] },
+    chess:      { travel: ['Travel 13½"', 80], standard: ['Classic 15½"', 110], grand: ['Grand 17¾"', 140] },
+    backgammon: { travel: ['Travel 12½×9"', 95], standard: ['Classic 17×12¼"', 135] },
+    mancala:    { travel: ['Travel 14×4½"', 55], classic: ['Classic 17½×5½"', 70] },
+    go:         { g9: ['9×9 · 10¼"', 60], g13: ['13×13 · 13½"', 85], g19: ['19×19 · 17¾"', 120] },
+    tafl:       { compact: ['Compact 11"', 65], standard: ['Classic 14"', 80] },
+    morris:     { compact: ['Compact 10"', 55], standard: ['Classic 12½"', 65] },
+    solitaire:  { compact: ['Compact 8"', 45], standard: ['Classic 10½"', 60] },
+    star:       { compact: ['Compact 12½"', 75], standard: ['Classic 15"', 95] },
     // modern game night. [label, price, wood-priced portion (omit = all of it)]
-    meeple:     { six: ["6 per color", 15], eight: ["8 per color", 20], twelve: ["12 per color", 25] },
-    island:     { tiles: ["Tiles + tokens", 179, 0], framed: ["Framed board, tiles + tokens", 319, 140] },
-    hexmap:     { p12: ["12 tiles", 65, 0], p24: ["24 tiles", 115, 0], p36: ["36 tiles", 155, 0] },
-    words:      { full: ["Full set: board, 100 tiles, 4 racks", 249, 139], board: ["Board only", 139], racks: ["Tile racks, set of 4", 45] },
-    dice:       { round: ['Round 8"', 65], hex: ['Hex 8½"', 69], rect: ['Rectangle 10×7"', 75] },
-    caddy:      { duo: ['Duo 12×7"', 85], quad: ['Quad 17×9"', 109] },
-    move:       { b25: ["25 mm · 3 trays of 10", 35], b28: ["28.5 mm · 3 trays of 10", 35], b32: ["32 mm · 3 trays of 10", 39], b40: ["40 mm · 4 trays of 6", 39], cav: ["25×50 mm · 3 trays of 5", 35] },
-    objectives: { six: ["Set of 6 markers", 29], ten: ["Set of 10 markers", 45] },
-    rails:      { five: ["5 player caddies", 145, 0] }
+    meeple:     { six: ["6 per color", 8], eight: ["8 per color", 10], twelve: ["12 per color", 15] },
+    island:     { tiles: ["Tiles + tokens", 130, 0], framed: ["Framed board, tiles + tokens", 220, 90] },
+    hexmap:     { p12: ["12 tiles", 50, 0], p24: ["24 tiles", 85, 0], p36: ["36 tiles", 115, 0] },
+    words:      { full: ["Full set: board, 100 tiles, 4 racks", 190, 110], board: ["Board only", 110], racks: ["Tile racks, set of 4", 30] },
+    dice:       { round: ['Round 8"', 45], hex: ['Hex 8½"', 50], rect: ['Rectangle 10×7"', 50] },
+    caddy:      { duo: ['Duo 12×7"', 55], quad: ['Quad 17×9"', 75] },
+    move:       { b25: ["25 mm · 3 trays of 10", 25], b28: ["28.5 mm · 3 trays of 10", 25], b32: ["32 mm · 3 trays of 10", 30], b40: ["40 mm · 4 trays of 6", 30], cav: ["25×50 mm · 3 trays of 5", 25] },
+    objectives: { six: ["Set of 6 markers", 20], ten: ["Set of 10 markers", 30] },
+    rails:      { five: ["5 player caddies", 95, 0] }
   },
   perColor: ["meeple"], fixedT: ["meeple", "hexmap", "move", "objectives", "rails"],
-  names: { crib: "Cribbage board", chess: "Chess & checkers board", backgammon: "Backgammon board", mancala: "Mancala board", go: "Go board", tafl: "Tafl board", morris: "Nine Men's Morris board",
+  names: { crib: "Cribbage board", chess: "Chess & checkers board", backgammon: "Backgammon board", mancala: "Mancala board", go: "Go board", tafl: "Tafl board", morris: "Nine Men's Morris board", solitaire: "Marble solitaire", star: "Star checkers board",
     meeple: "Meeple set", island: "Island hex set", hexmap: "Hex terrain tiles", words: "Word game set", dice: "Dice tray", move: "Wargame movement trays", objectives: "Objective markers", rails: "Train-route car caddies", caddy: "Card & token caddy" },
-  pieces: { chess: ["Flat chess set, 32 pieces", 109, ["chess"]], checkers: ["Checkers, 24 pieces", 39, ["chess"]], bg: ["Backgammon checkers, 30 pieces", 49, ["backgammon"]], tafl: ["Tafl pieces, 37", 49, ["tafl"]], morris: ["Morris pieces, 18", 25, ["morris"]] },
+  pieces: { chess: ["Flat chess set, 32 pieces", 80, ["chess"]], checkers: ["Checkers, 24 pieces", 30, ["chess"]], bg: ["Backgammon checkers, 30 pieces", 35, ["backgammon"]], tafl: ["Tafl pieces, 37", 40, ["tafl"]], morris: ["Morris pieces, 18", 20, ["morris"]] },
   // protective finish: game pieces don't touch food, so they can get a real, hard-wearing coat
-  finishes: { wax: ["Hand-waxed (natural feel)", 0], unfinished: ["Unfinished (bare wood)", 0], lacquer: ["Satin lacquer (hard, protective)", 15] },
-  fills: { none: ["Natural", 0], black: ["Black epoxy fill", 25], brown: ["Walnut-brown epoxy fill", 25], teal: ["Teal mica epoxy fill", 29] },
+  finishes: { wax: ["Hand-waxed (natural feel)", 0], unfinished: ["Unfinished (bare wood)", 0], lacquer: ["Satin lacquer (hard, protective)", 10] },
+  fills: { none: ["Natural", 0], black: ["Black epoxy fill", 20], brown: ["Walnut-brown epoxy fill", 20], teal: ["Teal mica epoxy fill", 25] },
   fillGames: ["chess", "backgammon", "go", "tafl", "morris", "words"],
-  engrave: 15,
-  extras: { pegs: ["Metal cribbage pegs, 6", 8.99], cards: ["Playing cards, 2 decks", 7.99], gems: ["Glass gems, 48", 7.99], stones: ["Glass Go stones, 361", 29.99], dice: ["4 dice + doubling cube", 6.99], bag: ["Cotton drawstring bag", 4.99], oil: ["Board care oil", 8.99],
+  engrave: 10,
+  extras: { pegs: ["Metal cribbage pegs, 6", 8.99], cards: ["Playing cards, 2 decks", 7.99], gems: ["Glass gems, 48", 7.99], stones: ["Glass Go stones, 361", 29.99], marbles33: ["Glass marbles, 33", 7.99], marbles60: ["Glass marbles, 60 in 6 colors", 12.99], dice: ["4 dice + doubling cube", 6.99], bag: ["Cotton drawstring bag", 4.99], oil: ["Board care oil", 8.99],
     dice2: ["2 wooden dice", 3.99], felt: ["Felt liner, cut to fit", 6.99], rpg: ["Polyhedral dice set, 7", 9.99] },
-  extrasFor: { crib: ["pegs", "cards", "oil"], chess: ["bag", "oil"], backgammon: ["dice", "bag", "oil"], mancala: ["gems", "bag", "oil"], go: ["stones", "oil"], tafl: ["bag", "oil"], morris: ["bag", "oil"],
+  extrasFor: { crib: ["pegs", "cards", "oil"], chess: ["bag", "oil"], backgammon: ["dice", "bag", "oil"], mancala: ["gems", "bag", "oil"], go: ["stones", "oil"], tafl: ["bag", "oil"], morris: ["bag", "oil"], solitaire: ["marbles33", "bag", "oil"], star: ["marbles60", "bag", "oil"],
     meeple: ["bag"], island: ["dice2", "bag", "oil"], hexmap: ["bag", "oil"], words: ["bag", "oil"], dice: ["felt", "rpg", "oil"], caddy: ["cards", "oil"], move: ["bag"], objectives: ["bag", "dice"], rails: ["bag"] }
 };
 // input: { game, size, wood, thick, pieces:[], lightWood, darkWood, fill, engrave, extras:{id:qty} }
@@ -147,21 +149,21 @@ export function quoteGame(d) {
 /* ---------- topo maps (topo.html) ---------- */
 // Machine time (Topo lane): S ~2 h, M ~5.4 h, L framed + painted ~8 h. Prices: Jack's call (these are a starting point).
 export const TOPO = {
-  base: { s: 150, m: 250, l: 365 },   // large includes its heavier shipping            // hard maple, smooth carve, natural edge, 3/4", unpainted
+  base: { s: 110, m: 185, l: 275 },   // large includes its heavier shipping            // hard maple, smooth carve, natural edge, 3/4", unpainted
   sizes: { s: 'Small 10×7"', m: 'Medium 14×10"', l: 'Large 18×12"' },
   woodShare: 0.35,                              // wood upcharge applies to this share of the price
-  framed: 25, stepped: 0,
+  framed: 20, stepped: 0,
   // thickness: finished mm, deepest carve mm, price add by size
   thick: { t19: { n: '3/4"', mm: 19.05, relief: 12.7, add: { s: 0, m: 0, l: 0 } },
-           t25: { n: '1"', mm: 25.4, relief: 19.05, add: { s: 25, m: 40, l: 55 } },
-           t38: { n: '1-1/2"', mm: 38.1, relief: 25.4, add: { s: 65, m: 95, l: 125 } } },
+           t25: { n: '1"', mm: 25.4, relief: 19.05, add: { s: 15, m: 25, l: 40 } },
+           t38: { n: '1-1/2"', mm: 38.1, relief: 25.4, add: { s: 40, m: 60, l: 85 } } },
   finish: { natural: { n: "Natural wood", add: { s: 0, m: 0, l: 0 } },
-            shaded: { n: "Shaded (stained valleys, bright peaks)", add: { s: 35, m: 45, l: 55 } },
-            painted: { n: "Hand-painted by elevation", add: { s: 150, m: 200, l: 250 } } },
+            shaded: { n: "Shaded (stained valleys, bright peaks)", add: { s: 25, m: 35, l: 45 } },
+            painted: { n: "Hand-painted by elevation", add: { s: 95, m: 140, l: 185 } } },
   resin: { "": "No lakes", blue: "Deep blue resin", green: "Glacier green resin", teal: "Lagoon teal resin", smoke: "Smoked clear resin" },
-  resinAdd: { s: 60, m: 80, l: 100 },
-  engrave: { "": 0, rim: 30, back: 20 },
-  painted: 200                                  // legacy (older codes with a palette and no extras): medium hand-paint
+  resinAdd: { s: 40, m: 55, l: 75 },
+  engrave: { "": 0, rim: 20, back: 15 },
+  painted: 140                                  // legacy (older codes with a palette and no extras): medium hand-paint
 };
 // engraving text: the single-stroke V-carve font has capitals, digits and a few marks
 export const TOPO_CHARS = /[^A-Z0-9 .,'&\/:#!°·-]/g;
@@ -178,6 +180,12 @@ export function cleanTopoX(x, ord) {
   if (out.eng.where) { out.eng.l1 = cleanTopoText(e.l1); out.eng.l2 = cleanTopoText(e.l2); out.eng.coords = !!e.coords; }
   if (out.eng.where && !out.eng.l1 && !out.eng.l2 && !out.eng.coords) out.eng.where = "";
   return out;
+}
+// base (size + wood) and what each choice adds, so the summary can show it the same way as every other builder
+export function topoParts(o) {
+  const b = TOPO.base[o?.size], w = TRAY.woods[o?.wood]; if (!b || !w) return null;
+  const x = cleanTopoX(o.x, o), sz = o.size;
+  return { base: r5(b + b * TOPO.woodShare * (w[1] - 1)), edge: o.edge === "f" ? TOPO.framed : 0, style: o.style === "st" ? TOPO.stepped : 0, thick: TOPO.thick[x.thick].add[sz], finish: TOPO.finish[x.finish].add[sz], resin: x.resin ? TOPO.resinAdd[sz] : 0, eng: TOPO.engrave[x.eng.where] };
 }
 export function priceTopo(o) {
   const b = TOPO.base[o?.size], w = TRAY.woods[o?.wood];
@@ -201,6 +209,6 @@ export const TRAY_OURS = ["stash", "grinderWood", "cardEng", "card", "sweep"];
   fix(TRAY.sizes, 1); fix(TRAY.styles, 1); fix(TRAY.gear, 1, whole);
   for (const [k, v] of Object.entries(TRAY.extras)) v[1] = TRAY_OURS.includes(k) ? r5(v[1]) : whole(v[1]);   // our pieces round $5, retail add-ons whole dollars
   fixNums(BOARD.base); fixNums(BOARD.upcharge); fixNums(BOARD.sizeAdd); fixNums(BOARD.thickAdd); fixNums(BOARD.woodAdd); fixNums(BOARD.extras);
-  for (const g of Object.values(GAME.sizes)) { fix(g, 1); fix(g, 2); }
+  for (const [k, g] of Object.entries(GAME.sizes)) { if (GAME.perColor.includes(k)) continue; fix(g, 1); fix(g, 2); }   // per-color prices stay exact, the total is rounded
   fix(GAME.pieces, 1); fix(GAME.fills, 1); fix(GAME.finishes, 1); fix(GAME.extras, 1);
   for (const t of Object.values(TOPO.thick)) fixNums(t.add); for (const t of Object.values(TOPO.finish)) fixNums(t.add); fixNums(TOPO.base); fixNums(TOPO.resinAdd); }

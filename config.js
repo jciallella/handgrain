@@ -5,6 +5,7 @@ window.HG_CONFIG = {
   api: "",               // "/api" once deployed on Cloudflare Pages (see DEPLOY.md); empty = demo mode
   stripePk: "",          // Stripe publishable key (pk_test_… / pk_live_…). With api set, checkout opens inline on the page.
   contactEmail: "hello@handgrain.com",
+  mailApi: "https://handgrain-mail.jackartisan.workers.dev",   // newsletter signups, contact + return messages (worker/mail.js, a free Cloudflare Worker)
   // Analytics: paste the ID(s) and they load on every page. Leave empty to turn off.
   //   cfBeacon: Cloudflare Web Analytics token (free, no cookies, no banner needed)
   //   ga4:      Google Analytics 4 measurement ID, like "G-XXXXXXX" (adds funnel events: design started, checkout, purchase)
