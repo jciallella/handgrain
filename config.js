@@ -15,7 +15,7 @@ window.HG_CONFIG = {
   thick:    { "0.5": { n: '1/2"', mm: 12.7 }, "0.75": { n: '3/4"', mm: 19.05 }, "0.875": { n: '7/8"', mm: 22.225 } },
   rendersNote: true,      // shows "preview renders" under the photo galleries; set false once they're real shop photos
   // Woods we're out of right now (ids from the list below). Builders grey them out with a note. We only use trees that already came down, so stock comes and goes.
-  woodsOut: ["burl"],
+  woodsOut: [],
   woods: [
     { id: "maple",   name: "Hard maple",    base: "#e4cfa4", dark: "#c9a676" },
     { id: "oak",     name: "White oak",     base: "#cfae7f", dark: "#a8865a", img: "oak" },
