@@ -68,7 +68,7 @@ function topoRun(o) {
   w.onerror = e => { TOPO_R[key] = { error: e.message || "Cut job failed" }; delete TOPO_PENDING[key]; w.terminate(); render(); };
   if (o.pet) { import("./pets.mjs").then(P => { const hm = P.decodeHM(o.pet), x = o.px || {}; if (!hm) { TOPO_R[key] = { error: "Bad pet height map" }; delete TOPO_PENDING[key]; render(); return; }
       const big = !P.PET.sizes[x.size]; w.postMessage({ id: o.id, portrait: { hm, order: { size: x.size || "s6", orient: x.orient || "l", edge: x.edge || "f", style: "sm", wood: x.wood } }, opt: big ? { thickMm: o.thick, roughStockMm: o.rough, maxReliefMm: 9, sizeIn: { s: [10, 8], m: [14, 11], q: [12, 12] }, tools, maxLines: SPLIT ? 200000 : 0 } : { ...P.PET_CUT, thickMm: o.thick, roughStockMm: o.thick, sizeIn: P.petSizeIn, tools: { ...tools, ball: { ...P.PET_FINE } }, maxLines: SPLIT ? 200000 : 0 } }); }); return; }
-  w.postMessage({ id: o.id, code: o.code, opt: { thickMm: o.thick, roughStockMm: o.rough, maxReliefMm: TOPO_RELIEF[o.thick] || Math.min(12.7, o.thick - 6.35), tools, maxLines: SPLIT ? 200000 : 0 } });
+  w.postMessage({ id: o.id, code: o.code, opt: { lakes: !!o.x?.resin, thickMm: o.thick, roughStockMm: o.rough, maxReliefMm: TOPO_RELIEF[o.thick] || Math.min(12.7, o.thick - 6.35), tools, maxLines: SPLIT ? 200000 : 0 } });
 }
 const PET_IN = { s: [10, 8], m: [14, 11], q: [12, 12], s5: [5, 5], s6: [6, 6], p68: [8, 6], s8: [8, 8] };
 const topoSize = o => { const f = String(o.code || "").split("_"), [a, b] = (o.pet ? PET_IN[f[5]] : C.sizeIn[f[5]]) || C.sizeIn.m; return f[6] === "p" ? [b, a] : [a, b]; };
@@ -493,7 +493,7 @@ async function renderDetail() {
   const g = geom(o), ps = passesOf(o), keys = PASS_ORDER.filter(k => ps[k]), total = keys.reduce((a, k) => a + ps[k].min, 0);
   const big = g.bw > WORK || g.bh > WORK, thin = g.rough < g.T, bi = brandInfo(o, g);
   const pack = [...(isJobs(o) ? (o.pack || []) : [])];
-  const mk = o.makeKind || (o.kind === "make" && o.product), sweepFree = mk ? !["ornament", "plaque", "sign", "knife", "coaster", "tap"].includes(mk) : ["tray", "game", "pet", "topo"].includes(o.kind) || o.parentKind === "game";
+  const mk = o.makeKind || (o.kind === "make" && o.product), sweepFree = mk ? !["ornament", "plaque", "sign", "knife", "coaster", "tap", "send", "pegs", "charm", "lakes"].includes(mk) : ["tray", "game", "pet", "topo"].includes(o.kind) || o.parentKind === "game";
   if (sweepFree && !pack.some(x => /Sweep/.test(x))) pack.push("1 Handgrain Sweep brush (free, every carved piece)" + (o.d?.extras?.sweep ? ` + ${o.d.extras.sweep} extra` : ""));
   const tabs = o.parentKind === "game" ? `<div class="ptabs">${(o.parts || []).map((p, i) => `<button class="btn ${i === PART ? "" : "ghost"} sm" data-part="${i}">${i + 1}. ${esc(p.label)} <small>${Math.round(p.W)}×${Math.round(p.H)}×${p.T}</small></button>`).join("")}</div><p class="muted" style="margin:6px 0 10px">Each blank is its own setup: surface it, run its files, swap to the next.</p>` : "";
   $("#detail").innerHTML = `

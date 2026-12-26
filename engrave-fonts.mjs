@@ -5,6 +5,8 @@ export const ENGRAVE_FONTS = {"classic":{"hershey":"timesr","glyphs":{" ":[0.762
 // some of these fonts float the period, comma, colon and semicolon above the baseline: set them down on it
 for (const { glyphs: g } of Object.values(ENGRAVE_FONTS)) { const up = g["."] ? Math.min(...g["."][1].flatMap(s => s.filter((_, i) => i % 2))) : 0;
   if (up > 0.05) for (const c of ".,:;") if (g[c]) g[c] = [g[c][0], g[c][1].map(s => s.map((v, i) => i % 2 ? Math.round((v - up) * 1000) / 1000 : v))]; }
+// none of them has a middle dot or a degree sign: draw both
+for (const { glyphs: g } of Object.values(ENGRAVE_FONTS)) { g["·"] ||= [0.5, [[0.2, 0.42, 0.25, 0.47, 0.3, 0.42, 0.25, 0.37, 0.2, 0.42]]]; g["°"] ||= [0.45, [[0.225, 1, 0.13, 0.96, 0.09, 0.865, 0.13, 0.77, 0.225, 0.73, 0.32, 0.77, 0.36, 0.865, 0.32, 0.96, 0.225, 1]]]; }
 export const ENGRAVE_NAMES = { classic: "Classic", modern: "Modern", script: "Script", italic: "Italic" };
 // lines for `text` centered on (cx, cy), cap height h (mm). Returns [{pts:[[x,y],...]}] and the laid-out width.
 export function engraveLines(text, font = "classic", cx = 0, cy = 0, h = 10, maxW = Infinity) {

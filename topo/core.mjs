@@ -7,13 +7,15 @@
 // Run order for a smooth board:  surf (surface + hog) → rgh (1/4" rest rough) → ball (1/8" ball finish) → e14 (cut out) → round
 // Run order for a stepped board: surf (surface + hog) → rgh (1/4" terraces)    → d18 (1/8" corners)      → e14 (cut out) → round
 
-export const ENGINE = "topo-core 1.1";
+import { KNOWN_LAKES } from "./lakes.mjs";
+export const ENGINE = "topo-core 1.2";
 const IN = 25.4;
 
 /* ================================================================ defaults ================================================================ */
 export const TOPO_DEFAULTS = {
   sizeIn: { s: [10, 7], m: [14, 10], l: [18, 12] },   // landscape inches (same as config.js)
   thickMm: 19.05,        // finished board 3/4"
+  poolMm: 2,             // resin maps (opt.lakes): every lake is cut this far below its shore
   baseMm: 6.35,          // solid wood left under the deepest valley (1/4")
   maxReliefMm: 12.7,     // deepest carve; keep ≤ the ball nose's cutting length (1/2")
   roughStockMm: 25.4,    // measured stock before surfacing (shop field "rough")
@@ -70,8 +72,10 @@ export function samplePalette(name, n) {
   return out;
 }
 const e5 = v => Math.round(v * 1e5);
+// turn: compass bearing (degrees) that points to the top of the board. 0 = north up, the same as every order made before turning existed.
+export const turnOf = o => ((Math.round(+o?.turn || 0) % 360) + 360) % 360;
 export function encodeOrder(o) {
-  const b = o.b, f = ["t2", e5(b.n), e5(b.w), e5(b.s), e5(b.e), o.size || "m", o.orient === "p" ? "p" : "l", o.wood || "walnut", o.style === "st" ? "st" : "sm", o.edge === "f" ? "f" : "e"];
+  const b = o.b, f = ["t2", e5(b.n), e5(b.w), e5(b.s), e5(b.e), o.size || "m", o.orient === "p" ? "p" : "l", o.wood || "walnut", o.style === "st" ? "st" : "sm", (o.edge === "f" ? "f" : "e") + (turnOf(o) ? "r" + turnOf(o) : "")];
   if (o.paint && PALETTES[o.paint]) f.push(o.paint, o.bands, o.colors.map(c => c.slice(1)).join(""), (o.water || "#3f7fa6").slice(1));
   return f.join("_");
 }
@@ -83,7 +87,7 @@ export function decodeOrder(code) {
   const o = { b: { n, w, s, e }, size: /^[a-z]{1,3}$/.test(f[5]) ? f[5] : "m", orient: f[6] === "p" ? "p" : "l", wood: /^[a-z0-9-]+$/.test(f[7]) ? f[7] : "walnut",
     style: f[8] === "st" ? "st" : "sm", edge: "e", paint: "", bands: 5, colors: [], water: "#3f7fa6" };
   let k = 9;
-  if (v === "t2") { o.edge = f[9] === "f" ? "f" : "e"; k = 10; }
+  if (v === "t2") { const m = /^([ef])(?:r(\d{1,3}))?$/.exec(f[9] || ""); o.edge = m?.[1] === "f" ? "f" : "e"; const r = turnOf({ turn: m?.[2] }); if (r) o.turn = r; k = 10; }
   if (PALETTES[f[k]]) {
     const bands = Math.min(8, Math.max(2, parseInt(f[k + 1], 10) || 5)), hex = f[k + 2] || "", ok = c => /^#[0-9a-f]{6}$/i.test(c);
     const cols = Array.from({ length: bands }, (_, i) => "#" + hex.slice(i * 6, i * 6 + 6));
@@ -100,7 +104,7 @@ export function layout(order, opt = {}) {
   const mapW = (order.orient === "p" ? b : a) * IN, mapH = (order.orient === "p" ? a : b) * IN;
   const rot = o.rotate !== false && mapH > mapW, Lw = rot ? mapH : mapW, Lh = rot ? mapW : mapH, m = o.marginMm;
   return { mapW, mapH, rot, Lw, Lh, m, bw: Lw + 2 * m, bh: Lh + 2 * m, x0: m, y0: m, x1: m + Lw, y1: m + Lh,
-    north: rot ? "+X (right end of the blank)" : "+Y (back edge of the blank)" };
+    north: turnOf(order) ? `turned: the ${rot ? "right end (+X)" : "back edge (+Y)"} of the blank points to compass ${turnOf(order)}°` : rot ? "+X (right end of the blank)" : "+Y (back edge of the blank)" };
 }
 export function reliefRect(L, edge, rimMm = TOPO_DEFAULTS.rimMm) {
   const r = edge === "f" ? rimMm : 0;
@@ -117,8 +121,11 @@ export const y2lat = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 256))) * 18
 function machineToMerc(order, L) {
   const b = order.b, X0 = lon2x(b.w), X1 = lon2x(b.e), Y0 = lat2y(b.n), Y1 = lat2y(b.s);
   const sx = (X1 - X0) / L.mapW, sy = (Y1 - Y0) / L.mapH;
-  const f = L.rot ? (X, Y) => [X0 + (L.m + L.Lh - Y) * sx, Y0 + (L.m + L.Lw - X) * sy]
+  const f0 = L.rot ? (X, Y) => [X0 + (L.m + L.Lh - Y) * sx, Y0 + (L.m + L.Lw - X) * sy]
                   : (X, Y) => [X0 + (X - L.m) * sx, Y0 + (L.m + L.Lh - Y) * sy];
+  // a turned map: same box, spun about its centre (Web Mercator keeps angles, so nothing stretches)
+  const t = turnOf(order) * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), mx = (X0 + X1) / 2, my = (Y0 + Y1) / 2;
+  const f = t ? (X, Y) => { const [a, b2] = f0(X, Y), dx = a - mx, dy = b2 - my; return [mx + dx * c - dy * s, my + dx * s + dy * c]; } : f0;
   return { f, sx, sy, latc: (b.n + b.s) / 2 };
 }
 const cr = t => { const t2 = t * t, t3 = t2 * t; return [(-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2]; };
@@ -165,11 +172,36 @@ function gaussBlur(a, nx, ny, sigmaPx) {
   return out;
 }
 
+/** Inland water, for resin. Lakes are dead flat in the elevation data, so: find flat patches, then grow each one out to its shore.
+    Where we know the shoreline (topo/lakes.mjs) that outline is used instead. Returns 0 = land, n = lake number, and each lake's level (m). */
+const LAKE_GROW_MM = 0.8, LAKE_FLAT_M = 0.1, LAKE_MIN_MM2 = 12, LAKE_SHORE_M = 0.5;
+export function findLakes(elev, order, L) {
+  const { m, nx, ny, g } = elev, id = new Uint8Array(nx * ny), level = [0], M = machineToMerc(order, L);
+  for (const [, P] of KNOWN_LAKES) {
+    const Q = P.map(([lo, la]) => [lon2x(lo), lat2y(la)]), xs = Q.map(q => q[0]), ys = Q.map(q => q[1]), gr = LAKE_GROW_MM * Math.min(M.sx, M.sy), x0 = Math.min(...xs) - gr, x1 = Math.max(...xs) + gr, y0 = Math.min(...ys) - gr, y1 = Math.max(...ys) + gr, hit = [];   // grown 0.8 mm all round, so the 1/8" ball fits into the narrow ones
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const [x, y] = M.f((i + 0.5) * g, (j + 0.5) * g); if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+      let c = false; for (let a = 0, b = Q.length - 1; a < Q.length; b = a++) if ((Q[a][1] > y) !== (Q[b][1] > y) && x < (Q[b][0] - Q[a][0]) * (y - Q[a][1]) / (Q[b][1] - Q[a][1]) + Q[a][0]) c = !c;
+      for (let a = 0, b = Q.length - 1; a < Q.length && !c; b = a++) { const dx = Q[b][0] - Q[a][0], dy = Q[b][1] - Q[a][1], t = Math.max(0, Math.min(1, ((x - Q[a][0]) * dx + (y - Q[a][1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.hypot(x - Q[a][0] - t * dx, y - Q[a][1] - t * dy) < gr) c = true; }
+      if (c) hit.push(j * nx + i); }
+    if (hit.length * g * g < 6) continue; level.push(hit.map(k => m[k]).sort((a, b) => a - b)[hit.length >> 1]); for (const k of hit) id[k] = level.length - 1;
+  }
+  if (level.length > 1) return { id, level };
+  const pxMm = 156543.03392 * Math.cos(M.latc * Math.PI / 180) / 2 ** elev.zoom / elev.metersPerMm, d = Math.max(1, Math.round(pxMm / g)), flat = new Uint8Array(nx * ny);
+  for (let j = d; j < ny - d; j++) for (let i = d; i < nx - d; i++) { let a = Infinity, b = -Infinity; for (let q = -d; q <= d; q += d) for (let p = -d; p <= d; p += d) { const v = m[(j + q) * nx + i + p]; if (v < a) a = v; if (v > b) b = v; } if (a > 0 && b - a < LAKE_FLAT_M) flat[j * nx + i] = 1; }
+  const seen = new Uint8Array(nx * ny);
+  for (let k0 = 0; k0 < nx * ny && level.length < 200; k0++) { if (!flat[k0] || seen[k0]) continue;
+    const cells = [k0]; seen[k0] = 1; let s = 0; for (let h = 0; h < cells.length; h++) { const k = cells[h]; s += m[k]; for (const w of [k - 1, k + 1, k - nx, k + nx]) if (flat[w] && !seen[w]) { seen[w] = 1; cells.push(w); } }
+    if (cells.length * g * g < LAKE_MIN_MM2) continue; const lv = s / cells.length, n = level.push(lv) - 1; let ring = cells; for (const k of cells) id[k] = n;
+    for (let r = 0; r < 2 * d + 1; r++) { const nxt = []; for (const k of ring) { const i = k % nx; for (const w of [i ? k - 1 : -1, i < nx - 1 ? k + 1 : -1, k - nx, k + nx]) if (w >= 0 && w < nx * ny && !id[w] && Math.abs(m[w] - lv) < LAKE_SHORE_M) { id[w] = n; nxt.push(w); } } ring = nxt; } }
+  return { id, level };
+}
+
 /** Elevation (m) → part surface Z (mm above the spoilboard) + 0..1 heights for previews and paint. */
 export function prepare(elev, order, L, opt = {}) {
   const o = { ...TOPO_DEFAULTS, ...opt }, { nx, ny, g } = elev, N = nx * ny;
   let a = new Float32Array(N); const sea = new Uint8Array(N);
   for (let i = 0; i < N; i++) { let v = elev.m[i]; if (v <= 0) { sea[i] = 1; v = 0; } a[i] = v; }   // oceans (and below-sea basins) sit flat at sea level
+  const water = o.lakes ? findLakes(elev, order, L) : null, pool = water ? o.poolMm : 0;
   const dataMm = o.sourceM / elev.metersPerMm, stepped = order.style === "st";
   const sigmaMm = o.smoothMm ?? Math.max(stepped ? 0.8 : 0.35, 0.35 * dataMm);
   a = gaussBlur(a, nx, ny, sigmaMm / g);
@@ -177,7 +209,7 @@ export function prepare(elev, order, L, opt = {}) {
   let lo = Infinity, hi = -Infinity;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (inR(i, j)) { const v = a[j * nx + i]; if (v < lo) lo = v; if (v > hi) hi = v; }
   if (!Number.isFinite(lo)) { lo = 0; hi = 0; }
-  const T = o.thickMm, Dmax = Math.max(0, Math.min(T - o.baseMm, o.maxReliefMm)), trueMm = (hi - lo) / elev.metersPerMm;
+  const T = o.thickMm, Dmax = Math.max(0, Math.min(T - o.baseMm, o.maxReliefMm) - pool), trueMm = (hi - lo) / elev.metersPerMm;
   let D = Dmax, exag = trueMm > 1e-6 ? Dmax / trueMm : Infinity, capped = false;
   if (exag > o.maxExag) { D = Math.min(Dmax, o.maxExag * trueMm); exag = trueMm > 1e-6 ? o.maxExag : 0; capped = true; }
   const span = hi - lo || 1, Ls = Math.max(2, o.layers), t = new Float32Array(N), Z = new Float32Array(N), rim = new Uint8Array(N);
@@ -187,8 +219,11 @@ export function prepare(elev, order, L, opt = {}) {
     t[k] = tv;
     if (order.edge === "f" && !inR(i, j)) { Z[k] = T; rim[k] = 1; } else Z[k] = T - D + tv * D;
   }
+  if (water) for (let k = 0; k < N; k++) { if (rim[k]) { water.id[k] = 0; continue; } const w = sea[k] ? 0 : water.level[water.id[k]]; if (!sea[k] && !water.id[k]) continue;
+    let tv = Math.min(1, Math.max(0, (w - lo) / span)); if (stepped) tv = Math.min(Ls - 1, Math.floor(tv * Ls)) / (Ls - 1); t[k] = tv; if (sea[k]) water.id[k] = 255; Z[k] = T - D + tv * D - pool; }
   const levels = stepped ? Array.from({ length: Ls }, (_, q) => T - D + q * D / (Ls - 1)) : null;
-  return { Z, t, sea, rim, lo, hi, D, exag, capped, trueMm, dataMm, sigmaMm, T, R, nx, ny, g, metersPerMm: elev.metersPerMm, levels, zoom: elev.zoom };   // rim = framed border cells (bare wood)
+  if (levels && water) { for (const z of new Set(Z.filter((_, k) => water.id[k]))) if (!levels.some(v => Math.abs(v - z) < 1e-4)) levels.push(z); levels.sort((a, b) => a - b); }   // pool floors get crisp corners too
+  return { Z, t, sea, lake: water?.id || null, pool, rim, lo, hi, D, exag, capped, trueMm, dataMm, sigmaMm, T, R, nx, ny, g, metersPerMm: elev.metersPerMm, levels, zoom: elev.zoom };   // rim = framed border cells (bare wood)
 }
 
 /** Heights for the designer's 3D preview: board only (no margin), north up, same smoothing/scaling as the cut. */
@@ -455,7 +490,7 @@ function ballStage(w, F, Sf, Z, tool, o) {
   if (shank) rows.forEach((j, r) => { for (let i = i0; i <= i1; i++) { const v = shank[j * nx + i]; if (v > tip[r][i - i0]) { tip[r][i - i0] = v; shankHits++; } } });
   const ci = x => Math.min(nx - 1, Math.max(0, Math.round(x / g - 0.5))), cj = y => Math.min(ny - 1, Math.max(0, Math.round(y / g - 0.5)));
   const ctx = { g, safeZ: o.safeZ, feed: tool.feed, plunge: tool.plunge, bite: o.bite, direct: 3,
-    obst: (x, y) => ballTip(Sf, nx, ny, ci(x), cj(y), Bt), floor: (x, y) => ballTip(Z, nx, ny, ci(x), cj(y), Bt) };
+    obst: /* one cell around too: beside a sheer shore wall the nearest cell alone can sit on the low side */ (x, y) => { const i = ci(x), j = cj(y); let m = -Infinity; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) m = Math.max(m, ballTip(Sf, nx, ny, Math.min(nx - 1, Math.max(0, i + p)), Math.min(ny - 1, Math.max(0, j + q)), Bt)); return m; }, floor: (x, y) => ballTip(Z, nx, ny, ci(x), cj(y), Bt) };
   const flags = new Uint8Array(nx), gap = Math.round(6 / g), stats = { pre: 0, finish: 0, cross: 0, lines: 0, min: {} }; let m0 = w.min;
   const lap = k => { stats.min[k] = Math.round(w.min - m0); m0 = w.min; };
   const emit = (runs, label) => { if (!runs.length) return; w.comment(label); for (const p of runs) { w.mark(p[0]); transit(w, p[0], ctx); w.cut(); cutRun(w, p, p[0][0] !== p[p.length - 1][0] ? 0 : 1, tool.feed, o.tol); } };

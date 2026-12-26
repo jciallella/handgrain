@@ -50,7 +50,7 @@ body[data-step="0"] .pv3d{inset:auto 1rem 1rem auto;width:min(34%,250px);aspect-
 body[data-step="0"] .vbar{display:none}
 body:not([data-step="0"]) #mapwrap{visibility:hidden}
 .vbar{position:absolute;left:12px;right:12px;bottom:12px;z-index:3;display:flex;align-items:center;gap:10px;pointer-events:none}
-.vbar .hint{margin:0 0 0 auto;font-size:.75rem;color:var(--muted);background:rgba(255,255,255,.75);padding:.2rem .6rem;border-radius:999px}
+.vbar .hint{position:static;width:auto;margin:0 0 0 auto;font-size:.75rem;color:var(--muted);background:rgba(255,255,255,.75);padding:.2rem .6rem;border-radius:999px}
 .surf{display:inline-flex;gap:6px;pointer-events:auto;background:rgba(255,255,255,.8);padding:5px 8px;border-radius:999px;align-items:center;font-size:.72rem;color:var(--muted)}
 .surf button{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer;background-size:cover;padding:0}.surf button.on{box-shadow:0 0 0 2px var(--ink)}
 .status{position:absolute;left:1rem;top:1rem;z-index:4;background:var(--ink);color:var(--paper);padding:.4rem .9rem;border-radius:99px;font-size:.85rem}
@@ -83,3 +83,5 @@ body:not([data-step="0"]) #mapwrap{visibility:hidden}
 .chk{display:flex;gap:.5rem;align-items:center;margin:.8rem 0 0;font-size:.9rem}
 .opts button.dis{opacity:.45}
 .opts button.sel .tag{background:rgba(255,255,255,.16);color:#f6f1e9}
+
+.turn{width:100%;accent-color:var(--ink);margin:.1rem 0 .4rem}.turnv{float:right;font:600 .8rem Inter,sans-serif;color:var(--mut,#7a6a58)}

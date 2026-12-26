@@ -17,8 +17,11 @@ function loadImg(src) { if (!src) return Promise.resolve(null); return imgCache[
 /* ---------- materials ---------- */
 function woodMaterial(wood, img) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.52, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.45, sheen: 0.15, sheenRoughness: 0.8, envMapIntensity: 0.7 });
-  if (img) { const t = new THREE.Texture(img); t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = 16; t.repeat.set(1.15, 1.15); m.map = t; }
+  if (img) { const t = new THREE.Texture(img); t.needsUpdate = true; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = 16; t.repeat.set(1.15, 1.15); m.map = t; if (wood.id === "maple") m.color.set(0xe2d3ba); }
   else m.color = new THREE.Color(wood.base);
+  // paint covers the grain (without this, white paint on walnut came out walnut-colored)
+  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float paint; varying float vPaint;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvPaint = paint;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vPaint;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb, step(0.5, vPaint));"); };
   return m;
 }
 function noiseTex(size = 256, k = 0.5) { const c = Object.assign(document.createElement("canvas"), { width: size, height: size }), g = c.getContext("2d"), d = g.createImageData(size, size);
@@ -96,7 +99,7 @@ export function createViewer(el, { kind }) {
   sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.4; sun.shadow.radius = 4;
   scene.add(hemi, sun, sun.target, fill);
   let root = null, ground = null, raf = 0, mode = "3d", last = null, deps = null, token = 0, framed = false;
-  const isWall = ["plaque", "sign", "knife"].includes(kind);
+  const isWall = ["plaque", "sign", "knife", "send", "pegs"].includes(kind);
   function size() { const r = el.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); cam.aspect = r.width / Math.max(1, r.height); cam.updateProjectionMatrix(); }
   size(); new ResizeObserver(() => size()).observe(el);
   function loop() { raf = requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); }
@@ -109,6 +112,11 @@ export function createViewer(el, { kind }) {
   }
   function props(p, ctx, real) {
     const g = new THREE.Group(); if (ctx.bare) return g;
+    // resin lakes: flat glossy pours, level with the wood
+    for (const k of p.pockets) if (k.resin) { const s = new THREE.Shape(k.poly.map(q => new THREE.Vector2(q[0], q[1]))), m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshPhysicalMaterial({ color: new THREE.Color(k.resin).multiplyScalar(0.42), roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.45 })); m.position.z = p.T - 0.12; m.receiveShadow = true; g.add(m); }
+    // turned pegs: half in the spare row, half beside climbs already sent
+    if (p.pegs) { const mat = new THREE.MeshStandardMaterial({ color: p.wood === "maple" || p.wood === "spalted" || p.wood === "oak" ? 0x6b432a : 0xe2c79c, roughness: 0.5 }), n = p.pegs.length, up = Math.ceil(n * 0.4), spots = [...p.pegs.filter((_, i) => (i * 5) % n < up), ...p.spare.slice(0, n - up)];
+      for (const [x, y] of spots) { const a = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, 9, 24), mat), b = new THREE.Mesh(new THREE.SphereGeometry(4.6, 32, 20), mat); a.rotation.x = Math.PI / 2; a.position.set(x, y, p.T + 3); b.position.set(x, y, p.T + 9.5); b.scale.z = 0.85; a.castShadow = b.castShadow = true; g.add(a, b); } }
     if (p.spots) p.spots.forEach(([x, y], i) => { const ring = p.pockets.find(q => q.label === "Glass rings" && Math.abs(avg(q.poly, 0) - x) < 1 && Math.abs(avg(q.poly, 1) - y) < 1), depth = ring ? ring.depth : 9;
       const r = p.glassD / 2 - 0.8, gl = glass(r, r * 3.3, BEERS[i % BEERS.length], real), z = depth >= p.T ? p.T - 16 : p.T - depth + 0.05; gl.rotation.x = Math.PI / 2; gl.position.set(x, y, z); g.add(gl); });
     if (kind === "serving" && p.hogs.length && real) { const h = p.hogs[p.hogs.length - 1].poly, m = mug(); m.rotation.x = Math.PI / 2; m.position.set(avg(h, 0) + (Math.max(...h.map(q => q[0])) - avg(h, 0)) * 0.4, avg(h, 1) + 8, p.T - p.hogs[0].depth); g.add(m); }
@@ -140,16 +148,16 @@ export function createViewer(el, { kind }) {
     }
     // ---- Real look: fixed hero camera, rendered once with accumulated soft shadows + anti-aliasing ----
     cancelAnimationFrame(raf); raf = 0; ctl.enabled = false; framed = false;
-    const pk = { valet: "serving", ornament: "serving", coaster: "serving" }[kind] || kind;
-    const plate = ["sign", "knife"].includes(kind) ? null : await loadImg(`img/make/plate-${pk}.jpg`); if (my !== token) return;
-    const surf = kind === "sign" ? "plaster" : kind === "knife" ? "tile" : isWall ? "wall" : pk === "serving" ? "linen" : "bar";
+    const pk = { valet: "serving", ornament: "serving", coaster: "serving", charm: "serving", lakes: "serving" }[kind] || kind;
+    const plate = ["sign", "knife", "send", "pegs"].includes(kind) ? null : await loadImg(`img/make/plate-${pk}.jpg`); if (my !== token) return;
+    const surf = ["sign", "send", "pegs"].includes(kind) ? "plaster" : kind === "knife" ? "tile" : isWall ? "wall" : pk === "serving" ? "linen" : "bar";
     if (plate) { ground = new THREE.Mesh(new THREE.PlaneGeometry(R * 10, R * 10), new THREE.ShadowMaterial({ opacity: 0.42 })); ground.receiveShadow = true; }
     else { ground = new THREE.Mesh(new THREE.PlaneGeometry(R * 10, R * 10), new THREE.MeshPhysicalMaterial({ map: surfaceTex(surf, R), roughness: surf === "bar" ? 0.35 : 0.9, clearcoat: surf === "bar" ? 0.6 : 0, clearcoatRoughness: 0.3 })); ground.receiveShadow = true; }
     if (!isWall) ground.rotation.x = -Math.PI / 2; scene.add(ground);
     let S;
     if (isWall && plate) { S = new THREE.Vector3(-R * 2.4, R * 1.4, R * 1.1); cam.fov = 30; cam.updateProjectionMatrix(); cam.position.set(R * 0.04, R * 0.02, R * 2.6); ctl.target.set(0, 0, 0); root.position.set(R * 0.02, R * 0.12, root.position.z); hemi.intensity = 0.55; hemi.color.set(0xffe2bf); fill.position.set(R, 0, R); fill.intensity = 0.3; renderer.toneMappingExposure = 1.1; }
-    else if (isWall) { S = new THREE.Vector3(-R * 1.8, R * 1.5, R * 1.15); cam.position.set(R * 0.36, -R * 0.06, R * (kind === "knife" ? 1.9 : 1.72)); ctl.target.set(0, kind === "knife" ? -R * 0.06 : 0, 0); hemi.intensity = 0.42; hemi.color.set(0xfff0dc); fill.intensity = 0.15; renderer.toneMappingExposure = 0.98; }
-    else if (plate && pk === "serving") { S = new THREE.Vector3(-R * 1.6, R * 1.4, -R * 0.4); cam.fov = 36; cam.updateProjectionMatrix(); cam.position.set(R * 0.05, R * 0.95, R * 1.15); ctl.target.set(0, 0, R * 0.06); root.position.set(R * 0.06, 0, R * 0.12); root.rotation.z = 0; hemi.intensity = 0.85; hemi.color.set(0xfff0dc); fill.position.set(R, R * 0.4, R); fill.intensity = 0.5; fill.color.set(0xfff2e0); renderer.toneMappingExposure = 1.18; }
+    else if (isWall) { S = new THREE.Vector3(-R * 1.8, R * 1.5, R * 1.15); cam.position.set(R * 0.36, -R * 0.06, R * (kind === "knife" ? 1.9 : kind === "send" ? 2.35 : 1.72)); ctl.target.set(0, kind === "knife" ? -R * 0.06 : 0, 0); hemi.intensity = 0.42; hemi.color.set(0xfff0dc); fill.intensity = 0.15; renderer.toneMappingExposure = 0.98; }
+    else if (plate && pk === "serving") { S = new THREE.Vector3(-R * 1.6, R * 1.4, -R * 0.4); cam.fov = 36; cam.updateProjectionMatrix(); { const z = kind === "charm" ? 1.1 : 1; cam.position.set(R * 0.05, R * 0.95 * z, R * 1.15 * z); } ctl.target.set(0, 0, R * 0.06); root.position.set(R * 0.06, 0, R * 0.12); root.rotation.z = 0; hemi.intensity = 0.85; hemi.color.set(0xfff0dc); fill.position.set(R, R * 0.4, R); fill.intensity = 0.5; fill.color.set(0xfff2e0); renderer.toneMappingExposure = 1.18; }
     else if (plate && kind === "flight") { S = new THREE.Vector3(-R * 2.2, R * 1.3, -R * 0.6); cam.fov = 34; cam.updateProjectionMatrix(); cam.position.set(R * 0.18, R * 0.7, R * 1.6); ctl.target.set(0, p.glassD * 0.35, R * 0.02); root.position.set(R * 0.02, 0, R * 0.08); hemi.intensity = 0.9; hemi.color.set(0xffd4a0); fill.position.set(R, R * 0.3, -R); fill.intensity = 0.8; fill.color.set(0xffc58a); renderer.toneMappingExposure = 1.22; }
     else { S = new THREE.Vector3(-R * 1.2, R * 1.7, R * 0.6); const gl = !!p.spots; cam.position.set(R * 0.5, R * (gl ? 0.62 : 0.8), R * (gl ? 1.25 : 1.15)); ctl.target.set(0, gl ? p.glassD * 0.9 : 0, R * 0.02); hemi.intensity = 0.5; fill.position.set(R, R * 0.5, -R); fill.intensity = 0.3; renderer.toneMappingExposure = surf === "bar" ? 1.12 : 1.02; }
     cam.lookAt(ctl.target); sun.intensity = isWall ? (plate ? 2.8 : 2.7) : plate ? 2.2 : 2.8; sun.color.set(plate ? (pk === "serving" ? 0xffeacc : 0xffd9a8) : 0xfff0dc);

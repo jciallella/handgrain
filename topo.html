@@ -56,6 +56,10 @@
         <button class="btn small">Go</button>
       </form>
       <p class="note">Drag and zoom the map until your spot fills the frame. The little board in the corner is your carving.</p>
+      <h4>Turn the board <b class="turnv" id="turnV">North up</b></h4>
+      <input type="range" id="turn" class="turn" min="-90" max="90" step="1" value="0" aria-label="Turn the board on the map">
+      <h4>Ready to carve</h4>
+      <div class="opts"><button type="button" data-place="ridge">Shawangunk Ridge<span>Mohonk to Sam's Point</span></button></div>
       <h4>Map view</h4>
       <div class="opts" data-field="basemap">
         <button type="button" data-v="topo" data-tip="Contour lines and shading. Best for finding peaks, ridges and valleys.">Terrain</button>

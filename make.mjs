@@ -6,6 +6,7 @@ import { rrect, circle, offsetPoly, area, jobsFor, partMinutes, tabsOn, closed, 
 import { engraveLines } from "./engrave-fonts.mjs";
 import { STATES } from "./states.mjs";
 import { ART, ART_PRICE, artLines } from "./engrave-art.mjs";
+import { CLIMB, cleanClimb, quoteClimb, climbSummary, climbPart } from "./climb.mjs";
 export const STATE_NAMES = Object.keys(STATES);
 
 const IN = 25.4, TIP = 3.175;
@@ -100,6 +101,8 @@ export const MAKE = {
   }
 };
 
+Object.assign(MAKE, CLIMB);   // the climbing line lives in climb.mjs
+
 /* ---------- clean anything a page or a customer sends ---------- */
 const pick = (v, ok, def) => (Object.prototype.hasOwnProperty.call(ok, v) ? v : def);
 const txt = (v, n, re = /[^\p{L}\p{N} .,'&!?:#-]/gu) => String(v || "").replace(re, "").replace(/\s+/g, " ").trimStart().slice(0, n);
@@ -123,6 +126,7 @@ function packLines(d, M, L) { for (const [k, n] of Object.entries(d.packs || {})
 function cleanPacks(v, M) { const o = {}; let left = M.packMax; for (const k of Object.keys(M.packs)) { const n = Math.max(0, Math.min(left, (v && +v[k]) | 0)); if (n) { o[k] = n; left -= n; } } return o; }
 export function cleanMake(kind, d = {}) {
   const M = MAKE[kind]; if (!M) return null;
+  if (CLIMB[kind]) return cleanClimb(kind, d || {});
   if (kind === "plaque") return {
     size: pick(d.size, M.sizes, "m"), wood: pick(d.wood, M.woods, "walnut"), shape: pick(d.shape, M.shapes, "soft"), orient: pick(d.orient, M.orient, "h"),
     num: txt(d.num, 6, /[^0-9A-Za-z -]/g).toUpperCase() || "1847", street: txt(d.street, 26), font: pick(d.font, M.fonts, "modern"), streetFont: pick(d.streetFont, M.fonts, "classic"),
@@ -149,6 +153,7 @@ export function cleanMake(kind, d = {}) {
 /* ---------- price: the only place it's worked out ---------- */
 export function quoteMake(kind, d0) {
   const d = cleanMake(kind, d0); if (!d) throw new Error("Unknown product");
+  if (CLIMB[kind]) return quoteClimb(kind, d);
   const M = MAKE[kind], L = [], wood = M.woods[d.wood];
   if (kind === "plaque") {
     const s = M.sizes[d.size]; L.push([`${s[0]} plaque · ${wood[0]}`, r5(s[3] * wood[1])]);
@@ -205,6 +210,7 @@ export function quoteMake(kind, d0) {
 }
 export function makeSummary(kind, d) {
   const M = MAKE[kind]; if (!M) return {};
+  if (CLIMB[kind]) return climbSummary(kind, d);
   if (kind === "plaque") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], shape: M.shapes[d.shape][0], text: `${d.num}${d.street ? " · " + d.street : ""}`,
     fill: M.fills[d.fill][0], icon: M.icons[d.icon][0], mount: M.mounts[d.mount][0] };
   if (kind === "serving") return { product: M.name, size: M.sizes[d.size][0], wood: M.woods[d.wood][0], shape: d.shape === "state" ? `State: ${d.state}` : M.shapes[d.shape][0], handles: M.handles[d.handles][0], wells: M.divide[d.divide][0], text: d.text, art: d.art ? ART[d.art].n : "" };
@@ -249,6 +255,7 @@ function finish(p, poly) { const Q = ccw(poly); p.outlines.push({ poly: Q, tabs:
 /* ---------- geometry ---------- */
 export function makePart(kind, d0) {
   const d = cleanMake(kind, d0), M = MAKE[kind];
+  if (CLIMB[kind]) return climbPart(kind, d);
   if (kind === "plaque") {
     const s = M.sizes[d.size]; let W = s[1] * IN, H = s[2] * IN; if (d.orient === "v") [W, H] = [H, W];
     const T = 19.05, p = part("Plaque", d.wood, W, H, T), m = Math.min(W, H);

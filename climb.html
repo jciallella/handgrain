@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Climbing Collection · Handgrain</title>
+<link rel="canonical" href="https://handgrain.com/climb.html">
+<meta name="description" content="Send plaques, peg boards, sky lake coasters, ornaments and a carved map of the Shawangunk Ridge, made in solid hardwood.">
+<meta property="og:title" content="The Climbing Collection · Handgrain"><meta property="og:description" content="Send plaques, peg boards, sky lake coasters, ornaments and a carved map of the Shawangunk Ridge, made in solid hardwood."><meta property="og:type" content="website"><meta property="og:site_name" content="Handgrain">
+<meta property="og:url" content="https://handgrain.com/climb.html"><meta property="og:image" content="https://handgrain.com/img/climb/pegs-hero.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2b241d">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="maker.css">
+<script>/* the Tie In app links here with the climb filled in: hand it to the builder */
+if (/^#(send|pegs|charm|lakes)\?/.test(location.hash)) location.replace({ send: "send.html", pegs: "pegboard.html", charm: "climb-ornaments.html", lakes: "sky-lakes.html" }[location.hash.slice(1).split("?")[0]] + location.hash);</script>
+<script src="config.js"></script>
+<script src="site.js"></script>
+</head>
+<body>
+<header class="hgnav"><a class="hglogo" href="index.html"><img class="hgmark" src="img/logo-mark.svg" alt="" width="28" height="29"> Handgrain</a>
+  <nav data-hglinks></nav></header>
+<section class="mhero"><img src="img/climb/pegs-wide.jpg" alt="Maple peg board titled Gunks Classics" style="object-position:100% 50%">
+  <div class="in"><p class="eyebrow">The climbing collection</p><h1>For the days on the rock.</h1><p class="sub">Made with Tie In, the Gunks climbing app. Real cliffs, real lakes, solid hardwood.</p>
+  <a class="btn light go" href="send.html">Carve your send</a><div class="pts"><span>One price, all in</span><span>Made to order</span><span>Ships in as little as 7 days</span></div></div></section>
+<section class="sect reveal" style="padding-bottom:80px"><p class="eyebrow">The collection</p><h2>Five ways to remember it</h2>
+  <div class="ccards"><a href="send.html"><img src="img/climb/send-hero.jpg" alt="Send plaques" loading="lazy"><b>Send plaques</b><span>Your climb, over the cliff itself.</span><em data-climb="send"></em></a><a href="topo.html#ridge"><img src="img/climb/ridge.jpg" alt="Shawangunk Ridge map" loading="lazy"><b>Shawangunk Ridge map</b><span>Mohonk to Sam’s Point, lakes in resin.</span><em data-climb="ridge"></em></a><a href="climb-ornaments.html"><img src="img/climb/charm-hero.jpg" alt="Ornaments" loading="lazy"><b>Ornaments</b><span>A tiny rack in solid hardwood.</span><em data-climb="charm"></em></a><a href="sky-lakes.html"><img src="img/climb/lakes-hero.jpg" alt="Sky lake coasters" loading="lazy"><b>Sky lake coasters</b><span>Five lakes, real shorelines.</span><em data-climb="lakes"></em></a><a href="pegboard.html"><img src="img/climb/pegs-hero.jpg" alt="Peg boards" loading="lazy"><b>Peg boards</b><span>Send it. Move the peg.</span><em data-climb="pegs"></em></a></div></section>
+<footer data-hgfoot></footer>
+<script type="module">
+import { quoteMake } from "./make.mjs"; import { priceTopo } from "./pricing.mjs";
+for (const e of document.querySelectorAll("[data-climb]")) { const k = e.dataset.climb; e.textContent = k === "ridge" ? "$" + priceTopo({ size: "l", wood: "walnut", style: "sm", edge: "f", x: { thick: "t19", finish: "natural", resin: "blue", eng: { where: "rim", l1: "SHAWANGUNK RIDGE" } } }) : "from $" + quoteMake(k, { charm: { shape: "biner", count: "1" }, pegs: { size: "s" }, lakes: { fill: "none" }, send: {} }[k]).total; }
+</script>
+</body>
+</html>

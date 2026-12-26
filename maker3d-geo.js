@@ -54,9 +54,10 @@ export function buildBoardGeometry(p, D) {
   let geo = brush.geometry; geo.deleteAttribute("uv");
   if (toCreasedNormals) geo = toCreasedNormals(geo, Math.PI / 3.2);
   // 3) planar UVs (top/floors) + side UVs, and vertex colors: sides darker, cut floors a touch darker, paint/chalk fills colored
-  const pos = geo.attributes.position, nor = geo.attributes.normal, n = pos.count, uv = new Float32Array(n * 2), col = new Float32Array(n * 3);
+  const pos = geo.attributes.position, nor = geo.attributes.normal, n = pos.count, uv = new Float32Array(n * 2), col = new Float32Array(n * 3), pnt = new Float32Array(n);
   const fills = [];
   if (p.fill && p.grooves?.length) fills.push({ paths: union(offsetOpen(p.grooves.map(g => toC(g.pts)), (p.layout?.grooveW || 6.35) / 2 + 0.05)), color: new THREE.Color(p.fill), minDepth: 0.4 });
+  if (!p.fill && p.shade && p.lines.length) fills.push({ paths: union(p.lines.flatMap(l => offsetOpen([toC(l.pts)], Math.max(0.6, l.depth)))), color: new THREE.Color(0.42, 0.3, 0.2), minDepth: 0.15, stain: true });   // oil soaks into the cut fibres, so a bare carve reads darker than the face
   if (p.fill && p.lines.length) fills.push({ paths: union(p.lines.flatMap(l => offsetOpen([toC(l.pts)], Math.max(1.6, l.depth)))), color: new THREE.Color(p.fill), minDepth: 0.15 });
   const chalk = p.pockets.filter(q => q.label === "Chalk labels"); if (chalk.length) fills.push({ paths: union(chalk.map(q => toC(q.poly))), color: new THREE.Color("#2b2f2c"), minDepth: 0.3 });
   const fillPolys = fills.map(f => ({ ...f, polys: flatten(f.paths) }));
@@ -65,14 +66,13 @@ export function buildBoardGeometry(p, D) {
     const cz = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3, cx = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3, cy = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3;
     const nz = (nor.getZ(i) + nor.getZ(i + 1) + nor.getZ(i + 2)) / 3, side = Math.abs(nz) < 0.6, depth = T - cz;
     let c = side ? [0.78, 0.76, 0.74] : depth > 0.25 ? [0.86, 0.84, 0.82] : [1, 1, 1];
-    for (const f of fillPolys) if (depth > f.minDepth) { const pt = { X: Math.round(cx * SC), Y: Math.round(cy * SC) }; if (f.polys.some(P => CL.Clipper.PointInPolygon(pt, P) !== 0)) { c = [f.color.r, f.color.g, f.color.b, 1]; break; } }
+    for (const f of fillPolys) if (depth > f.minDepth) { const pt = { X: Math.round(cx * SC), Y: Math.round(cy * SC) }; if (f.polys.some(P => CL.Clipper.PointInPolygon(pt, P) !== 0)) { c = [f.color.r, f.color.g, f.color.b, 1]; if (!f.stain) pnt[i] = pnt[i + 1] = pnt[i + 2] = 1; break; } }
     for (let k = 0; k < 3; k++) { const j = i + k, x = pos.getX(j), y = pos.getY(j), z = pos.getZ(j);
       if (side) { const nx = nor.getX(j), ny = nor.getY(j); uv[j * 2] = (Math.abs(nx) > Math.abs(ny) ? y : x) / W; uv[j * 2 + 1] = z / W * 4 + 0.37; }
       else { uv[j * 2] = x / W; uv[j * 2 + 1] = y / W; }
       col.set(c.length === 4 ? [c[0], c[1], c[2]] : c, j * 3); }
-    if (c.length === 4) for (let k = 0; k < 3; k++) col[(i + k) * 3 + 0] += 1e-6;   // painted marker (kept as color)
   }
-  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); geo.setAttribute("paint", new THREE.BufferAttribute(pnt, 1));
   geo.userData.painted = fillPolys.length > 0;
   return { geometry: geo };
   function flatten(tree) { const out = []; const walk = nd => { for (const ch of nd.Childs()) { out.push(ch.Contour()); walk(ch); } }; walk(tree); return out; }

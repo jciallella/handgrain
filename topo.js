@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { encodeOrder, decodeOrder, samplePalette, previewHeights, lon2x, lat2y, x2lon, y2lat, TOPO_DEFAULTS } from "./topo/core.mjs";
+import { rimStrokes } from "./topoextras.mjs";
 import { getTile, bandOf, bandRange } from "./topo/browser.mjs";
 import * as P from "./pricing.mjs";
 
@@ -24,7 +25,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const IN = 25.4, FT = 3.28084;
 
 /* ---------- order ---------- */
-const T = { b: null, size: "m", orient: "l", wood: "walnut", style: "sm", edge: "e", paint: "", bands: 5, colors: [], water: "#3f7fa6", place: "" };
+const T = { b: null, size: "m", orient: "l", wood: "walnut", style: "sm", edge: "e", paint: "", bands: 5, colors: [], water: "#3f7fa6", place: "", turn: 0 };
 const encode = () => encodeOrder(T);
 // site-side extras (thickness, finish, lakes, engraving) ride next to the engine code as &x=<base64 json>
 const X = { thick: "t19", finish: "natural", resin: "", eng: { where: "", l1: "", l2: "", coords: false } };
@@ -52,8 +53,11 @@ const quiet = fn => { programmatic = true; try { fn(); } finally { programmatic 
 function layoutFrame() {
   const wrap = $("#mapwrap"), f = $("#frame"), [wi, hi] = boardIn(), a = wi / hi;
   const mw = wrap.clientWidth, mh = wrap.clientHeight;
-  let w = mw * .76, h = w / a; if (h > mh * .6) { h = mh * .6; w = h * a; }
-  Object.assign(f.style, { width: w + "px", height: h + "px", left: (mw - w) / 2 + "px", top: Math.max(34, (mh - h) * .25) + "px" });   // sits high, clear of the corner preview
+  const tr = (T.turn || 0) * Math.PI / 180, cs = Math.abs(Math.cos(tr)), sn = Math.abs(Math.sin(tr));
+  let w = Math.min(mw * .76 / (cs + sn / a), mh * .6 / (cs / a + sn)), h = w / a;
+  Object.assign(f.style, { width: w + "px", height: h + "px", left: (mw - w) / 2 + "px", top: Math.max(34, (mh - (w * sn + h * cs)) * .25) + (w * sn + h * cs - h) / 2 + "px" });   // sits high, clear of the corner preview
+  // a turned board: the frame spins on the map, and shrinks a little so its corners stay in view
+  f.style.transform = T.turn ? `rotate(${T.turn}deg)` : "";
   f.firstElementChild.textContent = `Your board · ${wi} × ${hi}"`;
 }
 function frameBounds() {
@@ -74,6 +78,13 @@ function reshape(b) {           // same centre and ground area, new board shape
   return { n: y2lat(cy - h / 2), s: y2lat(cy + h / 2), w: x2lon(cx - w / 2), e: x2lon(cx + w / 2) };
 }
 map.on("moveend", () => { if (programmatic || document.body.dataset.step !== "0") return; T.b = frameBounds(); T.place = ""; later(); });
+/* turn the board on the map */
+const turnUI = () => { const v = ((T.turn || 0) + 180) % 360 - 180, r = $("#turn"); if (r) { r.value = v; $("#turnV").textContent = v ? `${Math.abs(v)}° ${v < 0 ? "left" : "right"}` : "North up"; } };
+$("#turn")?.addEventListener("input", e => { const v = Math.abs(+e.target.value) < 3 ? 0 : +e.target.value, b = T.b; T.turn = (v + 360) % 360; turnUI(); layoutFrame(); showBounds(b); later(); });
+/* ready-made places (each one is a finished order code) */
+const PLACES = { ridge: { name: "Shawangunk Ridge", code: "t2_4179412_-7440163_4164680_-7410557_l_l_walnut_sm_fr328", x: { thick: "t19", finish: "natural", resin: "blue", eng: { where: "rim", l1: "SHAWANGUNK RIDGE · NEW YORK", l2: "", coords: false } } } };
+function usePlace(k) { const p = PLACES[k], o = p && decodeOrder(p.code); if (!o) return; Object.assign(T, { turn: 0 }, o, { place: p.name }); const x = P.cleanTopoX(p.x, o); Object.assign(X, x); X.eng = { ...x.eng }; $("#engL1").value = X.eng.l1; $("#engL2").value = X.eng.l2; $("#engCoords").checked = X.eng.coords; turnUI(); }
+$$("[data-place]").forEach(b => b.addEventListener("click", () => { usePlace(b.dataset.place); layoutFrame(); showBounds(T.b); rebuild(); sync(); }));
 $("#search").addEventListener("submit", async ev => {
   ev.preventDefault();
   const q = $("#q").value.trim(); if (!q) return;
@@ -93,8 +104,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true,
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 0.1, 400);
-scene.add(new THREE.HemisphereLight(0xfff6ea, 0x8a7560, 1.1));
-const sun = new THREE.DirectionalLight(0xffeedd, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xfff6ea, 0x8a7560, .95));
+const sun = new THREE.DirectionalLight(0xffeedd, 3.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.18 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 // "Real look": the board sitting on a tabletop (scene units are inches)
@@ -170,10 +181,10 @@ function buildSolid(Z, nx, ny, g) {
   }
   return { pos, cell, top: 2 * (nx - 1) * (ny - 1) * 3 };
 }
-let mesh = null, camFor = "";
+let mesh = null, words = null, camFor = "";
 const RESIN = { blue: "#1f5a96", green: "#2f8a6c", teal: "#1f8a90", smoke: "#5f5b55" };
 function showMesh() {
-  const { Z, nx, ny, g, t, sea, rim, L: Lb } = G.prep, S = buildSolid(Z, nx, ny, g), geo = new THREE.BufferGeometry();
+  const { Z: Z0, nx, ny, g, t, sea, lake, pool, rim, L: Lb } = G.prep, wet = k => sea[k] || lake?.[k], Z = X.resin && pool ? Z0.map((v, k) => (wet(k) && !rim[k] ? v + pool - 0.15 : v)) : Z0, S = buildSolid(Z, nx, ny, g), geo = new THREE.BufferGeometry();
   const shaded = X.finish === "shaded" && !T.paint, painted = !!T.paint || shaded || !!X.resin;
   geo.setAttribute("position", new THREE.BufferAttribute(S.pos, 3));
   if (painted) {
@@ -181,7 +192,7 @@ function showMesh() {
     const wd0 = C.woods.find(x => x.id === T.wood) || C.woods[0], lo = lin(wd0.dark).map(v => v * 0.45), hi = lin(wd0.base).map(v => Math.min(1, v * 1.08));
     const wc = X.resin ? lin(RESIN[X.resin]) : lin(T.water), NO = [-1, 0, 0];
     for (let q = 0; q < S.cell.length; q++) { const k = S.cell[q];
-      let c = k < 0 || rim[k] ? NO : sea[k] && (X.resin || T.paint) ? wc : T.paint ? cols[bandOf(t[k], T.bands)] : shaded ? (() => { const u = Math.pow(Math.min(1, Math.max(0, t[k])), 0.8); return [0, 1, 2].map(i => lo[i] + (hi[i] - lo[i]) * u); })() : NO;
+      let c = k < 0 || rim[k] ? NO : (X.resin ? wet(k) : sea[k] && T.paint) ? wc : T.paint ? cols[bandOf(t[k], T.bands)] : shaded ? (() => { const u = Math.pow(Math.min(1, Math.max(0, t[k])), 0.8); return [0, 1, 2].map(i => lo[i] + (hi[i] - lo[i]) * u); })() : NO;
       col[q * 3] = c[0]; col[q * 3 + 1] = c[1]; col[q * 3 + 2] = c[2]; }
     geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
   }
@@ -199,14 +210,21 @@ function showMesh() {
   if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); }
   mesh = new THREE.Mesh(geo, woodMat); mesh.rotation.x = -Math.PI / 2; mesh.scale.setScalar(1 / IN);   // scene is in inches, like the board builder
   mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+  // words on the rim: the same strokes the V-bit follows
+  if (words) { scene.remove(words); words.geometry.dispose(); words = null; }
+  const R = X.eng.where === "rim" && T.edge === "f" ? rimStrokes(encode(), X.eng, thickOf().mm) : null;
+  if (R) { const v = [], z = (G.prep.T + 0.06) / IN, q = R.L, w = 0.55; for (const l of R.lines) { const P = l.map(([x, y]) => (q.rot ? [q.y1 - y, x - q.x0] : [x - q.x0, y - q.y0]));
+      for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], L2 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ex = (b[0] - a[0]) / L2 * w * .6, ey = (b[1] - a[1]) / L2 * w * .6, px = -(b[1] - a[1]) / L2 * w, py = (b[0] - a[0]) / L2 * w, c = [[a[0] - ex + px, a[1] - ey + py], [a[0] - ex - px, a[1] - ey - py], [b[0] + ex - px, b[1] + ey - py], [b[0] + ex + px, b[1] + ey + py]];
+        for (const n of [0, 1, 2, 0, 2, 3]) v.push((c[n][0] - Lb.Lw / 2) / IN, z, -(c[n][1] - Lb.Lh / 2) / IN); } }
+    const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(v), 3)); words = new THREE.Mesh(wg, new THREE.MeshBasicMaterial({ color: 0x1d120a, transparent: true, opacity: .72, side: THREE.DoubleSide })); scene.add(words); }
   const m = Math.max(Lb.Lw, Lb.Lh) / IN, sc = sun.shadow.camera;
-  sun.position.set(-m * .7, m * 1.2, m * .55); Object.assign(sc, { left: -m, right: m, top: m, bottom: -m, near: .1, far: m * 5 }); sc.updateProjectionMatrix();
+  sun.position.set(-m * 1.05, m * .62, -m * .5);   // low light from the north-west, the way maps are shaded, so ridges and valleys read Object.assign(sc, { left: -m, right: m, top: m, bottom: -m, near: .1, far: m * 5 }); sc.updateProjectionMatrix();
   if (camFor !== T.size + T.orient) fitCam();
 }
 function fitCam() {             // frame the whole board for the current viewer shape
   if (!T.b) return; const [wi, hi] = boardIn(), tan = Math.tan(cam.fov * Math.PI / 360);
   const d = 1.18 * Math.max((wi / 2) / (tan * cam.aspect) + hi * .4, (hi * .62) / tan);
-  camFor = T.size + T.orient; cam.position.set(0, d * .6, d * .8); ctl.target.set(0, 0, 0); ctl.minDistance = d * .4; ctl.maxDistance = d * 2.2;
+  camFor = T.size + T.orient; cam.position.set(0, d * .82, d * .58); ctl.target.set(0, 0, 0); ctl.minDistance = d * .4; ctl.maxDistance = d * 2.2;
 }
 function sizeView() { const { clientWidth: w, clientHeight: h } = canvas; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); fitCam(); }
 (function loop() { requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); })();
@@ -231,7 +249,7 @@ async function rebuild() {
   if (!T.b) return;
   const seq = ++G.seq, order = { ...T, b: { ...T.b } };
   status("Reading the terrain…");
-  try { const prep = await previewHeights(order, getTile, { sizeIn: TC.sizeIn, cells: TC.previewCells, thickMm: thickOf().mm, maxReliefMm: thickOf().relief }); if (seq !== G.seq) return; G.prep = prep; process(); status(""); }
+  try { const prep = await previewHeights(order, getTile, { sizeIn: TC.sizeIn, cells: X.resin ? Math.round(TC.previewCells * 1.6) : TC.previewCells, thickMm: thickOf().mm, maxReliefMm: thickOf().relief, lakes: !!X.resin }); if (seq !== G.seq) return; G.prep = prep; process(); status(""); }
   catch (e) { console.error(e); if (seq === G.seq) status("Couldn't load the terrain here. Check your connection, then nudge the map.", true); }
 }
 let timer = 0; const later = () => { clearTimeout(timer); timer = setTimeout(rebuild, 400); };
@@ -332,7 +350,7 @@ $(".wizard").addEventListener("click", e => {
     const f = xb.dataset.xfield, v = b.dataset.v;
     if (f === "thick") { X.thick = v; rebuild(); sync(); return; }
     if (f === "finish") { X.finish = v; if (v === "painted") { if (!T.paint) { T.paint = "atlas"; T.colors = samplePalette("atlas", T.bands); } } else T.paint = ""; process(); return; }
-    if (f === "resin") { X.resin = v; process(); return; }
+    if (f === "resin") { X.resin = v; rebuild(); sync(); return; }
     if (f === "where") { X.eng.where = v; if (v === "rim" && T.edge !== "f") { T.edge = "f"; toast("Switched to the Framed rim so the words have a home (+$" + P.TOPO.framed + ")"); rebuild(); } sync(); if (v) setTimeout(() => $("#engL1").focus(), 50); return; }
   }
   if (b.matches("[data-next]")) go(step + 1);
@@ -390,6 +408,8 @@ const [hCode, hX] = location.hash.startsWith("#t=") ? location.hash.slice(3).spl
 const shared = hCode ? decodeOrder(hCode) : null;
 if (shared) { Object.assign(T, shared); const x = P.cleanTopoX(hX ? xDec(hX) : null, shared); Object.assign(X, x); X.eng = { ...x.eng };
   $("#engL1").value = X.eng.l1; $("#engL2").value = X.eng.l2; $("#engCoords").checked = X.eng.coords; }
+if (location.hash === "#ridge") usePlace("ridge");
+turnUI();
 quiet(() => map.invalidateSize({ animate: false }));
 layoutFrame();
 if (T.b) showBounds(T.b); else T.b = frameBounds();

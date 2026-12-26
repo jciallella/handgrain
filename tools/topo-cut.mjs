@@ -15,7 +15,7 @@ import { decodePNG, encodePNG } from "./png.mjs";
 const args = process.argv.slice(2), flag = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args[i + 1] : d; };
 const code = args.find(a => /^t[12]_/.test(a));
 const order = decodeOrder(code);
-if (!order) { console.error("Usage: node tools/topo-cut.mjs <t2_… order code> [--id HG-T1] [--out dir] [--thick mm] [--rough mm] [--split lines]"); process.exit(1); }
+if (!order) { console.error("Usage: node tools/topo-cut.mjs <t2_… order code> [--id HG-T1] [--out dir] [--thick mm] [--rough mm] [--split lines] [--lakes = cut pools for resin]"); process.exit(1); }
 const id = flag("id", "TOPO"), out = flag("out", "cut-files"), cache = flag("cache", join(tmpdir(), "handgrain-tiles"));
 mkdirSync(out, { recursive: true }); mkdirSync(cache, { recursive: true });
 
@@ -31,7 +31,7 @@ async function getTile(z, x, y) {
 
 const t0 = Date.now();
 const thickMm = +flag("thick", TOPO_DEFAULTS.thickMm), RELIEF = { 19.05: 12.7, 25.4: 19.05, 38.1: 25.4 };   // same table as shop.js TOPO_RELIEF
-const opt = { thickMm, roughStockMm: +flag("rough", thickMm + 6.35), maxReliefMm: +flag("relief", RELIEF[thickMm] || Math.min(12.7, thickMm - 6.35)),
+const opt = { lakes: args.includes("--lakes"), thickMm, roughStockMm: +flag("rough", thickMm + 6.35), maxReliefMm: +flag("relief", RELIEF[thickMm] || Math.min(12.7, thickMm - 6.35)),
   tools: flag("ball-loc") || flag("ball-shank") ? { ball: { ...TOPO_TOOLS.ball, loc: +flag("ball-loc", TOPO_TOOLS.ball.loc), shankDia: +flag("ball-shank", TOPO_TOOLS.ball.shankDia) } } : undefined };
 const plan = await cutJob(order, getTile, opt);
 const written = [];

@@ -287,6 +287,7 @@ export function jobsFor(P, title = "") {
   { const j = new Job("e18", `${title} · Peg holes (1/8")`, P), T = P.T;          // peck drill
     for (const [x, y] of P.holes) { j.Z(T + 1, true); j.go(x, y); let prev = T; for (let z = T - 3; ; z -= 3) { z = Math.max(z, T - P.holeDepth); if (prev < T) j.Z(prev + 0.5, true); j.Z(z, false); j.Z(T + 0.5, true); prev = z; if (z <= T - P.holeDepth) break; } j.plunges = (j.plunges || 0) + 1; }
     if (P.holes.length) j.L.push(`( ${P.holes.length} holes, ${gf(P.holeDepth)} mm deep, pecked 3 mm at a time )`);
+    for (const pk of P.pockets.filter(k => k.tool === "e18")) { const paths = pk.free ? pocketPathsFree(pk.poly, j.t) : pocketPaths(pk.poly, j.t); if (!paths) continue; let lv = 0; while (lv < pk.depth - 1e-6) { lv = Math.min(pk.depth, lv + j.t.doc); for (const pp of paths) j.path(pp, T - lv); } }   // small pockets the 1/4" bit can't reach into
     if (P.cutTool === "e18") cutOut(j, P); out.e18 = j.end(); }
   { const j = new Job("v90", `${title} · Chamfer edges, engrave lines + text (90° V-bit)`, P), T = P.T;
     // Edge breaks first, on solid wood: trace every pocket / well / hole edge before it is cut. The pocket later removes the inner
@@ -299,7 +300,7 @@ export function jobsFor(P, title = "") {
     const TT = P.textTop ?? T; for (const s of P.text || []) j.path(s.map(q => [q[0], q[1], TT - Math.min(1.6, Math.max(0.2, q[2] || 0.5))]), TT - Math.min(1.6, Math.max(0.2, s[0][2] || 0.5)));
     out.v90 = j.end(); }
   { const j = new Job("e14", `${title} · Pockets, then cut out with tabs`, P), T = P.T, t = j.t, warn = [];
-    for (const pk of P.pockets) { const paths = pk.free ? pocketPathsFree(pk.poly, t) : pocketPaths(pk.poly, t); if (!paths) { warn.push(pk.label + " too small for 1/4\""); continue; }
+    for (const pk of P.pockets) { if (pk.tool === "e18") continue; const paths = pk.free ? pocketPathsFree(pk.poly, t) : pocketPaths(pk.poly, t); if (!paths) { warn.push(pk.label + " too small for 1/4\""); continue; }
       let lv = 0; while (lv < pk.depth - 1e-6) { lv = Math.min(pk.depth, lv + t.doc); for (const pp of paths) j.path(pp, T - lv); } }
     for (const g of P.grooves || []) { let lv = 0; while (lv < g.depth - 1e-6) { lv = Math.min(g.depth, lv + t.doc); j.path(g.pts, T - lv); } }
     if (P.cutTool !== "e18") cutOut(j, P);
@@ -329,7 +330,7 @@ const FONT = {
   P: "0,0 0,6 3,6 4,5 4,4 3,3 0,3", Q: "0,1 0,5 1,6 3,6 4,5 4,1 3,0 1,0 0,1|2,2 4,0", R: "0,0 0,6 3,6 4,5 4,4 3,3 0,3|2,3 4,0",
   S: "4,5 3,6 1,6 0,5 0,4 1,3 3,3 4,2 4,1 3,0 1,0 0,1", T: "0,6 4,6|2,6 2,0", U: "0,6 0,1 1,0 3,0 4,1 4,6", V: "0,6 2,0 4,6", W: "0,6 1,0 2,3 3,0 4,6",
   X: "0,0 4,6|0,6 4,0", Y: "0,6 2,3 4,6|2,3 2,0", Z: "0,6 4,6 0,0 4,0",
-  ".": "1.8,0 2.2,0", ",": "2.2,0.4 1.6,-0.8", "'": "2,6 2,4.6", "-": "1,3 3,3", "/": "0.5,0 3.5,6", ":": "1.8,1 2.2,1|1.8,4.6 2.2,4.6",
+  "+": "1,3 3,3|2,2 2,4", ".": "1.8,0 2.2,0", ",": "2.2,0.4 1.6,-0.8", "'": "2,6 2,4.6", "-": "1,3 3,3", "/": "0.5,0 3.5,6", ":": "1.8,1 2.2,1|1.8,4.6 2.2,4.6",
   "°": "1.3,6 2.7,6 2.7,4.6 1.3,4.6 1.3,6", "·": "1.8,3 2.2,3", "#": "1.2,0 1.8,6|2.6,0 3.2,6|0.3,2 3.9,2|0.5,4 4.1,4", "!": "2,6 2,1.8|1.8,0 2.2,0",
   "&": "4,0 1,4 1,5 1.8,6 2.6,5.2 2.6,4.2 0,1.4 0.6,0.3 1.6,0 2.6,0.6 4,2.2"
 };

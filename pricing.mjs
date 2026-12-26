@@ -166,7 +166,7 @@ export const TOPO = {
   painted: 140                                  // legacy (older codes with a palette and no extras): medium hand-paint
 };
 // engraving text: the single-stroke V-carve font has capitals, digits and a few marks
-export const TOPO_CHARS = /[^A-Z0-9 .,'&\/:#!°·-]/g;
+export const TOPO_CHARS = /[^A-Z0-9 .,'&\/:#!°·+-]/g;
 export const cleanTopoText = t => String(t || "").toUpperCase().replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(TOPO_CHARS, "").replace(/\s+/g, " ").trim().slice(0, 34);
 // site-side extras that ride next to the engine's order code: thickness, finish, lakes, engraving
 export function cleanTopoX(x, ord) {

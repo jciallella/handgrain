@@ -2,6 +2,7 @@
 // Price and geometry come from make.mjs (the same code the checkout server and the admin use).
 import { STATE_NAMES, MAKE, quoteMake, makePart, cleanMake, makeSummary, flightCounts } from "./make.mjs";
 import { r5 } from "./pricing.mjs";
+import { parseList } from "./climb.mjs";
 import { ART, ART_PRICE, artOnOffer, artSVG, seasonOf } from "./engrave-art.mjs";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -11,9 +12,13 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const WOOD = id => (C.woods || []).find(w => w.id === id) || { base: "#c9a676", dark: "#8a6a45", name: id };
 const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/, "");
 const dec = s => { try { return JSON.parse(decodeURIComponent(escape(atob(s)))); } catch { return null; } };
-let D = cleanMake(KIND, (location.hash.startsWith("#d=") && dec(location.hash.slice(3))) || {});
+// links from other places (the Tie In app): #send?route=High%20Exposure&grade=5.6&area=The%20Trapps&date=2026-10-12&partner=Sam&wood=walnut&size=s&src=tiein
+const LINK = /^#(send|pegs|charm|lakes)\?(.*)$/.exec(location.hash), QS = LINK && LINK[1] === KIND ? Object.fromEntries(new URLSearchParams(LINK[2])) : null;
+if (QS && KIND === "send") for (const k of ["route", "grade", "area", "date", "partner"]) QS[k] ??= "";      // a field the link leaves out stays empty, never the sample text
+if (QS?.src) try { sessionStorage.setItem("hg_src", String(QS.src).replace(/[^a-z0-9_-]/gi, "").slice(0, 24)); } catch {}
+let D = cleanMake(KIND, QS || (location.hash.startsWith("#d=") && dec(location.hash.slice(3))) || {});
 const SAVE_KEY = "hg_make_" + KIND;
-if (!location.hash.startsWith("#d=")) { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) D = cleanMake(KIND, s); } catch {} }
+if (!QS && !location.hash.startsWith("#d=")) { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) D = cleanMake(KIND, s); } catch {} }
 
 /* ---------- surfaces behind the preview ("real look") ---------- */
 const BRICK = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'><rect width='120' height='60' fill='#7c3a2a'/><g fill='#9a4b36'><rect x='1' y='1' width='58' height='27' rx='2'/><rect x='61' y='1' width='58' height='27' rx='2'/><rect x='-29' y='31' width='58' height='27' rx='2'/><rect x='31' y='31' width='58' height='27' rx='2'/><rect x='91' y='31' width='58' height='27' rx='2'/></g><g fill='#000' opacity='.08'><rect x='10' y='6' width='20' height='10'/><rect x='75' y='38' width='25' height='12'/></g></svg>`);
@@ -29,7 +34,7 @@ const SURF = {
     ["slate", "Slate", "radial-gradient(circle at 40% 30%,#5b6066,#3d4146)", "#474b50"], ["marble", "Marble", "linear-gradient(115deg,#f3f1ee 0,#e6e3df 40%,#f6f4f1 41%,#ebe8e4 70%,#f4f2ef 100%)", "#efede9"],
     ["oak", "Oak table", "repeating-linear-gradient(92deg,#b98d5c 0 7px,#c69a68 7px 19px,#b48756 19px 23px)", "#bf935f"]]
 };
-const surfs = { plaque: SURF.plaque, sign: SURF.wall, knife: SURF.kitchen }[KIND] || SURF.table;
+const surfs = { plaque: SURF.plaque, sign: SURF.wall, send: SURF.wall, pegs: SURF.wall, knife: SURF.kitchen }[KIND] || SURF.table;
 let surf = surfs[0][0];
 
 /* ---------- controls per product ---------- */
@@ -122,6 +127,37 @@ const UI = {
     ["Engraving|text", () => `<div class="row2"><input id="fTx" type="text" maxlength="18" placeholder="Jack's Kitchen" value="${esc(D.text)}">${select("font", MAKE.plaque.fonts)}</div><p class="note">Small, along the bottom edge. +${money(M.textAdd)}</p>`,
       () => { $("#fTx").oninput = e => set({ text: e.target.value }, true); }]
   ],
+  send: [
+    ["The climb", () => `<label class="f" for="fRt">Route or problem</label><input id="fRt" class="big" type="text" maxlength="48" autocomplete="off" value="${esc(D.route)}">
+      <div class="row2" style="margin-top:12px"><div><label class="f" for="fGr">Grade</label><input id="fGr" type="text" maxlength="8" placeholder="5.10a, V4" value="${esc(D.grade)}"></div><div><label class="f" for="fAr">Area</label><input id="fAr" type="text" maxlength="28" placeholder="The Trapps" value="${esc(D.area)}"></div></div>
+      <div class="row2" style="margin-top:12px"><div><label class="f" for="fDt">Date</label><input id="fDt" type="date" value="${esc(D.date)}"></div><div><label class="f" for="fPt">Partner <small>(optional)</small></label><input id="fPt" type="text" maxlength="24" placeholder="Sam" value="${esc(D.partner)}"></div></div>
+      <label class="f" style="margin-top:12px">Lettering</label>${select("font", M.fonts)}`,
+      () => { for (const [i, k] of [["#fRt", "route"], ["#fGr", "grade"], ["#fAr", "area"], ["#fDt", "date"], ["#fPt", "partner"]]) $(i).oninput = e => set({ [k]: e.target.value }, true); }],
+    ["Size", () => chips("size", Object.entries(M.sizes).map(([k, v]) => [k, v[0], money(r5(v[3] * M.woods[D.wood][1]))]))],
+    ["The cliff|cliff", () => chips("cliff", Object.entries(M.cliffs).map(([k, v]) => [k, v])) + `<p class="note">The Gunks skylines come from real elevation data. "Any crag" suits everywhere else.</p>`],
+    ["Wood", () => woods()],
+    ["Paint fill|fill", () => fillChips()],
+    ["Display|mount", () => chips("mount", Object.entries(M.mounts).map(([k, v]) => [k, v[0], priceTag(v[1])]))]
+  ],
+  pegs: [
+    ["Title", () => `<input id="fTl" class="big" type="text" maxlength="24" value="${esc(D.title)}"><label class="f" style="margin-top:12px">Lettering</label>${select("font", M.fonts)}`, () => { $("#fTl").oninput = e => set({ title: e.target.value }, true); }],
+    ["Size", () => chips("size", Object.entries(M.sizes).map(([k, v]) => [k, v[0], money(r5(v[3] * M.woods[D.wood][1]))])) + `<p class="note">Fits up to ${M.max[D.size]} climbs.</p>`],
+    ["Your climbs|list", () => `<textarea id="fLs" rows="12" spellcheck="false" aria-label="One climb per line">${esc(D.list.map(e => e.filter(Boolean).join(", ")).join("\n"))}</textarea><p class="note"><b id="nLs">${D.list.length}</b> of ${M.max[D.size]} · one per line, name then grade. Up to 12 included, 18 is +${money(M.more[1][1])}, 24 is +${money(M.more[2][1])}.</p>`,
+      () => { $("#fLs").oninput = e => { set({ list: e.target.value }, true); $("#nLs").textContent = Math.min(M.max[D.size], parseList(e.target.value).length); }; }],
+    ["Wood", () => woods()],
+    ["Paint fill|fill", () => fillChips()]
+  ],
+  charm: [
+    ["Shape", () => tiles("shape", Object.entries(M.shapes).map(([k, v]) => [k, v[0], k === "set" ? "All 6 shapes" : "", charmSVG(k)]))],
+    ["Grade", () => D.shape === "set" || D.shape === "tag" ? `<input id="fGr" type="text" maxlength="6" value="${esc(D.grade)}"><p class="note">Carved on the grade tag.</p>` : `<p class="note">Only the grade tag has words on it.</p>`, () => { const i = $("#fGr"); if (i) i.oninput = e => set({ grade: e.target.value }, true); }],
+    ["How many", () => D.shape === "set" ? `<p class="note">One of each shape, ${money(quoteMake(KIND, D).total)} for all 6.</p>` : chips("count", Object.entries(M.counts).map(([k, v]) => [k, k === "1" ? "1 ornament" : `${k} ornaments`, money(r5(v * (1 + (M.woods[D.wood][1] - 1) * 0.5)))]))],
+    ["Wood", () => woods()]
+  ],
+  lakes: [
+    ["How many", () => chips("count", Object.entries(M.counts).map(([k, v]) => [k, k === "5" ? "The 5 lakes" : "5 lakes + the ridge", money(r5(v * M.woods[D.wood][1]))]))],
+    ["Water|fill", () => chips("fill", Object.entries(M.fills).map(([k, v]) => [k, v[0], priceTag(v[1])])) + `<p class="note">Resin is poured into each lake and sanded flush, so a glass sits flat.</p>`],
+    ["Wood", () => woods()]
+  ],
   coaster: [
     ["How many", () => chips("count", Object.entries(M.counts).map(([k, v]) => [k, `Set of ${k}`, money(r5(v * M.woods[D.wood][1]))]))],
     ["Shape", () => tiles("shape", Object.entries(M.shapes).map(([k, v]) => [k, v[0], '4" across', svgShape("coaster", k)]))],
@@ -175,6 +211,8 @@ function woods() {
 
 /* ---------- state ---------- */
 let tq = 0;
+function charmSVG(k) { const p = makePart("charm", { shape: k === "set" ? "biner" : k, count: "1" }), q = k === "set" ? makePart("charm", {}) : p, f = P => "M" + P.map(a => `${a[0].toFixed(1)} ${(q.H - a[1]).toFixed(1)}`).join("L");
+  return `<svg viewBox="-3 -3 ${q.W + 6} ${q.H + 6}"><g fill="#d9b98c" fill-rule="evenodd" stroke="#8a6a45" stroke-width="${q.W / 60}">${q.outlines.map(o => `<path d="${f(o.poly)}Z"/>`).join("")}<g fill="#fff">${q.pockets.map(o => `<path d="${f(o.poly)}Z"/>`).join("")}</g></g><g fill="none" stroke="#5a3d26" stroke-width="${q.W / 70}">${q.lines.map(l => `<path d="${f(l.pts)}"/>`).join("")}</g></svg>`; }
 function set(patch, soft) {
   D = cleanMake(KIND, { ...D, ...patch });
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(D)); } catch {}
@@ -199,7 +237,7 @@ function partSVG(p, opt = {}) {
   const pth = P => "M" + P.map(q => `${q[0].toFixed(1)} ${y(q[1]).toFixed(1)}`).join("L") + "Z";
   const ln = P => "M" + P.map(q => `${q[0].toFixed(1)} ${y(q[1]).toFixed(1)}`).join("L");
   const bg = (surfs.find(s => s[0] === surf) || surfs[0])[3], bgc = bg;
-  const woodFill = w.img ? `<pattern id="wd" patternUnits="userSpaceOnUse" width="${Math.max(W, H) * 1.05}" height="${Math.max(W, H) * 0.7}"><image href="img/wood/${w.img}.jpg" width="${Math.max(W, H) * 1.05}" height="${Math.max(W, H) * 0.7}" preserveAspectRatio="xMidYMid slice"/></pattern>`
+  const woodFill = w.img ? `<pattern id="wd" patternUnits="userSpaceOnUse" width="${Math.max(W * 1.05, H * 1.55)}" height="${Math.max(W * 0.7, H * 1.04)}"><image href="img/wood/${w.img}.jpg" width="${Math.max(W * 1.05, H * 1.55)}" height="${Math.max(W * 0.7, H * 1.04)}" preserveAspectRatio="xMidYMid slice"/></pattern>`
     : `<linearGradient id="wd" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="${w.base}"/><stop offset=".5" stop-color="${w.dark}" stop-opacity=".55"/><stop offset="1" stop-color="${w.base}"/></linearGradient>`;
   const fillCol = p.fill || "rgba(38,22,10,.82)";
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-py + (py > pad ? 30 : 0)} ${W + 2 * pad} ${H + 2 * py}" role="img" aria-label="Preview">
@@ -212,7 +250,8 @@ function partSVG(p, opt = {}) {
     : `<path d="${pth(k.poly)}" fill="${k.label === "Chalk labels" ? "#2f3330" : "url(#wd)"}" filter="url(#in)"/>${k.label === "Glass rings" ? `<path d="${pth(k.poly)}" fill="rgba(30,16,6,.22)"/>` : ""}`; }
   if (p.grooves?.length) s += `<g fill="none" stroke="${fillCol}" stroke-width="${p.layout.grooveW}" stroke-linecap="round" stroke-linejoin="round">${p.grooves.map(g => `<path d="${ln(g.pts)}"/>`).join("")}</g>`;
   if (p.lines.length) s += `<g fill="none" stroke="${p.fill ? fillCol : "rgba(38,22,10,.78)"}" stroke-linecap="round" stroke-linejoin="round">${p.lines.map(l => `<path d="${ln(l.pts)}" stroke-width="${Math.max(1, l.depth * (KIND === "sign" ? 2 : 1.9)).toFixed(2)}"/>`).join("")}</g>`;
-  for (const [hx, hy] of p.holes) s += `<circle cx="${hx}" cy="${y(hy)}" r="${KIND === "ornament" ? 2.4 : 1.8}" fill="${KIND === "ornament" ? bgc : "#2a1a0e"}" stroke="${w.dark}" stroke-width=".6"/>`;
+  for (const k of p.pockets) if (k.resin) s += `<path d="${pth(k.poly)}" fill="${k.resin}" opacity=".93"/><path d="${pth(k.poly)}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".7"/>`;
+  for (const [hx, hy] of p.holes) s += `<circle cx="${hx}" cy="${y(hy)}" r="${KIND === "ornament" || KIND === "charm" ? 2.1 : 1.8}" fill="${KIND === "ornament" || KIND === "charm" ? bgc : "#2a1a0e"}" stroke="${w.dark}" stroke-width=".6"/>`;
   if (KIND === "knife" && opt.glasses !== false) s += knivesSVG(p, y);
   if (KIND === "serving" && D.handles === "brass") for (const x of [7.5, W - 7.5]) s += `<rect x="${x - 5}" y="${y(H / 2 + 52)}" width="10" height="104" rx="5" fill="#c9a24e" stroke="#8c6a26" stroke-width="1.2"/>`;
   for (const dt of p.dots || []) s += `<circle cx="${dt.x}" cy="${y(dt.y)}" r="${dt.depth}" fill="rgba(30,16,6,.75)"/>`;
@@ -245,10 +284,10 @@ function draw() {
   const p = makePart(KIND, D); lastP = p; if (VIEW !== "layout") { clearTimeout(d3t); d3t = setTimeout(draw3, 180); }
   $("#pv").innerHTML = partSVG(p);
   const inW = (p.W / 25.4).toFixed(1).replace(/\.0$/, ""), inH = (p.H / 25.4).toFixed(1).replace(/\.0$/, "");
-  $("#dims").textContent = `Size: ${KIND === "coaster" ? "4″ each" : `~${rIn(inW)}″ × ${rIn(inH)}″`}  ·  Thickness: ${p.T < 10 ? "3/8" : "3/4"}″`;
+  $("#dims").textContent = `Size: ${KIND === "coaster" || KIND === "lakes" ? "4″ each" : KIND === "charm" ? "about 3″ each" : `~${rIn(inW)}″ × ${rIn(inH)}″`}  ·  Thickness: ${p.T < 10 ? "3/8" : "3/4"}″`;
 }
 let BARE = false;
-const PROP_N = { flight: "glasses", serving: "props", plaque: "hardware", knife: "knives" };
+const PROP_N = { flight: "glasses", serving: "props", plaque: "hardware", knife: "knives", pegs: "pegs", lakes: "resin" };
 function propBtn() {   // show / hide whatever we set on the piece (glasses, a mug, standoffs) in 3D and Real look
   let b = $("#propTog"); if (!b) { b = document.createElement("button"); b.id = "propTog"; b.type = "button"; b.className = "proptog"; $("#stage").appendChild(b);
     b.onclick = () => { BARE = !BARE; propBtn(); draw3(); }; }
@@ -256,9 +295,10 @@ function propBtn() {   // show / hide whatever we set on the piece (glasses, a m
 }
 function summary() {
   const q = quoteMake(KIND, D), box = $("#opts");
-  const title = KIND === "coaster" ? `Set of ${D.count} coasters` : KIND === "flight" ? M.layouts[D.layout][0] + (D.layout === "sig" ? "" : " flight tray") : M.name;
-  const opts = HGCheckout.readOpts(box).map((o, i) => { const keys = (UI[+o.go][0].split("|")[1] || "").split(","), add = q.lines.slice(1).filter(l => keys.includes(l[2])).reduce((a, l) => a + l[1], 0); return add ? { ...o, pr: "+" + money(add) } : o; }).filter(o => o.v !== title);
-  const fin = (["ornament", "plaque", "sign", "knife", "coaster"].includes(KIND) ? [] : [[`Handgrain Sweep brush ${HGSite.tip("A tiny brush for the corners of your pockets. Firm bristles on one end, a walnut scraper on the other.", "img/store/sweep-brush.jpg")}`, `<span style="color:var(--ok)">Free</span>`]]).concat([["Shipping + tax", `<span style="color:var(--ok)">Included</span>`]]);
+  const title = KIND === "coaster" ? `Set of ${D.count} coasters` : KIND === "charm" ? (D.shape === "set" ? "Climbing ornaments, set of 6" : M.shapes[D.shape][0] + " ornament" + (D.count > 1 ? "s" : "")) : KIND === "flight" ? M.layouts[D.layout][0] + (D.layout === "sig" ? "" : " flight tray") : M.name;
+  const opts = HGCheckout.readOpts(box).map((o, i) => { const keys = (UI[+o.go][0].split("|")[1] || "").split(","), add = q.lines.slice(1).filter(l => keys.includes(l[2])).reduce((a, l) => a + l[1], 0); if (o.k === "Your climbs") o = { ...o, v: `${D.list.length} climbs`, rm: undefined };
+    return add ? { ...o, pr: "+" + money(add) } : o; }).filter(o => o.v !== title);
+  const fin = (["ornament", "plaque", "sign", "knife", "coaster", "send", "pegs", "charm", "lakes"].includes(KIND) ? [] : [[`Handgrain Sweep brush ${HGSite.tip("A tiny brush for the corners of your pockets. Firm bristles on one end, a walnut scraper on the other.", "img/store/sweep-brush.jpg")}`, `<span style="color:var(--ok)">Free</span>`]]).concat([["Shipping + tax", `<span style="color:var(--ok)">Included</span>`]]);
   const L = $("#lines"); L.innerHTML = HGCheckout.summaryHTML({ title, base: q.lines[0][1], opts, fin, total: q.total });
   HGCheckout.bindSummary(L, i => HGCheckout.goCard(box, i), i => HGCheckout.clearCard(box, i));
   $("#grand").textContent = money(q.total); $("#mTot").textContent = money(q.total);
@@ -293,15 +333,15 @@ async function snapBlob() {
 async function snap() { const a = document.createElement("a"); a.href = URL.createObjectURL(await snapBlob()); a.download = `my-handgrain-${KIND}.png`; a.click(); toast("Image saved"); }
 
 /* ---------- checkout ---------- */
-const CO = {};
+const CO = {}, srcTag = () => { try { return sessionStorage.getItem("hg_src") || undefined; } catch {} };
 function mountCheckout() {
   const box = $("#co"); if (!box || !window.HGCheckout) return;
   HGCheckout.mount(box, { state: CO, total: () => quoteMake(KIND, D).total, needs21: () => false, purchase: async info => {
-    if (C.api) { const r = await fetch(C.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "make", product: KIND, design: D, email: info.email, name: info.name, embedded: !!info.embedded }) });
+    if (C.api) { const r = await fetch(C.api + "/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "make", product: KIND, design: D, src: srcTag(), email: info.email, name: info.name, embedded: !!info.embedded }) });
       const j = await r.json(); if (j.clientSecret || j.url) return j; throw new Error(j.error || "Checkout failed"); }
     const id = HGSite.orderId(), q = quoteMake(KIND, D);
     const order = { id, kind: "make", product: KIND, d: q.d, name: info.name, email: info.email, address: [info.addr, info.city, info.zip].filter(Boolean).join(", "), date: new Date().toLocaleDateString("en-CA"),
-      status: "new", thick: lastP?.T || 19.05, rough: (lastP?.T || 19.05) < 10 ? 12.7 : 25.4, total: q.total, quote: q.lines, summary: makeSummary(KIND, q.d) };
+      status: "new", thick: lastP?.T || 19.05, rough: (lastP?.T || 19.05) < 10 ? 12.7 : 25.4, total: q.total, src: srcTag(), quote: q.lines, summary: makeSummary(KIND, q.d) };
     HGSite.saveOrder(order);
     return { demo: true, id };
   } });

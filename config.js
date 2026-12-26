@@ -17,7 +17,7 @@ window.HG_CONFIG = {
   // Woods we're out of right now (ids from the list below). Builders grey them out with a note. We only use trees that already came down, so stock comes and goes.
   woodsOut: [],
   woods: [
-    { id: "maple",   name: "Hard maple",    base: "#e4cfa4", dark: "#c9a676" },
+    { id: "maple",   name: "Hard maple",    base: "#e4cfa4", dark: "#c9a676", img: "maple" },
     { id: "oak",     name: "White oak",     base: "#cfae7f", dark: "#a8865a", img: "oak" },
     { id: "cherry",  name: "Cherry",        base: "#b9714a", dark: "#94522f", img: "cherry" },
     { id: "walnut",  name: "Black walnut",  base: "#6b4632", dark: "#4a2e1f", img: "walnut" },
