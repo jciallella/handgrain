@@ -60,7 +60,7 @@
   const here = (location.pathname.split("/").pop() || "index.html").toLowerCase();
   const TRAYS = [["tray.html","Rolling Trays","Custom-fit to your gear"],["serving.html","Serving Trays","Handles, rims, coffee-table ready"],["flight.html","Beer Flight Trays","Taster glasses, your layout"],["valet.html","Valet Trays","Phone, watch, keys, wallet"],["taps.html","Tap Handles","Turned by hand, for your bar"]];
   const BOARDS = [["games.html","Game Boards","Chess, cribbage, meeples, hex sets"],["index.html#design=charcuterie","Charcuterie Boards","Any shape, matching knives"],["index.html#design=cutting","Cutting Boards","One solid slab, chef's grips"],["knives.html","Knife Racks","Hidden magnets, solid wood"],["coasters.html","Coasters","Sets of 4 to 8, engraved"]];
-  const WALLS = [["topo.html","Topo Maps","Carved 3D map of any place"],["signs.html","Name Signs","Your family name, V-carved"],["plaques.html","Address Plaques","House numbers, made for outdoors"],["ornaments.html","Ornaments","A name and a year for the tree"]];
+  const WALLS = [["topo.html","Topo Maps","Carved 3D map of any place"],["signs.html","Name Signs","Your family name, V-carved"],["plaques.html","Address Plaques","House numbers, made for outdoors"],["ornaments.html","Ornaments","A name and a year for the tree"],["climb.html","Climbing Collection","Send plaques, peg boards, the Gunks"]];
   const LINKS = [["#trays","Trays",TRAYS],["#boards","Boards",BOARDS],["#walls","Walls",WALLS],["store.html","Shop"],["about.html","About"],["track.html","Track Order"]];
   const FOOT = [
     ["Trays", TRAYS.map(t => [t[0], t[1]])], ["Boards", BOARDS.map(t => [t[0], t[1]])], ["Walls", WALLS.map(t => [t[0], t[1]])],
