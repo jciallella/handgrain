@@ -155,3 +155,5 @@ body[data-kind] .mhero:after{background:linear-gradient(90deg,#17100a 0,#17100a 
 
 .bld textarea{width:100%;border:1px solid var(--line,#ddd0bc);border-radius:10px;padding:.7rem .8rem;font:500 .95rem/1.55 Inter,sans-serif;background:#fff;resize:vertical}
 .ccards{display:grid;grid-template-columns:repeat(6,1fr);gap:26px 22px;margin-top:26px}.ccards a{grid-column:span 2}.ccards a:nth-child(-n+2){grid-column:span 3}@media(max-width:760px){.ccards a,.ccards a:nth-child(-n+2){grid-column:span 6}}.ccards a{color:inherit;text-decoration:none;display:block}.ccards img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block;margin-bottom:12px}.ccards b{display:block;font:600 1.2rem Fraunces,serif}.ccards span{display:block;color:var(--mut,#7a6a58);margin:.15rem 0 .35rem}.ccards em{font-style:normal;font-weight:600}
+/* collection hero: show the whole scene on wide screens */
+@media(min-width:900px){.mhero.coll{background:#17100a}.mhero.coll img{left:auto;right:0;width:66%;object-position:100% 8%!important}.mhero.coll:after{background:linear-gradient(90deg,#17100a 0,#17100a 34%,rgba(23,16,10,.7) 46%,rgba(23,16,10,.12) 62%,rgba(23,16,10,0) 72%)}}
